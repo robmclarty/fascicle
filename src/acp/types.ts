@@ -331,9 +331,13 @@ type ServeAcpCommon<i, o> = {
   /**
    * Whether the agent works on files in the client's workspace (default:
    * `true`). An agent that touches no files sets `false`: `session/new` then
-   * resolves no root, so a `cwd` that exists only on the editor's machine,
-   * as when the agent runs on another host over SSH, is taken as given, and
-   * `session.roots` is empty, so the workspace tools reach nothing.
+   * resolves no root, so an absolute `cwd` that exists only on the editor's
+   * machine, as when the agent runs on another host over SSH, is taken as
+   * given. `session.roots` is empty, and each of the `workspace_tools`,
+   * `run_command` included, refuses every call. The agent stops advertising
+   * additional directories and refuses a session request that sends them.
+   * A stdio MCP server still starts in `cwd`, so with `mcp_servers: true`
+   * the editor's servers have to be ones that speak HTTP.
    */
   readonly workspace?: boolean | undefined
   /**

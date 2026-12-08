@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`serve_acp` takes `workspace: false`, for an agent that works on no files.** `session/new` resolved the editor's `cwd` and additional directories on the agent's own host, and refused the session when one didn't exist there. An agent that an editor starts on another machine over SSH could never open a session, since the editor's folder is a path on the editor's machine. With `workspace: false`, `session/new` takes an absolute `cwd` as given and resolves no root, so `session.roots` is empty. Every workspace tool refuses every call, `run_command` included, with an error that tells the model this agent works on no files. The agent stops advertising additional directories and refuses a session request that sends them. The default stays `true`, and nothing changes for an agent that leaves it out. See [acp.md](./docs/acp.md).
+
 ## v0.19.3 — 2026-11-28
 
 ### Added

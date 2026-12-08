@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Tool } from '#engine'
 import { to_json_schema, validate_schema } from '#schema'
-import { contain, resolve_roots, shown_path } from '../tools/containment.js'
+import { contain, NO_WORKSPACE, resolve_roots, shown_path } from '../tools/containment.js'
 import { list_files_tool } from '../tools/list_files.js'
 import type { AcpSession, WorkspaceToolsOptions } from '../types.js'
 import { is_workspace_call, is_workspace_tool, workspace_tools } from '../workspace_tools.js'
@@ -207,6 +207,28 @@ describe('workspace_tools', () => {
     const list = tool_named('list_files', session)
     expect((await validate_schema(list.input_schema, {})).ok).toBe(true)
     expect((await validate_schema(list.input_schema, { pattern: 3 })).ok).toBe(false)
+  })
+})
+
+describe('workspace_tools: a session with no roots', () => {
+  it('refuses every call, from each of the six tools, and touches nothing', async () => {
+    const marker = join(cwd, 'no-workspace.txt')
+    const rootless: AcpSession = { ...session, roots: [] }
+    const inputs: Record<string, unknown> = {
+      read_file: { path: 'notes.md' },
+      list_files: {},
+      search: { pattern: 'one' },
+      write_file: { path: 'no-workspace.txt', content: 'x' },
+      edit_file: { path: 'notes.md', old_text: 'one', new_text: 'uno' },
+      run_command: { command: `touch ${marker}` },
+    }
+    const tools = workspace_tools(rootless)
+    expect(tools.map((tool) => tool.name).toSorted()).toEqual(Object.keys(inputs).toSorted())
+    for (const tool of tools) {
+      const refused = tool.execute(inputs[tool.name], { abort: new AbortController().signal, tool_call_id: 'call-1', step_index: 0 })
+      await expect(refused, tool.name).rejects.toThrow(NO_WORKSPACE)
+    }
+    expect(existsSync(marker)).toBe(false)
   })
 })
 

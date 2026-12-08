@@ -51,6 +51,14 @@ const MAX_LINK_HOPS = 40
 const GUARDED_NAMES: ReadonlySet<string> = new Set(['.git', 'node_modules'])
 
 /**
+ * The refusal every workspace tool gives in a session with no roots, which
+ * is a session of an agent whose config sets `workspace: false`. It says
+ * that no path will do, so the model stops trying one after another.
+ */
+export const NO_WORKSPACE =
+  'this agent works on no files, so the workspace tools reach nothing in this session; answer without reading, writing, or running anything'
+
+/**
  * The code a Node file system error carries, such as `ENOENT`. Every
  * caller hands in an error from `node:fs`, which always has one.
  */
@@ -59,14 +67,23 @@ export function error_code(err: unknown): unknown {
 }
 
 /**
- * Resolve one root the client sent to its real path, refusing a relative
- * path (which would resolve against wherever the agent was launched), a path
- * that doesn't exist, and a file.
+ * Refuse a relative root, which would resolve against wherever the agent was
+ * launched. ACP requires an absolute `cwd`, and the check holds even for an
+ * agent that resolves no roots, since a command and a stdio MCP server
+ * still start in `cwd`.
  */
-async function resolve_root(root: string): Promise<string> {
+export function require_absolute(root: string): void {
   if (!isAbsolute(root)) {
     throw new Error(`the workspace root ${root} is a relative path; send session/new with absolute paths`)
   }
+}
+
+/**
+ * Resolve one root the client sent to its real path, refusing a relative
+ * path, a path that doesn't exist, and a file.
+ */
+async function resolve_root(root: string): Promise<string> {
+  require_absolute(root)
   const real = await realpath(root).catch((err: unknown) => {
     throw new Error(
       `the workspace root ${root} can't be opened (${String(error_code(err))}); send session/new with a directory that exists`,
@@ -129,6 +146,7 @@ async function real_path(path: string, hops_left: number): Promise<string> {
  * try a path that fits.
  */
 export async function contain(session: AcpSession, requested: string): Promise<ContainedPath> {
+  if (session.roots.length === 0) throw new Error(NO_WORKSPACE)
   const path = resolve(session.cwd, requested)
   const real = await real_path(path, MAX_LINK_HOPS)
   if (session.roots.some((root) => is_within(root, real))) return { path, real }

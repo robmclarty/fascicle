@@ -29,6 +29,7 @@ import { StringDecoder } from 'node:string_decoder'
 import type { Tool } from '#engine'
 import { as_record, json_schema_to_standard } from '#schema'
 import type { AcpSession } from '../types.js'
+import { NO_WORKSPACE } from './containment.js'
 import { record_preview } from './previews.js'
 import type { CommandPreview } from './previews.js'
 
@@ -333,6 +334,9 @@ export function run_command_tool(session: AcpSession, settings: CommandSettings)
             'so it can only refuse here; read_file, list_files, search, write_file, and edit_file still work',
         )
       }
+      // A session with no roots has a cwd the agent never checked, which may
+      // name nothing on this host, or the wrong directory.
+      if (session.roots.length === 0) throw new Error(NO_WORKSPACE)
       const finished = await run_shell(command_request(input), session.cwd, settings, ctx.abort)
       record_preview(session, ctx.tool_call_id, command_preview(finished))
       return report(finished)

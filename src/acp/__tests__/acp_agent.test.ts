@@ -394,6 +394,36 @@ describe('acp_agent: workspace roots', () => {
     expect(built).toEqual([expect.objectContaining({ cwd: missing, roots: [] })])
   })
 
+  it('advertises no additional directories when the config sets workspace to false', async () => {
+    const { initialized } = await recording_agent({ workspace: false })
+    expect(initialized).toMatchObject({ agentCapabilities: { sessionCapabilities: { close: {} } } })
+    expect(initialized).not.toHaveProperty('agentCapabilities.sessionCapabilities.additionalDirectories')
+  })
+
+  it('refuses a session/new that sends additional directories to an agent that works on no files, and builds no flow', async () => {
+    const shared = join(await scratch(), 'missing')
+    const { agent, built } = await recording_agent({ workspace: false })
+    await expect(
+      agent.request('session/new', { cwd: await scratch(), additionalDirectories: [shared], mcpServers: [] }),
+    ).rejects.toMatchObject({
+      code: -32602,
+      message:
+        'Invalid params: this agent works on no files and takes no additional directories; send session/new without additionalDirectories',
+      data: { additionalDirectories: [shared] },
+    })
+    expect(built).toEqual([])
+  })
+
+  it('refuses a relative cwd from an agent that works on no files, and builds no flow', async () => {
+    const { agent, built } = await recording_agent({ workspace: false })
+    await expect(agent.request('session/new', { cwd: 'project', mcpServers: [] })).rejects.toMatchObject({
+      code: -32602,
+      message: 'Invalid params: the workspace root project is a relative path; send session/new with absolute paths',
+      data: { cwd: 'project' },
+    })
+    expect(built).toEqual([])
+  })
+
   it('fails session/new naming an additional directory that does not exist', async () => {
     const cwd = await scratch()
     const missing = join(cwd, 'gone')

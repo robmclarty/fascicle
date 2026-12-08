@@ -57,7 +57,7 @@ import { cancel_turn, prompt_turn } from './prompt_turn.js'
 import type { SessionRecord } from './prompt_turn.js'
 import { load_acp_sdk } from './sdk_loader.js'
 import { session_page } from './session_list.js'
-import { resolve_roots } from './tools/containment.js'
+import { require_absolute, resolve_roots } from './tools/containment.js'
 import type {
   AcpAuth,
   AcpHistoryEntry,
@@ -229,23 +229,35 @@ function requested_mode(
 }
 
 /**
+ * Whether the agent takes additional directories past `cwd`. An agent whose
+ * config sets `additional_directories: false` works in `cwd` alone, and one
+ * that sets `workspace: false` works on no files at all.
+ */
+function takes_directories(config: {
+  readonly additional_directories?: boolean | undefined
+  readonly workspace?: boolean | undefined
+}): boolean {
+  return config.additional_directories !== false && config.workspace !== false
+}
+
+/**
  * The additional directories a client sent with a session request, or, from
- * an agent whose config sets `additional_directories: false`, an
- * invalid-params error refusing them. Every session request that carries
- * `additionalDirectories` goes through this check before its roots resolve,
- * so each one refuses them the same way. The protocol reads an empty list as
- * none, so an empty list passes.
+ * an agent that takes none, an invalid-params error refusing them. Every
+ * session request that carries `additionalDirectories` goes through this
+ * check before its roots resolve, so each one refuses them the same way.
+ * The protocol reads an empty list as none, so an empty list passes.
  */
 function requested_directories(
   sdk: AcpSdk,
-  config: { readonly additional_directories?: boolean | undefined },
+  config: { readonly additional_directories?: boolean | undefined; readonly workspace?: boolean | undefined },
   method: string,
   directories: ReadonlyArray<string> = [],
 ): ReadonlyArray<string> {
-  if (config.additional_directories !== false || directories.length === 0) return directories
+  if (takes_directories(config) || directories.length === 0) return directories
+  const reason = config.workspace === false ? 'works on no files' : 'works in cwd alone'
   throw sdk.RequestError.invalidParams(
     { additionalDirectories: directories },
-    `this agent works in cwd alone and takes no additional directories; send ${method} without additionalDirectories`,
+    `this agent ${reason} and takes no additional directories; send ${method} without additionalDirectories`,
   )
 }
 
@@ -412,13 +424,15 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   const open_session = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
     const { id, cwd, additional_directories, stored } = start
     // An agent that works on no files resolves no root, so a cwd that exists
-    // only where the editor runs doesn't refuse the session.
-    const roots =
-      config.workspace === false
-        ? []
-        : await resolve_roots([cwd, ...additional_directories]).catch((err: unknown) => {
-            throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
-          })
+    // only where the editor runs doesn't refuse the session. Its cwd still
+    // has to be absolute, since a stdio MCP server starts there.
+    const roots = await (async () => {
+      if (config.workspace !== false) return resolve_roots([cwd, ...additional_directories])
+      require_absolute(cwd)
+      return []
+    })().catch((err: unknown) => {
+      throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
+    })
     const model = { id: start_model(models, stored?.model) }
     const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () => model_options(models, model.id))
     const cards = create_card_sync()
@@ -499,7 +513,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   // A stored session is opened from the store with the cwd it started in,
   // which the client must send. The directories the request sends replace
   // the stored ones, and a request that sends none keeps them, unless the
-  // agent works in cwd alone.
+  // agent takes no additional directories.
   const restore = async (
     client: AgentContext,
     method: 'session/load' | 'session/resume',
@@ -512,7 +526,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
     })
     if (stored === undefined) throw unknown_session(sdk, sessionId)
     if (stored.cwd !== cwd) throw other_cwd(sdk, method, sessionId, stored.cwd, cwd)
-    const kept = config.additional_directories === false ? [] : stored.additional_directories
+    const kept = takes_directories(config) ? stored.additional_directories : []
     return open_session(client, {
       id: sessionId,
       cwd,
@@ -631,14 +645,14 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
         // text, rather than as a bare URI the flow has no way to read. The
         // agent advertises additional directories, which let a client widen
         // the workspace past `cwd`, unless the config sets
-        // `additional_directories: false`.
+        // `additional_directories: false` or `workspace: false`.
         agentCapabilities: {
           loadSession: store !== undefined,
           promptCapabilities: { embeddedContext: true },
           ...(config.mcp_servers === true ? { mcpCapabilities: MCP_CAPABILITIES } : {}),
           sessionCapabilities: {
             close: {},
-            ...(config.additional_directories === false ? {} : { additionalDirectories: {} }),
+            ...(takes_directories(config) ? { additionalDirectories: {} } : {}),
             ...(store === undefined ? {} : { list: {}, resume: {} }),
             ...(store?.delete === undefined ? {} : { delete: {} }),
           },
