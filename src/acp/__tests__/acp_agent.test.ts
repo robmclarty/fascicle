@@ -284,11 +284,12 @@ describe('acp_agent: workspace roots', () => {
     'Invalid params: this agent works in cwd alone and takes no additional directories; send session/new without additionalDirectories'
 
   /** An agent whose flow builder records each session it's handed. */
-  async function recording_agent(options: { additional_directories?: boolean } = {}) {
+  async function recording_agent(options: { additional_directories?: boolean; workspace?: boolean } = {}) {
     const built: AcpSession[] = []
     const app = await acp_agent({
       name: 'test-agent',
       additional_directories: options.additional_directories,
+      workspace: options.workspace,
       flow: (session) => {
         built.push(session)
         return reply_step()
@@ -384,6 +385,13 @@ describe('acp_agent: workspace roots', () => {
       data: { cwd: missing, additionalDirectories: [] },
     })
     expect(built).toEqual([])
+  })
+
+  it('opens a session on a cwd that does not exist when the agent works on no files, with no roots', async () => {
+    const missing = join(await scratch(), 'missing')
+    const { agent, built } = await recording_agent({ workspace: false })
+    await agent.request('session/new', { cwd: missing, mcpServers: [] })
+    expect(built).toEqual([expect.objectContaining({ cwd: missing, roots: [] })])
   })
 
   it('fails session/new naming an additional directory that does not exist', async () => {

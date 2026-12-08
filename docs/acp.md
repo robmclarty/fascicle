@@ -38,6 +38,7 @@ Options:
 - `additional_directories` says whether a client may widen a session's workspace past `cwd` (default `true`). An agent that works in `cwd` alone sets it to `false`. It then stops advertising the capability, and it refuses a `session/new` that sends additional directories anyway, so every session it starts has `cwd` as its one root (see [What the File Tools Can Reach](#what-the-file-tools-can-reach)).
 - `models` lists the models that the editor's model picker offers, and `default_model` names the one each session starts on (see [Models](#models)).
 - `mcp_servers` connects to the MCP servers that the editor sends with each session, and hands their tools to the flow (see [MCP Servers](#mcp-servers)).
+- `workspace` says whether the agent works on files in the editor's workspace (default `true`). An agent that touches no files sets it to `false`. Then `session/new` resolves no root, so a `cwd` that exists only on the editor's machine is taken as given, which is what an agent run on another host over SSH needs, and the session's `roots` is empty, so the workspace tools reach nothing.
 - `to_input` maps the turn to the flow's input. It defaults to `turn.text`, so you need it only when the flow takes something other than a string.
 - `to_text` is the turn's reply when the flow streamed none (see [Structured Output and `to_text`](#structured-output-and-to_text)).
 - `stream` says where each model call's text goes (see [Routing a Model Call's Text](#routing-a-model-calls-text)).

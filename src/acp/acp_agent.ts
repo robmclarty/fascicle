@@ -411,9 +411,14 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   // tools to the model, and close again when the builder throws.
   const open_session = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
     const { id, cwd, additional_directories, stored } = start
-    const roots = await resolve_roots([cwd, ...additional_directories]).catch((err: unknown) => {
-      throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
-    })
+    // An agent that works on no files resolves no root, so a cwd that exists
+    // only where the editor runs doesn't refuse the session.
+    const roots =
+      config.workspace === false
+        ? []
+        : await resolve_roots([cwd, ...additional_directories]).catch((err: unknown) => {
+            throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
+          })
     const model = { id: start_model(models, stored?.model) }
     const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () => model_options(models, model.id))
     const cards = create_card_sync()

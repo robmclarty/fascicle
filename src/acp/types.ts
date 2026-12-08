@@ -329,6 +329,14 @@ type ServeAcpCommon<i, o> = {
    */
   readonly mcp_servers?: boolean | undefined
   /**
+   * Whether the agent works on files in the client's workspace (default:
+   * `true`). An agent that touches no files sets `false`: `session/new` then
+   * resolves no root, so a `cwd` that exists only on the editor's machine,
+   * as when the agent runs on another host over SSH, is taken as given, and
+   * `session.roots` is empty, so the workspace tools reach nothing.
+   */
+  readonly workspace?: boolean | undefined
+  /**
    * The turn's reply when the flow streamed no message text; default: a
    * string as-is, anything else as JSON.
    */
