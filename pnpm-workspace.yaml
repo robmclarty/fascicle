@@ -62,12 +62,28 @@ minimumReleaseAgeExclude:
 # themselves, and that install resolves onto the patched releases, so these
 # entries change this lockfile alone.
 #
-# minimatch is the one entry that crosses a major. Stryker asks for
-# `~10.2.4`, and the globparts amplification advisory has no fix before
-# 11.0.1, so the entry moves Stryker onto 11. Stryker calls nothing that 11
+# minimatch crosses a major. Stryker asks for `~10.2.4`, and the globparts
+# amplification advisory has no fix before 11.0.1, so the entry moves Stryker
+# onto 11. Its floor is 11.0.7, past a later high advisory on quadratic
+# compile time for a long wildcard pattern, a regression in 11.0.0 through
+# 11.0.6 that the first floor let through. Stryker calls nothing that 11
 # removed (`makeRe`, `Minimatch#regexp`, and the `AST` class among it), only
 # `minimatch()`, `Minimatch#match` with partial matching, and `hasMagic`.
 # Retire the entry when a Stryker release asks for 11 itself.
+#
+# tar crosses a major as well. vale asks for `^7.5.15` and runs tar once,
+# at install, to unpack its own binary from the release it downloads, and
+# every one of six high advisories against 7.x (symlink containment
+# bypasses, PAX header parsing, a sync extraction that never completes, and
+# two that exhaust memory or CPU) has its fix in 8.0.2 or earlier. vale calls
+# only `x()`, which 8 keeps. Retire the entry when a vale release asks for 8.
+#
+# cross-spawn is scoped to its vulnerable range. It comes in through the MCP
+# SDK (`^7.0.5`) and through Stryker's execa (`^7.0.6`), and both ranges
+# admit 7.1.1, which clears a critical and two high advisories, all three
+# command or argument injection on Windows. A consumer who installs the MCP
+# SDK resolves onto the fix themselves, so this entry changes this lockfile
+# alone.
 #
 # re2js arrived with markdownlint 0.42, which pins it at exactly 2.8.6, inside
 # the range of a high advisory on quadratic-time lookbehind matching. The
@@ -89,7 +105,9 @@ overrides:
   'undici@>=7.0.0 <7.30.1': '^7.30.1'
   'body-parser@>=2.0.0 <2.4.0': '^2.4.0'
   'ip-address@>=10.0.0 <10.7.4': '^10.7.4'
-  'minimatch@>=10.0.0 <11.0.1': '^11.0.1'
+  'minimatch@>=10.0.0 <11.0.7': '^11.0.7'
+  'tar@>=7.0.0 <8.0.2': '^8.0.2'
+  'cross-spawn@>=7.0.0 <7.1.1': '^7.1.1'
   're2js@>=2.2.0 <2.8.7': '~2.8.7'
 
 # Patched dependencies: fixes upstream hasn't shipped yet. Each entry names the

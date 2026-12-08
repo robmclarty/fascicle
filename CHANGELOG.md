@@ -6,6 +6,11 @@
 
 - **`serve_acp` takes `workspace: false`, for an agent that works on no files.** `session/new` resolved the editor's `cwd` and additional directories on the agent's own host, and refused the session when one didn't exist there. An agent that an editor starts on another machine over SSH could never open a session, since the editor's folder is a path on the editor's machine. With `workspace: false`, `session/new` takes an absolute `cwd` as given and resolves no root, so `session.roots` is empty. Every workspace tool refuses every call, `run_command` included, with an error that tells the model this agent works on no files. The agent stops advertising additional directories and refuses a session request that sends them. The default stays `true`, and nothing changes for an agent that leaves it out. See [acp.md](./docs/acp.md).
 
+### Internal
+
+- The dev dependencies moved to their latest releases, with four held back. checkride went to 0.25.0, vitest to 5.1.2, vite to 8.4.1, Playwright to 1.65.2, `ai` to 7.1.1, and `arktype` to 3, with no change to the config or the baseline. tsdown stays on 0.23.4, since every later release warns that its declaration build is deprecated on TypeScript 7.0, and the build fails on a warning. oxlint stops at 1.94.0, before the rules that 1.95 adds, and fallow at 3.39.0, before the detections that 3.40 and 3.41 add. solid-js stays on 1, since vite-plugin-solid has no stable release for 2.
+- Three overrides clear a critical and the high advisories in the dev tree. cross-spawn moves to 7.1.1 under the MCP SDK and Stryker, minimatch's floor rises to 11.0.7, and tar moves vale onto 8, which vale runs only to unpack its own binary at install. The MCP SDK is an optional peer, so a consumer resolves onto the fixed cross-spawn when they install it, and nothing that ships changes.
+
 ## v0.19.3 — 2026-11-28
 
 ### Added
