@@ -38,8 +38,8 @@ import type {
   SessionInfo,
   SessionUpdate,
 } from '@agentclientprotocol/sdk'
-import { create_card_sync, message_of, session_approver } from './approve.js'
-import type { PermissionAsker } from './approve.js'
+import { create_card_sync, message_of, session_approver, session_requester } from './approve.js'
+import type { ClientRequester, PermissionAsker } from './approve.js'
 import {
   EFFORT_CONFIG_ID,
   effort_offer,
@@ -106,6 +106,8 @@ type AgentSession<i, o> = SessionRecord<i, o> & {
   readonly prompts: Set<Promise<void>>
   deleted: boolean
   readonly closers: CloseHooks
+  /** Set as the session starts to close, after which it sends the client no request. */
+  readonly life: { closed: boolean }
 }
 
 /**
@@ -263,6 +265,14 @@ function sender(sdk: AcpSdk, client: AgentContext, sessionId: string): (update: 
 function permission_asker(sdk: AcpSdk, client: AgentContext): PermissionAsker {
   return (request, cancel) =>
     client.request(sdk.methods.client.session.requestPermission, request, { cancellationSignal: cancel })
+}
+
+/**
+ * A function that sends the client any one request, by its method. The SDK
+ * withdraws it with `$/cancel_request` once `cancel` fires.
+ */
+function client_requester(client: AgentContext): ClientRequester {
+  return (method, params, cancel) => client.request(method, params, { cancellationSignal: cancel })
 }
 
 /**
@@ -502,14 +512,14 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // closes as soon as it has opened instead of outliving the connection.
   let disconnected = false
   // Every open and every close in flight, which is what the drain waits on.
-  const in_flight = new Set<Promise<void>>()
+  const settling = new Set<Promise<void>>()
   const tracked = <T>(work: Promise<T>): Promise<T> => {
     const done = work.then(
       () => {},
       () => {},
     )
-    in_flight.add(done)
-    void done.then(() => in_flight.delete(done))
+    settling.add(done)
+    void done.then(() => settling.delete(done))
     return work
   }
   const drained = Promise.withResolvers<void>()
@@ -592,6 +602,8 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     const cards = create_card_sync()
     const approver = session_approver({ modes, cards, ask: permission_asker(sdk, client) })
     const closers = close_hooks(id)
+    const life = { closed: false }
+    const in_flight: SessionRecord<i, o>['in_flight'] = { cancel: null }
     const mcp = await connect(start.mcp_servers, cwd)
     // The flow builder reads the tools off the session each time it runs, so
     // a session handed another list of servers builds its next flow on them.
@@ -610,6 +622,13 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       },
       approve: (request) => approver(session, request),
       on_close: closers.add,
+      request: session_requester({
+        session_id: id,
+        cards,
+        send: client_requester(client),
+        turn_cancel: () => in_flight.cancel,
+        closed: () => life.closed,
+      }),
     }
     const usage: SessionUsage = stored === undefined ? create_session_usage() : { ...stored.usage }
     try {
@@ -621,6 +640,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         cards,
         usage,
         last_turn: null,
+        in_flight,
         title: stored?.title ?? null,
         unsaved_turns: [],
         modes,
@@ -637,6 +657,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         prompts: new Set(),
         deleted: false,
         closers,
+        life,
       }
       // A connection that closed while the builder ran closed only the
       // sessions it held then, so this one is refused, and closes below.
@@ -646,6 +667,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     } catch (err: unknown) {
       // Whatever the builder registered before it threw runs now, since the
       // session never joins the agent's sessions and nothing else closes it.
+      life.closed = true
       await closers.run()
       await mcp.close()
       throw internal_error(sdk, err)
@@ -782,6 +804,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // The session leaves memory, and the store keeps it.
   const close_session = (record: AgentSession<i, o>): Promise<void> => {
     sessions.delete(record.session.id)
+    record.life.closed = true
     cancel_turn(record)
     return tracked(
       (async () => {
@@ -801,7 +824,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   const drain = async (): Promise<void> => {
     disconnected = true
     for (const record of sessions.values()) void close_session(record)
-    while (in_flight.size > 0) await Promise.all(in_flight)
+    while (settling.size > 0) await Promise.all(settling)
     drained.resolve()
   }
   const app = sdk

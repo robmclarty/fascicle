@@ -269,6 +269,23 @@ export type AcpSession = {
    */
   readonly approve: ToolApprovalHandler
   /**
+   * Sends one JSON-RPC request to the client and resolves with its result,
+   * for a flow that relays what something else asks the client, such as a
+   * child agent's `session/request_permission` or `fs/read_text_file`. Any
+   * method goes, and `params.sessionId` is replaced with this session's
+   * id. A client's error rejects with the SDK's `RequestError`, code and
+   * data intact. The request is withdrawn when `signal` fires, and rejects
+   * with the signal's reason at once, so pass the step's `ctx.abort`.
+   *
+   * While the session's turn is in flight the request first waits until
+   * the client has been sent every update the turn had produced, so it
+   * arrives after the text or the card that came before it. A turn that is
+   * cancelled ends that wait, and the request rejects without being sent.
+   * Between turns it goes out at once, and once the session has closed it
+   * rejects, naming the session.
+   */
+  readonly request: (method: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<unknown>
+  /**
    * Registers a function to run once when the session closes: on
    * `session/close`, on `session/delete`, and when the connection closes,
    * after the session's last turn has settled and before its MCP servers

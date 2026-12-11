@@ -321,6 +321,7 @@ function session_in(mode: () => AcpMode): AcpSession {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   }

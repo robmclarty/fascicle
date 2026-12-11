@@ -59,7 +59,7 @@ afterAll(async () => {
  */
 async function fixture_session(client_capabilities: ClientCapabilities = {}): Promise<AcpSession> {
   const roots = await resolve_roots([cwd])
-  return { id: 'session-1', cwd, additional_directories: [], roots, client_capabilities, mode: () => 'auto', model: () => undefined, effort: () => undefined, on_close: () => {}, mcp_tools: [], approve: () => false }
+  return { id: 'session-1', cwd, additional_directories: [], roots, client_capabilities, mode: () => 'auto', model: () => undefined, effort: () => undefined, on_close: () => {}, request: async () => undefined, mcp_tools: [], approve: () => false }
 }
 
 /** A model call on the scripted engine with the session's workspace tools. */
@@ -435,7 +435,7 @@ describe('presentation: previews that share a raw id', () => {
       await finished
       updates.push(update)
     }
-    const record = { session, flow: build(release), models: undefined, history: [], cards: create_card_sync(), usage: create_session_usage(), last_turn: null, title: null, unsaved_turns: [] }
+    const record = { session, flow: build(release), models: undefined, history: [], cards: create_card_sync(), usage: create_session_usage(), last_turn: null, in_flight: { cancel: null }, title: null, unsaved_turns: [] }
     await prompt_turn({ name: 'presentation', flow: record.flow }, record, [{ type: 'text', text: 'go' }], new AbortController().signal, send)
     return updates
   }
@@ -507,6 +507,7 @@ describe('presentation: titles and locations', () => {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   })
@@ -616,6 +617,7 @@ describe('presentation: closing a card from the mapper', () => {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   })
@@ -715,6 +717,7 @@ describe('presentation: a session that never built the workspace tools', () => {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   }
@@ -758,6 +761,7 @@ describe('presentation: the preview store', () => {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   })

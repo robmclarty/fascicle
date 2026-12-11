@@ -19,8 +19,8 @@ import { json_schema_to_standard } from '#schema'
 import { make_loop_engine } from '#testing'
 import type { LoopTurn } from '#testing'
 import { acp_agent } from '../acp_agent.js'
-import { command_key, create_card_sync, session_approver } from '../approve.js'
-import type { CardSync, PermissionAsker } from '../approve.js'
+import { command_key, create_card_sync, session_approver, session_requester } from '../approve.js'
+import type { CardSync, ClientRequester, PermissionAsker } from '../approve.js'
 import { gated_mcp_tools } from '../mcp_servers.js'
 import { session_modes } from '../modes.js'
 import { prompt_turn } from '../prompt_turn.js'
@@ -715,6 +715,7 @@ async function manual_session(cards: CardSync, ask: PermissionAsker): Promise<Ac
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: (request) => approver(session, request),
   }
@@ -810,7 +811,7 @@ describe('approve: waiting for the client', () => {
       return choose('allow_once')
     })
     const flow = sequence([coder(engine, session, 'first'), coder(engine, session, 'second')])
-    const record = { session, flow, models: undefined, history: [], cards, usage: create_session_usage(), last_turn: null, title: null, unsaved_turns: [] }
+    const record = { session, flow, models: undefined, history: [], cards, usage: create_session_usage(), last_turn: null, in_flight: { cancel: null }, title: null, unsaved_turns: [] }
     await prompt_turn({ name: 'approve', flow }, record, [{ type: 'text', text: 'go' }], new AbortController().signal, send)
     expect(at_ask.map(({ card }) => card)).toEqual([
       card_id(sent, 'ollama_call_0_0', 'first'),
@@ -973,5 +974,144 @@ describe('approve: MCP tools', () => {
     expect(await session.approve(await command_request(session, 'mcp__db__query'))).toBe(true)
     expect(await session.approve(await mcp_request(session, 'mcp__db__query', {}))).toBe(false)
     expect(asked).toHaveLength(2)
+  })
+})
+
+describe('session_requester', () => {
+  const never = new AbortController().signal
+
+  /**
+   * A requester over a card sync whose `caught_up` settles when the test
+   * says so, and a `send` that records what it was given and answers with
+   * `answer`.
+   */
+  function requester(options: { turn_cancel?: AbortSignal | null; closed?: boolean; answer?: () => Promise<unknown> } = {}) {
+    const caught_up = Promise.withResolvers<void>()
+    const waits = { count: 0 }
+    const sent: Array<{ method: string; params: Record<string, unknown>; cancel: AbortSignal }> = []
+    const cards: CardSync = {
+      ...create_card_sync(),
+      caught_up: () => {
+        waits.count += 1
+        return caught_up.promise
+      },
+    }
+    const send: ClientRequester = (method, params, cancel) => {
+      sent.push({ method, params, cancel })
+      return options.answer === undefined ? Promise.resolve({ ok: true }) : options.answer()
+    }
+    const state = { turn_cancel: options.turn_cancel ?? null, closed: options.closed ?? false }
+    const request = session_requester({
+      session_id: 'own-id',
+      cards,
+      send,
+      turn_cancel: () => state.turn_cancel,
+      closed: () => state.closed,
+    })
+    return { request, sent, waits, state, catch_up: () => caught_up.resolve() }
+  }
+
+  /** Let every pending microtask run. */
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it("sends at once between turns, under the session's own id, and resolves with the client's result", async () => {
+    const { request, sent, waits } = requester()
+    const params = { sessionId: 'the-childs-id', path: '/work/a.ts' }
+    await expect(request('fs/read_text_file', params, never)).resolves.toEqual({ ok: true })
+    expect(sent).toStrictEqual([{ method: 'fs/read_text_file', params: { sessionId: 'own-id', path: '/work/a.ts' }, cancel: never }])
+    expect(params).toStrictEqual({ sessionId: 'the-childs-id', path: '/work/a.ts' })
+    expect(waits.count).toBe(0)
+  })
+
+  it("adds the session's id to params that came with none", async () => {
+    const { request, sent } = requester()
+    await request('terminal/create', { command: 'ls' }, never)
+    expect(sent[0]?.params).toStrictEqual({ command: 'ls', sessionId: 'own-id' })
+  })
+
+  it('waits its place while a turn is in flight, and sends once the client has caught up', async () => {
+    const { request, sent, waits, catch_up } = requester({ turn_cancel: never })
+    const answer = request('x/anything', {}, never)
+    await settle()
+    expect(waits.count).toBe(1)
+    expect(sent).toEqual([])
+    catch_up()
+    await expect(answer).resolves.toEqual({ ok: true })
+    expect(sent.map(({ method }) => method)).toEqual(['x/anything'])
+  })
+
+  it.each<[string, 'turn' | 'signal']>([
+    ["the turn's own cancel", 'turn'],
+    ['the signal the flow gave', 'signal'],
+  ])('rejects with the reason of %s when it fires during the wait, and sends nothing', async (_, which) => {
+    const turn = new AbortController()
+    const given = new AbortController()
+    const { request, sent, catch_up } = requester({ turn_cancel: turn.signal })
+    const answer = request('x/anything', {}, given.signal)
+    const reason = new Error(`the ${which} stopped it`)
+    const stopped = which === 'turn' ? turn : given
+    stopped.abort(reason)
+    await expect(answer).rejects.toBe(reason)
+    catch_up()
+    await settle()
+    expect(sent).toEqual([])
+  })
+
+  it('sends nothing for a turn already cancelled, or a signal already fired', async () => {
+    const reason = new Error('cancelled before it asked')
+    const cancelled_turn = requester({ turn_cancel: AbortSignal.abort(reason) })
+    await expect(cancelled_turn.request('x/anything', {}, never)).rejects.toBe(reason)
+    expect(cancelled_turn.sent).toEqual([])
+    expect(cancelled_turn.waits.count).toBe(0)
+    const fired = requester()
+    await expect(fired.request('x/anything', {}, AbortSignal.abort(reason))).rejects.toBe(reason)
+    expect(fired.sent).toEqual([])
+  })
+
+  it("ends the request itself only on the flow's signal, not on the turn's cancel", async () => {
+    const turn = new AbortController()
+    const answered = Promise.withResolvers<unknown>()
+    const { request, sent, catch_up } = requester({ turn_cancel: turn.signal, answer: () => answered.promise })
+    catch_up()
+    let outcome = 'pending'
+    const answer = request('x/anything', {}, never).then(
+      () => (outcome = 'resolved'),
+      () => (outcome = 'rejected'),
+    )
+    await settle()
+    expect(sent).toHaveLength(1)
+    turn.abort(new Error('the turn was cancelled'))
+    await settle()
+    expect(outcome).toBe('pending')
+    answered.resolve('late but kept')
+    await answer
+    expect(outcome).toBe('resolved')
+  })
+
+  it("rejects with the signal's reason at once when it fires mid-request, though the client never answers", async () => {
+    const given = new AbortController()
+    const { request, sent } = requester({ answer: () => new Promise(() => {}) })
+    const answer = request('session/request_permission', {}, given.signal)
+    await settle()
+    expect(sent[0]?.cancel).toBe(given.signal)
+    const reason = new Error('the turn ended')
+    given.abort(reason)
+    await expect(answer).rejects.toBe(reason)
+  })
+
+  it("rejects with the client's own error, untouched", async () => {
+    const refused = Object.assign(new Error('no such file'), { code: -32002, data: { path: '/gone' } })
+    const { request } = requester({ answer: () => Promise.reject(refused) })
+    await expect(request('fs/read_text_file', {}, never)).rejects.toBe(refused)
+  })
+
+  it('rejects once the session has closed, naming the session and the method, and sends nothing', async () => {
+    const { request, sent, state, waits } = requester({ turn_cancel: never })
+    state.closed = true
+    await expect(request('fs/read_text_file', {}, never)).rejects.toThrow(
+      new Error('session own-id has closed, so fs/read_text_file was not sent to the client; send a request while the session is open'),
+    )
+    expect(sent).toEqual([])
+    expect(waits.count).toBe(0)
   })
 })

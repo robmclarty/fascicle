@@ -3489,3 +3489,204 @@ describe('acp_agent: close hooks', () => {
     expect(barrel.acp_agent).toBe(acp_agent)
   })
 })
+
+describe('acp_agent: a request a flow sends the client with session.request', () => {
+  type Seen = { method: string; params: unknown }
+
+  /**
+   * A client that records, in the order they arrive, every update and every
+   * request it's sent, and answers each request with what `answer` returns.
+   */
+  function answering_client(answer: (seen: Seen, signal: AbortSignal) => unknown = () => ({ content: 'file text' })) {
+    const arrived: Array<Seen | SessionUpdate> = []
+    const requests: Seen[] = []
+    const client_app = client()
+      .onNotification('session/update', (ctx) => {
+        if (!is_session_info(ctx.params.update)) arrived.push(ctx.params.update)
+      })
+      .onRequest('*', (ctx) => {
+        const seen = { method: ctx.method, params: ctx.params }
+        arrived.push(seen)
+        requests.push(seen)
+        return answer(seen, ctx.signal)
+      })
+    return { client_app, arrived, requests }
+  }
+
+  /**
+   * An agent whose flow hands each turn's session and context to `body`
+   * and answers with what it returns, recording each session it's built for.
+   */
+  async function requesting(body: (session: AcpSession, ctx: RunContext) => Promise<string>, overrides: Partial<ServeAcpConfig<string, string>> = {}) {
+    const built: AcpSession[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: (session) => {
+        built.push(session)
+        return step('relay', (_: string, ctx) => body(session, ctx))
+      },
+      ...overrides,
+    })
+    return { app, built }
+  }
+
+  const outcome_of = (work: Promise<unknown>): Promise<string> =>
+    work.then(
+      (value) => `resolved ${JSON.stringify(value)}`,
+      (err: unknown) => `rejected ${err instanceof Error ? err.message : String(err)}`,
+    )
+
+  it("reaches the client under the session's own id in place of the one given, and resolves with the client's result", async () => {
+    const { client_app, requests } = answering_client()
+    const { app } = await requesting(async (session, ctx) =>
+      JSON.stringify(await session.request('fs/read_text_file', { sessionId: 'the-childs-id', path: '/work/a.ts' }, ctx.abort)),
+    )
+    const { session } = await open_session(app, { client: client_app })
+    await session.prompt('go')
+    expect((await read_chat(session)).updates).toEqual([message('{"content":"file text"}')])
+    expect(requests).toStrictEqual([{ method: 'fs/read_text_file', params: { sessionId: session.sessionId, path: '/work/a.ts' } }])
+  })
+
+  it('takes any method, with no list of its own', async () => {
+    const { client_app, requests } = answering_client(() => ({ took: 'it' }))
+    const { app } = await requesting(async (session, ctx) => JSON.stringify(await session.request('x/not_in_the_protocol', { n: 1 }, ctx.abort)))
+    const { session } = await open_session(app, { client: client_app })
+    await session.prompt('go')
+    expect((await read_chat(session)).updates).toEqual([message('{"took":"it"}')])
+    expect(requests).toStrictEqual([{ method: 'x/not_in_the_protocol', params: { n: 1, sessionId: session.sessionId } }])
+  })
+
+  it("rejects with the client's error, its code and its data intact", async () => {
+    const { client_app } = answering_client(() => {
+      throw new RequestError(-32002, 'Resource not found', { path: '/gone' })
+    })
+    const caught: unknown[] = []
+    const { app } = await requesting(async (session, ctx) => {
+      await session.request('fs/read_text_file', { path: '/gone' }, ctx.abort).catch((err: unknown) => caught.push(err))
+      return 'done'
+    })
+    const { session } = await open_session(app, { client: client_app })
+    await session.prompt('go')
+    await read_chat(session)
+    expect(caught).toHaveLength(1)
+    expect(caught[0]).toBeInstanceOf(RequestError)
+    expect(caught[0]).toMatchObject({ code: -32002, data: { path: '/gone' } })
+  })
+
+  it('is withdrawn when its signal fires, and rejects with the reason at once though the client never answers', async () => {
+    const withdrawn = Promise.withResolvers<void>()
+    const { client_app, requests } = answering_client(
+      (_, signal) =>
+        new Promise(() => {
+          signal.addEventListener('abort', () => withdrawn.resolve())
+        }),
+    )
+    const stop = new AbortController()
+    const { app } = await requesting(async (session) => {
+      const asked = outcome_of(session.request('session/request_permission', {}, stop.signal))
+      await expect.poll(() => requests.length).toBe(1)
+      stop.abort(new Error('the child gave up'))
+      return asked
+    })
+    const { session } = await open_session(app, { client: client_app })
+    await session.prompt('go')
+    expect((await read_chat(session)).updates).toEqual([message('rejected the child gave up')])
+    await withdrawn.promise
+  })
+
+  it('reaches the client after an update sent with acp_send just before it', async () => {
+    const { client_app, arrived } = answering_client()
+    const { app } = await requesting(async (session, ctx) => {
+      acp_send(ctx, message('before the request'))
+      await session.request('fs/read_text_file', { path: '/work/a.ts' }, ctx.abort)
+      acp_send(ctx, message('after the request'))
+      return ''
+    })
+    const { session } = await open_session(app, { client: client_app })
+    await session.prompt('go')
+    await read_chat(session)
+    expect(arrived).toStrictEqual([
+      message('before the request'),
+      { method: 'fs/read_text_file', params: { path: '/work/a.ts', sessionId: session.sessionId } },
+      message('after the request'),
+    ])
+  })
+
+  it.each<[string, (ctx: RunContext) => AbortSignal]>([
+    ["the turn's signal", (ctx) => ctx.abort],
+    ['a signal that never fires', () => new AbortController().signal],
+  ])('rejects and sends nothing when the turn is cancelled while it waits its place, given %s', async (_, signal_for) => {
+    const { client_app, requests } = answering_client()
+    const cancel = new AbortController()
+    const outcomes: string[] = []
+    const { app } = await requesting(
+      async (session, ctx) => {
+        acp_send(ctx, message('queued ahead of the request'))
+        const asked = outcome_of(session.request('fs/read_text_file', {}, signal_for(ctx)))
+        cancel.abort(new Error('the agent was told to stop'))
+        outcomes.push(await asked)
+        return 'finished anyway'
+      },
+      { abort: cancel.signal },
+    )
+    const { session } = await open_session(app, { client: client_app })
+    await expect(session.prompt('go')).resolves.toEqual({ stopReason: 'cancelled' })
+    expect(outcomes).toEqual(['rejected the agent was told to stop'])
+    expect(requests).toEqual([])
+  })
+
+  it('goes out at once between turns, before any turn and after one that was cancelled', async () => {
+    const { client_app, requests } = answering_client()
+    const cancel = new AbortController()
+    const { app, built } = await requesting(
+      async (_, ctx) => {
+        cancel.abort(new Error('stop'))
+        acp_send(ctx, message('never sent, so the client never catches up'))
+        return 'finished anyway'
+      },
+      { abort: cancel.signal },
+    )
+    const { session } = await open_session(app, { client: client_app })
+    const never = new AbortController().signal
+    await expect(built[0]?.request('fs/read_text_file', { path: '/first' }, never)).resolves.toEqual({ content: 'file text' })
+    await expect(session.prompt('go')).resolves.toEqual({ stopReason: 'cancelled' })
+    await expect(built[0]?.request('fs/read_text_file', { path: '/second' }, never)).resolves.toEqual({ content: 'file text' })
+    expect(requests.map(({ params }) => params)).toStrictEqual([
+      { path: '/first', sessionId: session.sessionId },
+      { path: '/second', sessionId: session.sessionId },
+    ])
+  })
+
+  it('rejects naming the session once the session has closed, from a close hook too, and sends nothing', async () => {
+    const { client_app, requests } = answering_client()
+    const from_hook: string[] = []
+    const { app, built } = await requesting(async () => 'ok')
+    const { agent, session } = await open_session(app, { client: client_app })
+    const never = new AbortController().signal
+    built[0]?.on_close(async () => {
+      from_hook.push(await outcome_of(built[0]?.request('terminal/kill', {}, never) ?? Promise.resolve()))
+    })
+    await agent.request('session/close', { sessionId: session.sessionId })
+    const refusal = `rejected session ${session.sessionId} has closed, so terminal/kill was not sent to the client; send a request while the session is open`
+    expect(from_hook).toEqual([refusal])
+    expect(await outcome_of(built[0]?.request('terminal/kill', {}, never) ?? Promise.resolve())).toBe(refusal)
+    expect(requests).toEqual([])
+  })
+
+  it('sends no request from a session whose builder threw', async () => {
+    const { client_app, requests } = answering_client()
+    const held: AcpSession[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: (session) => {
+        held.push(session)
+        throw new Error('no flow for you')
+      },
+    })
+    const { agent } = connect_client(app, client_app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    await expect(agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })).rejects.toThrow('no flow for you')
+    await expect(held[0]?.request('fs/read_text_file', {}, new AbortController().signal)).rejects.toThrow('has closed')
+    expect(requests).toEqual([])
+  })
+})

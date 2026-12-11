@@ -32,6 +32,10 @@
  * latest card the client was sent for that raw id. The consumer never
  * waits on an approval, so the wait can't deadlock, and the turn's abort
  * ends it.
+ *
+ * A request a flow sends the client itself, with `session.request`, takes
+ * its place among the turn's updates the same way, and is raced against
+ * its signal the same way, so it is built here too.
  */
 
 import { randomUUID } from 'node:crypto'
@@ -424,5 +428,45 @@ export function session_approver({ modes, cards, ask }: ApproverDeps): SessionAp
       if (!request.abort.aborted) warn_failed(request.tool_name, err)
       return false
     }
+  }
+}
+
+/** Sends one request to the client, withdrawing it once `cancel` fires. */
+export type ClientRequester = (method: string, params: Record<string, unknown>, cancel: AbortSignal) => Promise<unknown>
+
+/** What a session's requests to the client are built from. */
+export type RequesterDeps = {
+  readonly session_id: string
+  readonly cards: CardSync
+  readonly send: ClientRequester
+  /** The cancel of the session's turn in flight, or null between turns. */
+  readonly turn_cancel: () => AbortSignal | null
+  /** Whether the session has closed. */
+  readonly closed: () => boolean
+}
+
+/**
+ * Create a session's `request`: one request from a flow to the client,
+ * under the session's own id, whatever id the params came with.
+ *
+ * While a turn is in flight the request waits its place, until the client
+ * has been sent everything the run had recorded. A cancelled turn stops
+ * sending and so never catches up, which is why that wait ends on the
+ * turn's own cancel as well as on the flow's signal, and why nothing waits
+ * between turns, where a turn that was cancelled would hold a request for
+ * good. The request itself ends only on the signal the flow gave. It
+ * rejects with that signal's reason as soon as it fires, since a client
+ * that never answers a withdrawn request would otherwise hold the turn,
+ * and the session's close behind it.
+ */
+export function session_requester(deps: RequesterDeps): AcpSession['request'] {
+  const { session_id, cards, send } = deps
+  return async (method, params, signal) => {
+    if (deps.closed()) {
+      throw new Error(`session ${session_id} has closed, so ${method} was not sent to the client; send a request while the session is open`)
+    }
+    const turn_cancel = deps.turn_cancel()
+    if (turn_cancel !== null) await unless_aborted(AbortSignal.any([signal, turn_cancel]), cards.caught_up)
+    return unless_aborted(signal, () => send(method, { ...params, sessionId: session_id }, signal))
   }
 }

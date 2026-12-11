@@ -56,6 +56,12 @@ export type SessionRecord<i, o> = {
   readonly cards: CardSync
   readonly usage: SessionUsage
   last_turn: TurnHandle | null
+  /**
+   * The cancel of the turn in flight, set as a turn starts its run and
+   * cleared once the run has settled, so it's null between turns. A request
+   * a flow sends the client waits its place only while this is set.
+   */
+  readonly in_flight: { cancel: AbortSignal | null }
   title: string | null
   readonly unsaved_turns: SessionUpdate[][]
 }
@@ -378,8 +384,11 @@ export async function prompt_turn<i, o>(
       await previous.settled
     }
     const signals = [cancel.signal, request_signal, ...(config.abort === undefined ? [] : [config.abort])]
-    return await run_turn(config, record, prompt, AbortSignal.any(signals), send)
+    const cancelled = AbortSignal.any(signals)
+    record.in_flight.cancel = cancelled
+    return await run_turn(config, record, prompt, cancelled, send)
   } finally {
+    record.in_flight.cancel = null
     settle_turn()
   }
 }

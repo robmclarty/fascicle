@@ -46,6 +46,7 @@ async function session_over(root: string): Promise<AcpSession> {
     model: () => undefined,
     effort: () => undefined,
     on_close: () => {},
+    request: async () => undefined,
     mcp_tools: [],
     approve: () => false,
   }
