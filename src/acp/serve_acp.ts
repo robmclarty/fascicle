@@ -51,7 +51,8 @@ export async function serve_acp<i, o>(config: ServeAcpConfig<i, o>): Promise<voi
     process.off('SIGTERM', on_signal)
     process.off('SIGINT', on_signal)
   }
-  // Exiting here rather than draining tells the host a signal ended the
-  // agent, and leaves no wait on a flow that ignored its abort.
+  // Exiting here tells the host a signal ended the agent. The sessions have
+  // had their few seconds to close by now, so nothing waits any longer on a
+  // flow that ignored its abort.
   if (received !== null) process.exit(128 + constants.signals[received])
 }

@@ -66,6 +66,7 @@ beforeAll(async () => {
     mode: () => 'manual',
     model: () => undefined,
     effort: () => undefined,
+    on_close: () => {},
     mcp_tools: [],
     approve: () => false,
   }

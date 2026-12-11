@@ -268,6 +268,18 @@ export type AcpSession = {
    * included.
    */
   readonly approve: ToolApprovalHandler
+  /**
+   * Registers a function to run once when the session closes: on
+   * `session/close`, on `session/delete`, and when the connection closes,
+   * after the session's last turn has settled and before its MCP servers
+   * close. The functions run in the order registered, and one that throws
+   * is reported on stderr and stops nothing. They also run when the flow
+   * builder throws, so a builder that started something and then failed
+   * doesn't leave it running, and one registered after the session closed
+   * runs at once. The builder runs again on a model switch, so register a
+   * given stop once.
+   */
+  readonly on_close: (fn: () => void | Promise<void>) => void
 }
 
 /**

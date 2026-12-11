@@ -1,11 +1,11 @@
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { client, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import type { ActiveSession, ClientConnection } from '@agentclientprotocol/sdk'
 import { aborted_error, step } from '#core'
 import { read_turn } from '../test/connect_client.js'
 import { serve_streams } from '../serve_streams.js'
-import type { ServeAcpConfig } from '../types.js'
+import type { AcpSession, ServeAcpConfig } from '../types.js'
 
 type Served = {
   readonly client_connection: ClientConnection
@@ -189,5 +189,105 @@ describe('serve_streams', () => {
     await open(client_connection)
     shutdown.abort(new aborted_error('received SIGTERM'))
     await expect(served).resolves.toBeUndefined()
+  })
+})
+
+describe('serve_streams: waiting for the sessions to close', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const STILL_CLOSING =
+    'fascicle/acp: a session was still closing 5 seconds after the connection closed, so the agent stopped waiting for it; a flow that ignores its abort, or an on_close function that never returns, keeps a session from closing\n'
+
+  /** An agent whose every session registers `hook` to run as it closes. */
+  function hooked(hook: (session: AcpSession) => void | Promise<void>, engine: ServeAcpConfig<string, string>['engine']): ServeAcpConfig<string, string> {
+    return {
+      name: 'test-agent',
+      engine,
+      flow: (session) => {
+        session.on_close(() => hook(session))
+        return step('echo', (text: string) => text)
+      },
+    }
+  }
+
+  /** Let pending callbacks run on the real event loop until `ready` says so. */
+  async function until(ready: () => boolean): Promise<void> {
+    for (let turn = 0; turn < 1000 && !ready(); turn += 1) await new Promise((resolve) => setImmediate(resolve))
+    expect(ready()).toBe(true)
+  }
+
+  it('disposes the engine on a clean disconnect only after an async close hook has finished', async () => {
+    const log: string[] = []
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const hook_started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { engine, release: release_engine } = held_engine(log)
+    release_engine()
+    const { client_connection, hang_up, served } = serve(
+      hooked(async () => {
+        log.push('hook started')
+        hook_started.resolve()
+        await release.promise
+        log.push('hook finished')
+      }, engine),
+    )
+    await open(client_connection)
+    await hang_up()
+    await hook_started.promise
+    expect(await is_settled(served)).toBe(false)
+    expect(log).toEqual(['hook started'])
+    release.resolve()
+    await expect(served).resolves.toBeUndefined()
+    expect(log).toEqual(['hook started', 'hook finished', 'dispose', 'disposed'])
+    expect(stderr).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, 'hang_up' | 'shutdown']>([
+    ['a closed stream', 'hang_up'],
+    ['a fired shutdown', 'shutdown'],
+  ])('returns 5 seconds after %s though a close hook never settles, and says so on stderr', async (_, how) => {
+    const log: string[] = []
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const { engine, release: release_engine } = held_engine(log)
+    release_engine()
+    const shutdown = new AbortController()
+    const { client_connection, hang_up, served } = serve(
+      hooked(() => {
+        log.push('hook started')
+        return new Promise<void>(() => {})
+      }, engine),
+      shutdown.signal,
+    )
+    await open(client_connection)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let returned = false
+    void served.then(() => {
+      returned = true
+    })
+    if (how === 'hang_up') await hang_up()
+    else shutdown.abort(new aborted_error('received SIGTERM'))
+    await until(() => log.includes('hook started') && vi.getTimerCount() === 1)
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(returned).toBe(false)
+    expect(log).toEqual(['hook started'])
+    await vi.advanceTimersByTimeAsync(1)
+    await served
+    expect(log).toEqual(['hook started', 'dispose', 'disposed'])
+    expect(stderr.mock.calls.map(([line]) => line)).toEqual([STILL_CLOSING])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('leaves no timer behind once the sessions have closed in time', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const { client_connection, hang_up, served } = serve(hooked(() => {}, undefined))
+    await open(client_connection)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await hang_up()
+    await served
+    expect(vi.getTimerCount()).toBe(0)
+    expect(stderr).not.toHaveBeenCalled()
   })
 })

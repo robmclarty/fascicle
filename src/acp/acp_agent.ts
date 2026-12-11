@@ -16,7 +16,8 @@
  * A session holds what the client gave it until the client closes it with
  * `session/close` or drops the connection: its MCP servers, for an agent
  * that connects to them, are closed then, and a closed session leaves
- * memory, though not the store.
+ * memory, though not the store. Whatever the flow builder registered with
+ * `session.on_close` runs first, once the session's last turn has settled.
  *
  * A request that names a session the agent doesn't hold fails with -32002
  * and the id as `data.sessionId`, which is how the protocol has an agent
@@ -104,6 +105,27 @@ type AgentSession<i, o> = SessionRecord<i, o> & {
   saving: Promise<void>
   readonly prompts: Set<Promise<void>>
   deleted: boolean
+  readonly closers: CloseHooks
+}
+
+/**
+ * The functions a session's flow builder registered to run as it closes.
+ */
+type CloseHooks = {
+  /** Registers `fn`, or runs it at once for a session that has closed. */
+  readonly add: (fn: () => void | Promise<void>) => void
+  /** Runs every function registered so far, each once, in order. */
+  readonly run: () => Promise<void>
+}
+
+/**
+ * What `acp_agent_with_drain` builds: the app, and a promise that settles
+ * once the app's connection has closed and every session it held has
+ * closed with it, close hooks included.
+ */
+type DrainingAgent = {
+  readonly app: AgentApp
+  readonly drained: Promise<void>
 }
 
 /**
@@ -184,6 +206,39 @@ function auth_methods(auth: AcpAuth | undefined, capabilities: ClientCapabilitie
   const agent_login: AuthMethod = { id: LOGIN_METHOD, ...shown }
   if (auth.terminal_args === undefined || capabilities.auth?.terminal !== true) return [agent_login]
   return [agent_login, { type: 'terminal', id: TERMINAL_LOGIN_METHOD, ...shown, args: [...auth.terminal_args] }]
+}
+
+/**
+ * Hold a session's close hooks. `run` takes each function off the list
+ * before it calls it, so none runs twice however often a close is asked
+ * for, and one registered while the others run joins the end of the line.
+ * A function that throws is reported on stderr, since a close has no
+ * request left to fail, and the next one runs. Once `run` has finished, the
+ * session is closed for good, so a function registered after that runs at
+ * once instead of waiting on a close that already happened.
+ */
+function close_hooks(session_id: string): CloseHooks {
+  const waiting: Array<() => void | Promise<void>> = []
+  let closed = false
+  const call = async (fn: () => void | Promise<void>): Promise<void> => {
+    try {
+      await fn()
+    } catch (err: unknown) {
+      process.stderr.write(
+        `fascicle/acp: an on_close function of session ${session_id} failed: ${message_of(err)}; the session closed anyway\n`,
+      )
+    }
+  }
+  return {
+    add: (fn) => {
+      if (closed) void call(fn)
+      else waiting.push(fn)
+    },
+    run: async () => {
+      for (let fn = waiting.shift(); fn !== undefined; fn = waiting.shift()) await call(fn)
+      closed = true
+    },
+  }
 }
 
 /**
@@ -289,6 +344,34 @@ function requested_directories(
 }
 
 /**
+ * The real paths a session's containment checks compare against: `cwd`,
+ * then each additional directory. An agent that works on no files resolves
+ * no root, so a cwd that exists only where the editor runs doesn't refuse
+ * the session. Its cwd still has to be absolute, since a stdio MCP server
+ * starts there.
+ */
+async function session_roots(
+  config: { readonly workspace?: boolean | undefined },
+  cwd: string,
+  additional_directories: ReadonlyArray<string>,
+): Promise<ReadonlyArray<string>> {
+  if (config.workspace !== false) return resolve_roots([cwd, ...additional_directories])
+  require_absolute(cwd)
+  return []
+}
+
+/**
+ * How many of a session's turns the store keeps as the session opens, or
+ * null for a session whose turns aren't kept. Turns are kept from a
+ * session's first one or not at all, so a session stored without them goes
+ * on replaying its history's text.
+ */
+function turns_kept(store: AcpSessionStore | undefined, stored: AcpStoredSession | undefined): number | null {
+  if (store?.save_turn === undefined || store.load_turns === undefined) return null
+  return stored === undefined ? 0 : (stored.turns ?? null)
+}
+
+/**
  * A session's state as the store keeps it, copied, so a turn that runs while
  * the save is writing can't change what it writes. Its count of turns isn't
  * here, since the save adds it once it has written them.
@@ -388,6 +471,19 @@ function session_info(summary: AcpSessionSummary): SessionInfo {
  * before it can overwrite the first client's capabilities.
  */
 export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<AgentApp> {
+  const { app } = await acp_agent_with_drain(config)
+  return app
+}
+
+/**
+ * Build the app `acp_agent` returns, with a promise that settles once the
+ * app's connection has closed and every session has closed after it: the
+ * ones the connection held, any still closing from a `session/close`, and
+ * any that were still opening. `serve_streams` waits on it before it
+ * disposes the engine, so a close hook isn't cut off by the process
+ * ending. It never settles for an app that was never connected.
+ */
+export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): Promise<DrainingAgent> {
   // A bad config fails here, before the SDK loads, so the error names it.
   const offer = mode_offer(config)
   const shared_models = model_offer(config)
@@ -402,6 +498,21 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   let client_capabilities: ClientCapabilities = {}
   let connected = false
   let initialized = false
+  // Set once the connection has closed, so a session still opening then
+  // closes as soon as it has opened instead of outliving the connection.
+  let disconnected = false
+  // Every open and every close in flight, which is what the drain waits on.
+  const in_flight = new Set<Promise<void>>()
+  const tracked = <T>(work: Promise<T>): Promise<T> => {
+    const done = work.then(
+      () => {},
+      () => {},
+    )
+    in_flight.add(done)
+    void done.then(() => in_flight.delete(done))
+    return work
+  }
+  const drained = Promise.withResolvers<void>()
   const { auth } = config
   const session_of = (sessionId: string): AgentSession<i, o> => {
     const record = sessions.get(sessionId)
@@ -461,16 +572,11 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   // session's models, when the config's `models` is a function. The MCP
   // servers connect before the flow is built, since the builder hands their
   // tools to the model, and close again when the builder throws.
-  const open_session = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
+  const open_session = (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> =>
+    tracked(open_untracked(client, start))
+  const open_untracked = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
     const { id, cwd, additional_directories, stored } = start
-    // An agent that works on no files resolves no root, so a cwd that exists
-    // only where the editor runs doesn't refuse the session. Its cwd still
-    // has to be absolute, since a stdio MCP server starts there.
-    const roots = await (async () => {
-      if (config.workspace !== false) return resolve_roots([cwd, ...additional_directories])
-      require_absolute(cwd)
-      return []
-    })().catch((err: unknown) => {
+    const roots = await session_roots(config, cwd, additional_directories).catch((err: unknown) => {
       throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
     })
     // The session's models are read before anything opens, so a list that
@@ -485,6 +591,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
     )
     const cards = create_card_sync()
     const approver = session_approver({ modes, cards, ask: permission_asker(sdk, client) })
+    const closers = close_hooks(id)
     const mcp = await connect(start.mcp_servers, cwd)
     // The flow builder reads the tools off the session each time it runs, so
     // a session handed another list of servers builds its next flow on them.
@@ -502,11 +609,9 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
         return tools.gated
       },
       approve: (request) => approver(session, request),
+      on_close: closers.add,
     }
     const usage: SessionUsage = stored === undefined ? create_session_usage() : { ...stored.usage }
-    // Turns are kept from a session's first one or not at all, so a session
-    // stored without them goes on replaying its history's text.
-    const keeps_turns = store?.save_turn !== undefined && store.load_turns !== undefined
     try {
       const record: AgentSession<i, o> = {
         session,
@@ -527,14 +632,21 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
           tools.gated = gated_mcp_tools(connections.tools, () => session)
         },
         notices: [...mcp.warnings],
-        turns: keeps_turns ? (stored === undefined ? 0 : (stored.turns ?? null)) : null,
+        turns: turns_kept(store, stored),
         saving: Promise.resolve(),
         prompts: new Set(),
         deleted: false,
+        closers,
       }
+      // A connection that closed while the builder ran closed only the
+      // sessions it held then, so this one is refused, and closes below.
+      if (disconnected) throw new Error(`the connection closed while session ${id} was opening`)
       sessions.set(id, record)
       return record
     } catch (err: unknown) {
+      // Whatever the builder registered before it threw runs now, since the
+      // session never joins the agent's sessions and nothing else closes it.
+      await closers.run()
       await mcp.close()
       throw internal_error(sdk, err)
     }
@@ -663,19 +775,36 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
     }
   }
   // Closing cancels the session's turn as session/cancel does, and waits for
-  // its run to settle before the MCP servers close, so no tool call is left
-  // talking to one. It waits for the cancelled turn's save too, so a load
-  // sent as soon as the close answers finds that turn in the store. The
-  // session leaves memory, and the store keeps it.
-  const close_session = async (record: AgentSession<i, o>): Promise<void> => {
+  // its run to settle before the close hooks run and the MCP servers close,
+  // so no tool call is left talking to a server and no hook stops something
+  // the turn still uses. It waits for the cancelled turn's save too, so a
+  // load sent as soon as the close answers finds that turn in the store.
+  // The session leaves memory, and the store keeps it.
+  const close_session = (record: AgentSession<i, o>): Promise<void> => {
     sessions.delete(record.session.id)
     cancel_turn(record)
-    await record.last_turn?.settled
-    await Promise.all(record.prompts)
-    await record.saving
-    await record.mcp.close()
+    return tracked(
+      (async () => {
+        await record.last_turn?.settled
+        await Promise.all(record.prompts)
+        await record.saving
+        await record.closers.run()
+        await record.mcp.close()
+      })(),
+    )
   }
-  return sdk
+  // Once the connection has closed, every session it holds closes, and the
+  // drain settles when those closes, and any open or close that was already
+  // under way, have finished. An open that finishes meanwhile closes its
+  // own session, which is one more thing in flight, so the wait goes round
+  // until nothing is.
+  const drain = async (): Promise<void> => {
+    disconnected = true
+    for (const record of sessions.values()) void close_session(record)
+    while (in_flight.size > 0) await Promise.all(in_flight)
+    drained.resolve()
+  }
+  const app = sdk
     .agent()
     .onConnect((connection) => {
       if (connected) throw new Error(ONE_CONNECTION)
@@ -683,7 +812,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       // The SDK aborts every request in flight as the connection closes,
       // which ends each turn, and then every session closes, so a stdio MCP
       // server doesn't outlive the editor that sent it.
-      void connection.closed.then(() => Promise.all([...sessions.values()].map(close_session)))
+      void connection.closed.then(drain)
     })
     .onRequest('initialize', (ctx) => {
       if (initialized) throw sdk.RequestError.invalidRequest(undefined, ONE_CONNECTION)
@@ -831,4 +960,5 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       const record = sessions.get(ctx.params.sessionId)
       if (record !== undefined) cancel_turn(record)
     })
+  return { app, drained: drained.promise }
 }

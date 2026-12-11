@@ -3,20 +3,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { client, ndJsonStream, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk'
-import type { ClientCapabilities, ContentBlock, SessionUpdate } from '@agentclientprotocol/sdk'
+import type { ClientCapabilities, ContentBlock, McpServer, SessionUpdate } from '@agentclientprotocol/sdk'
 import { define_tool, model_step } from 'fascicle'
 import { sequence, step } from '#core'
 import type { CheckpointStore, RunContext, TrajectoryEvent, TrajectoryLogger } from '#core'
 import { incomplete_generation_error } from '#engine'
+import { mcp_client } from '#mcp'
 import { make_loop_engine, make_stub_engine } from '#testing'
 import { z } from 'zod'
-import { acp_agent } from '../acp_agent.js'
+import { acp_agent, acp_agent_with_drain } from '../acp_agent.js'
+import * as barrel from '../index.js'
 import { checkpoint_session_store } from '../checkpoint_session_store.js'
 import { acp_send, acp_stop } from '../relay.js'
 import { filesystem_session_store } from '../session_store.js'
 import { to_session_updates } from '../to_session_updates.js'
 import { connect_client, is_session_info, open_session, read_chat, read_turn, read_until } from '../test/connect_client.js'
 import type { AcpAuth, AcpHistoryEntry, AcpSession, AcpSessionSummary, AcpStoredSession, AcpTurn, ServeAcpConfig } from '../types.js'
+
+// No server is spawned: a test that sends one says what connecting gives back.
+vi.mock('#mcp', () => ({ mcp_client: vi.fn() }))
 
 /** A model call that streams `content` as one text chunk and returns it. */
 function reply_step(content = 'hello there', id = 'reply') {
@@ -3180,5 +3185,307 @@ describe('acp_agent: a stop reason a flow names with acp_stop', () => {
       [{ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'cut short' } }, message('reply 2')],
       [{ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'fine' } }, message('reply 3')],
     ])
+  })
+})
+
+describe('acp_agent: close hooks', () => {
+  const files: McpServer = { name: 'files', command: '/bin/files-mcp', args: [], env: [] }
+
+  /** Have the next MCP connection log `mcp closed` to `log` as it closes. */
+  function log_mcp_close(log: string[]): void {
+    vi.mocked(mcp_client).mockResolvedValue({
+      tools: [],
+      close: async () => {
+        log.push('mcp closed')
+      },
+      resources: {
+        list: async () => [],
+        templates: async () => [],
+        read: async () => [],
+        subscribe: async () => {},
+        unsubscribe: async () => {},
+        on_list_changed: async () => {},
+      },
+    })
+  }
+
+  /** A hook that logs `name` once a timer tick has passed, so a hook run beside it would log first. */
+  const slow = (log: string[], name: string) => async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    log.push(name)
+  }
+
+  /**
+   * An agent whose flow builder hands each session and the log to
+   * `register`, and whose flow echoes.
+   */
+  async function hooked(
+    register: (session: AcpSession, log: string[]) => void | Promise<void>,
+    overrides: Partial<ServeAcpConfig<string, string>> = {},
+  ) {
+    const log: string[] = []
+    const built: AcpSession[] = []
+    const config: ServeAcpConfig<string, string> = {
+      name: 'test-agent',
+      flow: async (session) => {
+        built.push(session)
+        await register(session, log)
+        return step('echo', (text: string) => text)
+      },
+      ...overrides,
+    }
+    return { config, log, built }
+  }
+
+  it('runs each hook once on session/close, in the order registered, each after the one before it has finished', async () => {
+    const { config, log } = await hooked((session, lines) => {
+      session.on_close(slow(lines, 'first'))
+      session.on_close(() => {
+        lines.push('second')
+      })
+      session.on_close(slow(lines, 'third'))
+    })
+    const { agent, session } = await open_session(await acp_agent(config))
+    expect(log).toEqual([])
+    await agent.request('session/close', { sessionId: session.sessionId })
+    expect(log).toEqual(['first', 'second', 'third'])
+  })
+
+  it('runs each hook once on session/delete', async () => {
+    const { config, log } = await hooked(
+      (session, lines) => {
+        session.on_close(slow(lines, 'stopped'))
+      },
+      { session_store: filesystem_session_store({ root_dir: await scratch() }) },
+    )
+    const { agent, session } = await open_session(await acp_agent(config))
+    await session.prompt('keep me')
+    await read_turn(session)
+    await agent.request('session/delete', { sessionId: session.sessionId })
+    expect(log).toEqual(['stopped'])
+  })
+
+  it('runs each hook once when the connection closes, for every session it held, and not again for one already closed', async () => {
+    const { config, log } = await hooked((session, lines) => {
+      session.on_close(slow(lines, `stopped ${session.id}`))
+    })
+    const { app, drained } = await acp_agent_with_drain(config)
+    const { agent, session, agent_connection } = await open_session(app)
+    const second = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    const third = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    await agent.request('session/close', { sessionId: third.sessionId })
+    expect(log).toEqual([`stopped ${third.sessionId}`])
+    agent_connection.close()
+    await drained
+    expect(log.toSorted()).toEqual([session.sessionId, second.sessionId, third.sessionId].map((id) => `stopped ${id}`).toSorted())
+  })
+
+  it("runs the hooks after the session's last turn has settled and its save is done, and before its MCP servers close", async () => {
+    const store = filesystem_session_store({ root_dir: await scratch() })
+    const log: string[] = []
+    log_mcp_close(log)
+    const started = Promise.withResolvers<void>()
+    const app = await acp_agent({
+      name: 'test-agent',
+      mcp_servers: true,
+      session_store: { ...store, save: async (stored) => {
+        await store.save(stored)
+        log.push('saved')
+      } },
+      flow: (session) => {
+        session.on_close(slow(log, 'hook'))
+        return step('stall', async (_: string, ctx) => {
+          started.resolve()
+          await until_aborted(ctx.abort)
+          await new Promise((resolve) => setTimeout(resolve, 5))
+          log.push('turn settled')
+          throw ctx.abort.reason
+        })
+      },
+    })
+    const { agent, session } = await open_session(app, { session: { mcpServers: [files] } })
+    void session.prompt('go').catch(() => undefined)
+    await started.promise
+    await agent.request('session/close', { sessionId: session.sessionId })
+    expect(log).toEqual(['turn settled', 'saved', 'hook', 'mcp closed'])
+  })
+
+  it('reports a hook that throws on stderr, runs the next one, and still closes the session', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const { config, log } = await hooked((session, lines) => {
+      session.on_close(() => {
+        throw new Error('the child would not stop')
+      })
+      session.on_close(() => Promise.reject(new Error('nor would this one')))
+      session.on_close(() => {
+        lines.push('ran anyway')
+      })
+    })
+    const { agent, session } = await open_session(await acp_agent(config))
+    await expect(agent.request('session/close', { sessionId: session.sessionId })).resolves.toEqual({})
+    expect(log).toEqual(['ran anyway'])
+    expect(stderr.mock.calls.map(([line]) => line)).toEqual([
+      `fascicle/acp: an on_close function of session ${session.sessionId} failed: the child would not stop; the session closed anyway\n`,
+      `fascicle/acp: an on_close function of session ${session.sessionId} failed: nor would this one; the session closed anyway\n`,
+    ])
+  })
+
+  it('runs a hook registered while the hooks run, after the ones already waiting', async () => {
+    const { config, log } = await hooked((session, lines) => {
+      session.on_close(async () => {
+        await slow(lines, 'first')()
+        session.on_close(() => {
+          lines.push('added by first')
+        })
+      })
+      session.on_close(slow(lines, 'second'))
+    })
+    const { agent, session } = await open_session(await acp_agent(config))
+    await agent.request('session/close', { sessionId: session.sessionId })
+    expect(log).toEqual(['first', 'second', 'added by first'])
+  })
+
+  it('runs a hook registered after its session closed at once, and reports one that throws', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const { config, log, built } = await hooked(() => {})
+    const { agent, session } = await open_session(await acp_agent(config))
+    await agent.request('session/close', { sessionId: session.sessionId })
+    built[0]?.on_close(() => {
+      log.push('late')
+    })
+    expect(log).toEqual(['late'])
+    built[0]?.on_close(() => {
+      throw new Error('too late to stop')
+    })
+    await expect.poll(() => stderr.mock.calls.length).toBe(1)
+    expect(stderr.mock.calls[0]?.[0]).toBe(
+      `fascicle/acp: an on_close function of session ${session.sessionId} failed: too late to stop; the session closed anyway\n`,
+    )
+  })
+
+  it('keeps a hook registered before the close waiting until the close', async () => {
+    const { config, log, built } = await hooked(() => {})
+    const { agent, session } = await open_session(await acp_agent(config))
+    built[0]?.on_close(() => {
+      log.push('registered between turns')
+    })
+    await session.prompt('hello')
+    await read_turn(session)
+    expect(log).toEqual([])
+    await agent.request('session/close', { sessionId: session.sessionId })
+    expect(log).toEqual(['registered between turns'])
+  })
+
+  it('runs the hooks of a builder that registers one and then throws, before its MCP servers close and the session is refused', async () => {
+    const log: string[] = []
+    log_mcp_close(log)
+    const app = await acp_agent({
+      name: 'test-agent',
+      mcp_servers: true,
+      flow: (session) => {
+        session.on_close(slow(log, 'child stopped'))
+        throw new Error('no flow for you')
+      },
+    })
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const refused = agent.request('session/new', { cwd: tmpdir(), mcpServers: [files] }).then(
+      () => 'opened',
+      (err: unknown) => {
+        log.push('refused')
+        return err instanceof Error ? err.message : String(err)
+      },
+    )
+    expect(await refused).toBe('Internal error: no flow for you')
+    expect(log).toEqual(['child stopped', 'mcp closed', 'refused'])
+  })
+
+  it('closes a session whose builder returns after the connection closed, hooks then MCP servers, and refuses it', async () => {
+    const log: string[] = []
+    log_mcp_close(log)
+    const building = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { app, drained } = await acp_agent_with_drain({
+      name: 'test-agent',
+      mcp_servers: true,
+      flow: async (session) => {
+        session.on_close(slow(log, 'child stopped'))
+        building.resolve()
+        await release.promise
+        log.push('built')
+        return step('echo', (text: string) => text)
+      },
+    })
+    const { agent, agent_connection } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    void agent.request('session/new', { cwd: tmpdir(), mcpServers: [files] }).catch(() => undefined)
+    await building.promise
+    agent_connection.close()
+    await agent_connection.closed
+    let settled = false
+    void drained.then(() => {
+      settled = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(settled).toBe(false)
+    expect(log).toEqual([])
+    release.resolve()
+    await drained
+    expect(log).toEqual(['built', 'child stopped', 'mcp closed'])
+  })
+
+  it('waits, in the drain, on a session/close still in flight when the connection closes', async () => {
+    const release = Promise.withResolvers<void>()
+    const hook_started = Promise.withResolvers<void>()
+    const { config, log } = await hooked((session, lines) => {
+      session.on_close(async () => {
+        hook_started.resolve()
+        await release.promise
+        lines.push('stopped')
+      })
+    })
+    const { app, drained } = await acp_agent_with_drain(config)
+    const { agent, session, agent_connection } = await open_session(app)
+    void agent.request('session/close', { sessionId: session.sessionId }).catch(() => undefined)
+    await hook_started.promise
+    agent_connection.close()
+    await agent_connection.closed
+    let settled = false
+    void drained.then(() => {
+      settled = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(settled).toBe(false)
+    release.resolve()
+    await drained
+    expect(log).toEqual(['stopped'])
+  })
+
+  it('settles the drain of a connection that held no session, and only once it has closed', async () => {
+    const { app, drained } = await acp_agent_with_drain({ name: 'test-agent', flow: step('echo', (text: string) => text) })
+    const { agent, agent_connection } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    let settled = false
+    void drained.then(() => {
+      settled = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(settled).toBe(false)
+    agent_connection.close()
+    await expect(drained).resolves.toBeUndefined()
+  })
+
+  it('still returns the bare app from acp_agent, and keeps the drain out of the public barrel', async () => {
+    const config = { name: 'test-agent', flow: step('echo', (text: string) => text) }
+    const app = await acp_agent(config)
+    const built = await acp_agent_with_drain(config)
+    expect(Object.keys(built).toSorted()).toEqual(['app', 'drained'])
+    expect(built.drained).toBeInstanceOf(Promise)
+    expect(app).not.toHaveProperty('drained')
+    expect(app).not.toHaveProperty('app')
+    expect(Object.getPrototypeOf(app)).toBe(Object.getPrototypeOf(built.app))
+    expect(typeof app.connect).toBe('function')
+    expect(barrel).not.toHaveProperty('acp_agent_with_drain')
+    expect(barrel.acp_agent).toBe(acp_agent)
   })
 })

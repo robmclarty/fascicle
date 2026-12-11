@@ -45,6 +45,7 @@ async function session_over(root: string): Promise<AcpSession> {
     mode: () => 'manual',
     model: () => undefined,
     effort: () => undefined,
+    on_close: () => {},
     mcp_tools: [],
     approve: () => false,
   }

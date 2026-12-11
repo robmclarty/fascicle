@@ -11,10 +11,19 @@
  * Closing the connection is what aborts the runs: the SDK aborts every
  * in-flight request's signal as it closes, and each prompt turn's run
  * listens on its request's signal. So by the time `closed` resolves, every
- * active run has seen its abort, and only then is the engine disposed.
+ * active run has seen its abort. The sessions then close, each once its
+ * turn has settled, and run their `on_close` hooks, and only after that is
+ * the engine disposed, so a hook that stops a child process isn't cut off
+ * by the process ending.
+ *
+ * That wait has a limit, since a flow that ignores its abort never settles
+ * and a hook may never return. After `CLOSE_WAIT_MS` the loop says so on
+ * stderr and goes on to dispose the engine, on a closed stream and on a
+ * fired `shutdown` alike, so neither a host that hangs up nor a signal ever
+ * waits on a session for good.
  */
 
-import { acp_agent } from './acp_agent.js'
+import { acp_agent_with_drain } from './acp_agent.js'
 import { load_acp_sdk } from './sdk_loader.js'
 import type { ServeAcpConfig } from './types.js'
 
@@ -27,14 +36,34 @@ type AcpServeIo = {
   readonly shutdown?: AbortSignal | undefined
 }
 
+/** How long the loop waits for the sessions to close before it disposes the engine. */
+const CLOSE_WAIT_MS = 5000
+
+/**
+ * Wait for `work`, or for `ms` to pass, whichever comes first, and say
+ * whether `work` finished in time.
+ */
+async function finished_within(work: Promise<void>, ms: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms)
+  })
+  try {
+    return await Promise.race([work.then((): true => true), late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * Serve the config's flow as an ACP agent over `io` until the client
  * disconnects or `io.shutdown` fires, then dispose the engine once every
- * active run has been aborted.
+ * active run has been aborted and every session has closed, or once the
+ * sessions have had `CLOSE_WAIT_MS` to.
  */
 export async function serve_streams<i, o>(config: ServeAcpConfig<i, o>, io: AcpServeIo): Promise<void> {
   const sdk = await load_acp_sdk()
-  const app = await acp_agent(config)
+  const { app, drained } = await acp_agent_with_drain(config)
   const connection = app.connect(sdk.ndJsonStream(io.output, io.input))
   const { shutdown } = io
   if (shutdown !== undefined) {
@@ -43,5 +72,10 @@ export async function serve_streams<i, o>(config: ServeAcpConfig<i, o>, io: AcpS
     else shutdown.addEventListener('abort', () => connection.close(shutdown.reason))
   }
   await connection.closed
+  if (!(await finished_within(drained, CLOSE_WAIT_MS))) {
+    process.stderr.write(
+      `fascicle/acp: a session was still closing ${CLOSE_WAIT_MS / 1000} seconds after the connection closed, so the agent stopped waiting for it; a flow that ignores its abort, or an on_close function that never returns, keeps a session from closing\n`,
+    )
+  }
   await config.engine?.dispose()
 }
