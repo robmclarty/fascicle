@@ -648,13 +648,15 @@ an agent starts. See [acp.md](./acp.md).
 | `filesystem_session_store(config)` | fn | an `AcpSessionStore` that keeps each session as one JSON file under `root_dir`, and each of its turns in a file beside it, readable by its owner alone, so a thread survives a restart of the agent. See [Keeping Sessions](./acp.md#keeping-sessions) |
 | `checkpoint_session_store(store)` | fn | an `AcpSessionStore` over any `CheckpointStore`: a session under `acp/session/<id>`, each turn under `acp/session/<id>/turn/<n>`, and the index that `session/list` reads under `acp/sessions`, updated through `set_if` where the store has it, so two agent processes can share one store |
 | `api_key_login(config)` | fn | a login that keeps one API key: `key()` reads `variable` from `env` and then `file`, `auth` is the `AcpAuth` for `serve_acp`, and `run(terminal)` reads a key without echoing it, writes `file` with mode 0600 in a 0700 directory, and resolves with an exit code. See [Logging In](./acp.md#logging-in) |
+| `acp_send(ctx, update)` | fn | send one `SessionUpdate` from inside a step as it is, under the session's own id, through the turn's ordinary sending, so it stops on a cancel and a message chunk counts toward the reply. See [Relaying a Child Agent](./acp.md#relaying-a-child-agent) |
+| `acp_stop(ctx, reason)` | fn | name the turn's stop reason from inside a step (`end_turn`, `max_tokens`, `max_turn_requests`, or `refusal`). Whichever the run recorded last, a named reason or a model call's finish, decides it, and a cancelled turn still answers `cancelled`. See [Naming the Stop Reason](./acp.md#naming-the-stop-reason) |
 | `to_session_updates(event, state)` | fn | map one run event to zero or more ACP `SessionUpdate`s, with no I/O; the default `to_updates`, which a custom one can wrap as long as it passes every event through, since each `span_start` advances the state's run count |
 | `create_acp_mapper_state(options?)` | fn | fresh per-turn mapper state for the low-level API: `turn_id`, `stream`, `runs` (the count that keeps a model call's cards apart when it runs again), `tools` (each card's tool), and `session`, which gives the workspace tools' cards their titles, diffs, and command output |
 | `acp_sdk_missing_error` | error | missing optional peer |
 
 Types: `ServeAcpConfig`, `AcpSession`, `AcpTurn`, `AcpHistoryEntry`,
 `AcpStreamRoute`, `AcpMapperState`, `AcpMapperOptions`, `AcpMode`, `AcpModel`,
-`WorkspaceToolsOptions`, `AcpSessionStore`, `AcpStoredSession`,
+`AcpEffort`, `WorkspaceToolsOptions`, `AcpSessionStore`, `AcpStoredSession`,
 `AcpSessionSummary`, `AcpSessionUsage`, `AcpFullSessionStore`,
 `FilesystemSessionStoreConfig`, `AcpAuth`, `ApiKeyLogin`, `ApiKeyLoginConfig`,
 `LoginTerminal`. In
@@ -662,7 +664,10 @@ Types: `ServeAcpConfig`, `AcpSession`, `AcpTurn`, `AcpHistoryEntry`,
 flow takes a string, `modes` and `default_mode` set the modes that a session
 offers and the one it starts in, and `additional_directories: false` keeps each
 session to `cwd`. `models` and `default_model` give the editor a model picker
-(see [Models](./acp.md#models)), `mcp_servers: true` connects the MCP servers
+(see [Models](./acp.md#models)), and `models` may be a function of
+`{ id, cwd }` that the agent calls once as each session opens. `efforts` and
+`default_effort` give it an effort picker that the flow reads through
+`session.effort()` (see [Effort](./acp.md#effort)). `mcp_servers: true` connects the MCP servers
 that the editor has configured, `context_window` turns on the usage reports,
 `to_title` replaces the rule that titles a session from its first prompt, and
 `session_store` keeps sessions past a restart, where a store is any object
@@ -672,7 +677,10 @@ thread with its tool cards, which is what `AcpFullSessionStore` names. `auth`
 (an `AcpAuth`: `name`, `ready`, `instructions`, and optionally `description`,
 `terminal_args`, and `logout`) offers the editor a login and answers
 `auth_required` until `ready` says yes. `flow` may be a function of the
-session that returns a promise. `AcpMode` is one of `manual`, which asks before edits and
+session that returns a promise. Beside its mode and its model, an
+`AcpSession` holds `effort()`, `request(method, params, signal)`, which sends
+one JSON-RPC request to the client, and `on_close(fn)`, which runs `fn` once
+when the session closes or fails to open. `AcpMode` is one of `manual`, which asks before edits and
 commands and is the default whenever an agent offers it, `accept_edits`, which
 asks only before commands, and `auto`, which never asks. `WorkspaceToolsOptions`
 holds `read_limit_lines`, `ignore`, `search_timeout_ms`, `command_timeout_ms`,

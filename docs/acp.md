@@ -32,11 +32,12 @@ Each prompt runs the flow once through `run.stream`, and as the run records its 
 Options:
 
 - `name` (required) is the name the agent reports to the editor, and `version` sits beside it (default `'0.0.0'`).
-- `flow` (required) is the step each turn runs, or a function that builds one per session, which may return a promise. The function is called once for each new session with an `AcpSession`, which holds the session's `id`, its `cwd` and additional directories, the capabilities the client announced, its mode, its model, the tools of its MCP servers, and the `approve` that asks the user, so a flow whose tools close over the session can be built for it (see [Coding Sessions](#coding-sessions)).
+- `flow` (required) is the step each turn runs, or a function that builds one per session, which may return a promise. The function is called once for each new session with an `AcpSession`, which holds the session's `id`, its `cwd` and additional directories, the capabilities the client announced, its mode, its model, its effort, the tools of its MCP servers, and the `approve` that asks the user, so a flow whose tools close over the session can be built for it (see [Coding Sessions](#coding-sessions)). It also holds `request` and `on_close`, for a flow that relays another agent (see [Relaying a Child Agent](#relaying-a-child-agent)).
 - `modes` lists the modes that a session offers (default: all three, see [Modes](#modes)). The client's picker lists them in the order Manual, Accept edits, Auto, whatever order you give them in, and a mode listed twice counts once. An agent that runs on the host, outside a container or a throwaway worktree, leaves out `'auto'`.
 - `default_mode` is the mode each session starts in until the client picks another. It has to be one of `modes`, and it defaults to the first mode that the agent offers, which is `'manual'` whenever Manual is on offer. An empty `modes`, an entry that isn't a mode, or a `default_mode` that `modes` leaves out rejects the config before the SDK loads, so `serve_acp` fails at launch with an error that names the problem.
 - `additional_directories` says whether a client may widen a session's workspace past `cwd` (default `true`). An agent that works in `cwd` alone sets it to `false`. It then stops advertising the capability, and it refuses a `session/new` that sends additional directories anyway, so every session it starts has `cwd` as its one root (see [What the File Tools Can Reach](#what-the-file-tools-can-reach)).
-- `models` lists the models that the editor's model picker offers, and `default_model` names the one each session starts on (see [Models](#models)).
+- `models` lists the models that the editor's model picker offers, or is a function that returns a list for each session as it opens, and `default_model` names the one each session starts on (see [Models](#models)).
+- `efforts` lists the efforts that the editor's effort picker offers, and `default_effort` names the one each session starts on (see [Effort](#effort)).
 - `mcp_servers` connects to the MCP servers that the editor sends with each session, and hands their tools to the flow (see [MCP Servers](#mcp-servers)).
 - `workspace` says whether the agent works on files in the editor's workspace (default `true`). An agent that touches no files sets it to `false`. Then `session/new` resolves no root, so an absolute `cwd` that exists only on the editor's machine is taken as given, which is what an agent run on another host over SSH needs. The session's `roots` is empty, and every workspace tool refuses every call, `run_command` included (see [What the File Tools Can Reach](#what-the-file-tools-can-reach)).
 - `to_input` maps the turn to the flow's input. It defaults to `turn.text`, so you need it only when the flow takes something other than a string.
@@ -262,6 +263,12 @@ A model call with a `schema` throws `incomplete_generation_error` when it ends b
 
 The call's own finish decides, not each model turn's. With `truncated_turn_policy: 'continue'`, a model turn that's cut off at its output limit with a step to spare doesn't end the call, so it doesn't end the prompt turn either, and only one on the last step answers `max_tokens`.
 
+### Naming the Stop Reason
+
+A flow that hands its turn to something other than a model call, such as a child agent, knows why the turn ended better than the agent can tell. `acp_stop(ctx, reason)` names the turn's stop reason from inside a step, and the reason is one of `end_turn`, `max_tokens`, `max_turn_requests`, and `refusal`.
+
+A named reason takes its place among the model calls' finishes, and whichever one the run recorded last decides the turn's. So a model call that finishes after the flow named a reason overrides it, and a flow names its reason last. A schema call that throws `incomplete_generation_error` after either one still decides the turn, as it does after a model call's finish. A turn the client cancelled still answers `cancelled`, which a flow can't name, since only the client cancels a turn. A named `refusal` keeps the turn out of the history and leaves no transcript, as a filtered reply does. A flow that names nothing ends its turn as the table says.
+
 ## Models
 
 ACP has no model field of its own, so the agent offers the model as a config option in the `model` category, which Zed draws as a model picker beside the mode picker. `models` lists what the picker offers, in order, and `default_model` names the model each session starts on (default: the first). A model's `id` is yours to give a meaning to, and it can carry a `name` for the picker, a `description`, and a `context_window` of its own (see [Usage](#usage)). The flow builder reads the session's model from `session.model()`:
@@ -291,6 +298,80 @@ await serve_acp({
 A model call takes its model as it's built, so the agent builds the session's flow again whenever the user picks another model, and the pick holds from the next turn on. A turn that's running keeps the flow it started with. When the builder throws for the new model, the session stays on the model it had, and the editor gets the error. So `models` needs `flow` to be a function of the session, and a config that pairs it with a flow built once fails at launch. State that a flow keeps across turns belongs outside the flow, since a pick builds a new one.
 
 `session.model()` is undefined only for an agent that offers no models, which is why the snippet falls back to the first. A stored session keeps its model and starts on it again when it's loaded, unless the agent has stopped offering it, and then it starts on `default_model`. In Zed, `default_config_options` is keyed by the option's id, so `"default_config_options": { "model": "openai/gpt-5.5" }` on the agent server entry starts each thread on another model, as it does for the mode (see [Modes](#modes)).
+
+### A Model List for Each Session
+
+A list that's fixed as the agent starts can't follow a gateway whose models change, and it can't give each workspace a list of its own. So `models` can also be a function of `{ id, cwd }`. The agent calls it once as each session opens, and the list it returns is that session's for as long as the session lives:
+
+<!-- snippet: check -->
+```ts
+import { create_engine, model_step } from 'fascicle'
+import { serve_acp } from 'fascicle/acp'
+import type { AcpModel } from 'fascicle/acp'
+
+const engine = create_engine({
+  providers: { openrouter: { api_key: process.env['OPENROUTER_API_KEY'] ?? '', transport: 'native' } },
+})
+
+const FALLBACK = 'anthropic/claude-sonnet-5.5'
+
+declare function list_gateway_models(): Promise<ReadonlyArray<AcpModel>>
+
+await serve_acp({
+  name: 'gateway',
+  models: async () => {
+    try {
+      return await list_gateway_models()
+    } catch {
+      return [{ id: FALLBACK }]
+    }
+  },
+  flow: (session) => model_step({ engine, id: 'reply', model: session.model() ?? FALLBACK }),
+  engine,
+})
+```
+
+The agent calls it on `session/new`, and on a `session/load` or a `session/resume` that opens the session from the store. A load or a resume of a session the connection already holds doesn't call it again. It runs before the session's MCP servers connect, so a list that refuses the session leaves nothing open.
+
+`default_model` can't be checked against a list that doesn't exist yet, so a session whose list leaves it out starts on the list's first model. An empty list, or one that repeats an id, refuses the session with an error that names the problem, and a function that throws refuses it with its own message. An agent that would rather start than refuse catches the failure, as the snippet does, and returns a list it can stand behind. The context ring reads its window from the session's own list (see [Usage](#usage)).
+
+## Effort
+
+An agent can also offer an effort picker, which says how hard the model should think. `efforts` lists what the picker offers, in order, and `default_effort` names the effort each session starts on (default: the first). The agent reports it as a config option with the id `effort` in the `thought_level` category, after the mode and the model in every list of options, which is the order a client draws them in. An effort's `id` is yours to give a meaning to, as a model's is, and it can carry a `name` for the picker. The flow reads the session's effort from `session.effort()`:
+
+<!-- snippet: check -->
+```ts
+import { create_engine, model_step, step } from 'fascicle'
+import type { EffortLevel } from 'fascicle'
+import { serve_acp } from 'fascicle/acp'
+
+const engine = create_engine({
+  providers: { openrouter: { api_key: process.env['OPENROUTER_API_KEY'] ?? '', transport: 'native' } },
+  defaults: { model: 'anthropic/claude-sonnet-5.5' },
+})
+
+const EFFORTS: ReadonlyArray<{ readonly id: EffortLevel; readonly name: string }> = [
+  { id: 'low', name: 'Quick' },
+  { id: 'medium', name: 'Balanced' },
+  { id: 'high', name: 'Thorough' },
+]
+
+await serve_acp({
+  name: 'thinker',
+  efforts: EFFORTS,
+  default_effort: 'medium',
+  flow: (session) =>
+    step('answer', (text: string, ctx) => {
+      const effort = EFFORTS.find(({ id }) => id === session.effort())?.id ?? 'medium'
+      return ctx.call(model_step({ engine, id: 'reply', effort }), text)
+    }),
+  engine,
+})
+```
+
+A new effort doesn't build the flow again, the way a new model does. `session.effort()` is read when it's called, as `session.mode()` is, so the pick holds from the next turn on for a flow that reads it as each turn starts. That's why the snippet builds its model call inside the step rather than once in the builder, since a model call takes its effort as it's built. It's also why `efforts` needs `flow` to be a function of the session. A config that pairs it with a flow built once fails at launch, with a message that says to read `session.effort()`. `efforts` doesn't need `models`, and one list of efforts serves every model.
+
+An empty `efforts`, an id listed twice, a `default_effort` that `efforts` leaves out, and a `default_effort` without `efforts` each fail at launch with an error that names the problem. A `session/set_config_option` that names an effort the agent doesn't offer gets invalid params (-32602), and its message lists the efforts the agent does offer. A stored session keeps its effort and starts on it again when it's loaded. One stored before the agent offered efforts, or one whose effort the agent has stopped offering, starts on `default_effort`. In Zed, `"default_config_options": { "effort": "high" }` on the agent server entry starts each thread at another effort, though Zed draws the picker only in a build that shows a `thought_level` option.
 
 ## Usage
 
@@ -518,9 +599,112 @@ Zed's Review Changes panel stays empty, because Zed fills it only from writes th
 
 Each card's id carries the turn, the model call's `step_id`, and how many times that step has started in the turn. So a model call under `loop` or `retry` opens fresh cards on every run, even on Ollama, which numbers its tool calls from zero on every call. Only calls that run at the same time can still cross. Two Ollama model calls under `parallel`, or one model call run twice at once under `map`, can hand a card the other call's diff or output. A coding agent whose model calls run one after another never meets either case.
 
+## Relaying a Child Agent
+
+A flow can hand each turn to another ACP agent that it runs as a child process, and pass on to the editor what the child does. Fascicle doesn't start the child or speak ACP to it, and it doesn't decide which of the child's updates the editor sees, because those are the relay's own. What it gives the flow is the four things that a step can't do by itself. It can send an update as it is, ask the client, name the turn's stop reason (see [Naming the Stop Reason](#naming-the-stop-reason)), and stop the child when the session closes.
+
+### Sending an Update as It Is
+
+`acp_send(ctx, update)` sends one `SessionUpdate` to the client from inside a step, exactly as the flow gives it, except that the agent puts the session's own id on it in place of the child's. It goes through the turn's ordinary sending, in order with any model call's chunks. So it stops when the turn is cancelled, a message chunk counts toward the reply and the history, and a store that keeps turns keeps it. A custom `to_updates` that falls back to `to_session_updates` sends it too.
+
+A payload that isn't an update is dropped. So is a message or thought chunk with no `content` record, since a relay passes on its child's JSON as it came, and the turn can't record a chunk that it can't read. An update can be lost the way a model's chunk can, when the client reads slower than the run produces and more than 10,000 events wait, and the agent says so on stderr.
+
+### Asking the Client
+
+`session.request(method, params, signal)` sends one JSON-RPC request to the client and resolves with its result. That's how a relay passes on its child's `session/request_permission`, `fs/read_text_file`, or `terminal/create`. Any method goes, since Fascicle keeps no list of them, and `params.sessionId` is replaced with the session's own id. A client's error rejects with the SDK's `RequestError`, its code and data intact, so the relay can hand its child the same error back. Pass the step's `ctx.abort` as `signal`. When it fires, the request is withdrawn with `$/cancel_request`, and it rejects with the abort's reason at once, without waiting for the client to answer.
+
+A request keeps its place among the turn's updates. While the session's turn is in flight, it first waits until the client has been sent every update the turn had produced, so a request made straight after an `acp_send` arrives after that update, and a permission prompt can't land ahead of the card it asks about. A turn that's cancelled ends that wait, and the request rejects without being sent. Between turns it goes out at once, and once the session has closed it rejects, naming the session. `session.approve` is still the way to ask before a tool call of the flow's own.
+
+### Stopping the Child with the Session
+
+`session.on_close(fn)` registers a function that runs once when the session closes: on `session/close`, on `session/delete`, and when the connection closes. It runs after the session's last turn has settled and before the session's MCP servers close. The functions run in the order they were registered, and one that throws is reported on stderr and stops neither the next one nor the close. They also run when the flow builder throws, before the session is refused, so a builder that started a child and then failed doesn't leave it running. A function registered after its session closed runs at once.
+
+`serve_acp` waits for the sessions to close before it disposes the engine, on a closed stdin and on SIGTERM or SIGINT alike. It waits 5 seconds at most, and says so on stderr when it stops waiting. A process killed outright runs nothing, so start the child in a way that ends it along with its parent.
+
+The flow builder runs again whenever the user picks another model, and whenever a reopened session is handed another list of MCP servers. So a builder that starts something for its session mustn't start it twice. Keep it in a `Map` by `session.id`, outside the builder, and register its stop once, as it starts.
+
+### A Relay, Whole
+
+This relay forwards its child's updates, passes the child's requests on to the client, names the stop reason the child reported, and stops the child when the session closes. `start_child` stands in for the code that spawns the child and speaks ACP to it, which is the relay's to write:
+
+<!-- snippet: check -->
+```ts
+import type { SessionUpdate, StopReason } from '@agentclientprotocol/sdk'
+import { step } from 'fascicle'
+import { acp_send, acp_stop, serve_acp } from 'fascicle/acp'
+import type { AcpMode, AcpSession, AcpTurn } from 'fascicle/acp'
+
+type ChildEvent =
+  | { readonly kind: 'update'; readonly update: SessionUpdate }
+  | { readonly kind: 'notification'; readonly method: string }
+  | {
+      readonly kind: 'request'
+      readonly method: string
+      readonly params: Record<string, unknown>
+      readonly answer: (result: unknown) => void
+      readonly fail: (error: unknown) => void
+    }
+  | { readonly kind: 'stop'; readonly reason: StopReason }
+
+type Child = {
+  readonly set_mode: (mode: AcpMode) => Promise<void>
+  readonly prompt: (text: string, signal: AbortSignal) => AsyncIterable<ChildEvent>
+  readonly stop: () => Promise<void>
+}
+
+declare function start_child(cwd: string): Promise<Child>
+
+// The editor reads these as the relay's own, so the child's stay with the child.
+const OWN_UPDATES = new Set(['config_option_update', 'usage_update'])
+
+const children = new Map<string, Promise<Child>>()
+
+function child_of(session: AcpSession): Promise<Child> {
+  const running = children.get(session.id)
+  if (running !== undefined) return running
+  const started = start_child(session.cwd).then(async (child) => {
+    await child.set_mode(session.mode())
+    return child
+  })
+  children.set(session.id, started)
+  session.on_close(async () => {
+    children.delete(session.id)
+    await (await started).stop()
+  })
+  return started
+}
+
+await serve_acp({
+  name: 'relay',
+  flow: (session) => {
+    const child = child_of(session)
+    return step('relay', async (turn: AcpTurn, ctx) => {
+      for await (const event of (await child).prompt(turn.text, ctx.abort)) {
+        // A notification, such as the child's login status, is dropped without a log.
+        if (event.kind === 'update' && !OWN_UPDATES.has(event.update.sessionUpdate)) acp_send(ctx, event.update)
+        if (event.kind === 'request') await session.request(event.method, event.params, ctx.abort).then(event.answer, event.fail)
+        if (event.kind === 'stop' && event.reason !== 'cancelled') acp_stop(ctx, event.reason)
+      }
+      return ''
+    })
+  },
+  to_input: (turn) => turn,
+})
+```
+
+The child's text reaches the editor through `acp_send`, so it counts as the turn's reply, and the empty string the step returns is never sent. A cancelled turn aborts `ctx.abort`, which ends the child's prompt and any request in flight, and the turn answers `cancelled` whatever the child reports.
+
+### What a Relay Keeps to Itself
+
+A relay passes on most of what its child sends, but not all of it:
+
+- It doesn't forward the child's `config_option_update` or `usage_update`. The editor reads both as the relay's own, so the child's pickers would replace the relay's in the toolbar, and the child's context ring would replace the relay's.
+- It sets the child's mode before the first prompt. A child agent can start a new session in a mode of its own, one that never asks before a command, so the relay hands it the session's mode from `session.mode()` rather than waiting for the user to pick one.
+- It drops the child's login-status notifications without logging them. A child can send one that carries the account's plan and its email address, and neither belongs in a trajectory or on stderr.
+
 ## Running It in Zed
 
-[`examples/acp-agent/`](../examples/acp-agent/) is the reference agent. It's keyless by default, so you can check the wiring between Zed and your agent before you spend a token, and `--model` switches it to a real engine. Its README has the `agent_servers` entry for Zed's `settings.json`, and the steps that check each part of the wiring.
+[`examples/acp-agent/`](../examples/acp-agent/) is the reference agent. It's keyless by default, so you can check the wiring between Zed and your agent before you spend a token, and `--model` switches it to a real engine. Its mode, model, and effort pickers report back in each reply, which checks all three without a key. Its README has the `agent_servers` entry for Zed's `settings.json`, and the steps that check each part of the wiring.
 
 [`examples/acp-coder/`](../examples/acp-coder/) is the coding agent from [Coding Sessions](#coding-sessions). Its README has the entry with `PATH` set, and an eight-step test that covers the cards, the prompts, the modes, a cancel, and a model from another vendor.
 
@@ -530,6 +714,7 @@ A turn works as this page describes. What Zed draws around a thread needs config
 
 - the context ring and the cost need `context_window`, or a window on each model
 - the model picker needs `models`
+- the effort picker needs `efforts`, and a Zed build that shows a `thought_level` option
 - the MCP servers you've configured in Zed reach the flow only with `mcp_servers`
 - a thread survives a restart, and can be deleted from the history, only with a `session_store`
 - a thread that starts without its key offers a login only with `auth`
@@ -548,6 +733,8 @@ Everything in the [writing-a-harness checklist](./writing-a-harness.md#checklist
 - [ ] Auto runs only in a container or a throwaway worktree, and an agent that runs anywhere else leaves it out with `modes`.
 - [ ] `context_window` matches the model the engine runs, or each model in `models` names its own, so the context ring reads true.
 - [ ] A flow builder that offers `models` builds its model call with `session.model()`.
+- [ ] A flow that offers `efforts` reads `session.effort()` as each turn starts, not once as it's built.
+- [ ] A builder that starts a child keeps it in a `Map` by `session.id`, stops it in `session.on_close`, and forwards none of its `config_option_update` or `usage_update`.
 - [ ] An agent with `mcp_servers` puts `session.mcp_tools` in its model call's tools.
 - [ ] An agent people come back to has a `session_store`, in a directory outside the workspace.
 - [ ] An agent that offers a login builds its engine inside the flow builder, and runs its terminal login before it serves.
