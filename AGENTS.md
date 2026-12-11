@@ -26,7 +26,7 @@ The same reports exist for a red CI run. checkride prints one pass/fail line per
 
 ### The lookouts slot
 
-`lookouts.yaml` lists the decisions in this repo that decay, each with what it watches and how often. This repo ships no tool that reads it. The `lookouts` slot runs whatever command the `LOOKOUTS_CHECK` environment variable holds, from the repo root, and passes or fails as that command does. With the variable unset the slot says that it checked nothing and passes, which is what happens on a fresh clone and in CI. Set the variable in your shell profile to have every run enforce it.
+`lookouts.yaml` lists the decisions in this repo that decay, each with what it watches and how often. This repo ships no tool that reads it. The `lookouts` slot runs whatever command the `LOOKOUTS_CHECK` environment variable holds, from the repo root, and passes or fails as that command does. The variable is read from the environment, and from the repo's `.env` file when the environment doesn't set it. With it unset in both, the slot says that it checked nothing and passes, which is what happens on a fresh clone and in CI.
 
 ### The baseline
 
