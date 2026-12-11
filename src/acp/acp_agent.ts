@@ -244,6 +244,15 @@ function close_hooks(session_id: string): CloseHooks {
 }
 
 /**
+ * The error that refuses a session whose connection closed before the
+ * session had opened.
+ */
+function closed_while_opening(session_id: string): Error {
+  // Stryker disable next-line StringLiteral: the refusal answers a request whose connection has closed, so no client is left to read its message.
+  return new Error(`the connection closed while session ${session_id} was opening`)
+}
+
+/**
  * Whether two lists of MCP servers are the same list, entry for entry.
  */
 function same_servers(a: ReadonlyArray<McpServer>, b: ReadonlyArray<McpServer>): boolean {
@@ -503,6 +512,12 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // The stored sessions being opened, so a second request for one waits
   // for the first instead of opening it again.
   const opening = new Map<string, Promise<AgentSession<i, o>>>()
+  // The sessions being closed, so a request that opens one from the store
+  // waits for the close to finish. The session has left `sessions` by then,
+  // and an open that didn't wait would build a second one beside it, whose
+  // child the first one's close hooks could go on to stop.
+  const closing = new Map<string, Promise<void>>()
+  const in_flight_for = (sessionId: string): Promise<unknown> | undefined => opening.get(sessionId) ?? closing.get(sessionId)
   const store = config.session_store
   const identity = { name: config.name, version: config.version ?? '0.0.0' }
   let client_capabilities: ClientCapabilities = {}
@@ -586,6 +601,10 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     tracked(open_untracked(client, start))
   const open_untracked = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
     const { id, cwd, additional_directories, stored } = start
+    // The request waited on the login or the store before it got here, and
+    // the drain doesn't wait on those, so an open that starts after the
+    // connection closed is refused before it connects or builds anything.
+    if (disconnected) throw internal_error(sdk, closed_while_opening(id))
     const roots = await session_roots(config, cwd, additional_directories).catch((err: unknown) => {
       throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
     })
@@ -662,8 +681,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       }
       // A connection that closed while the builder ran closed only the
       // sessions it held then, so this one is refused, and closes below.
-      // Stryker disable next-line StringLiteral: the refusal answers a request whose connection has closed, so no client is left to read its message.
-      if (disconnected) throw new Error(`the connection closed while session ${id} was opening`)
+      if (disconnected) throw closed_while_opening(id)
       sessions.set(id, record)
       return record
     } catch (err: unknown) {
@@ -685,8 +703,17 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     const previous = record.mcp
     const next = await connect(servers, record.session.cwd)
     record.use_mcp(next)
+    // A session that closed while the new servers connected, or while the
+    // flow was built on them, has closed the servers it held then, so the new
+    // ones close here instead of staying connected with no session to close
+    // them.
+    const still_open = (): void => {
+      if (record.life.closed) throw new Error(`session ${record.session.id} closed while its MCP servers were being switched`)
+    }
     try {
+      still_open()
       record.flow = await build_flow(record.session)
+      still_open()
     } catch (err: unknown) {
       record.use_mcp(previous)
       await next.close()
@@ -739,7 +766,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     await require_login()
     const { sessionId, cwd } = params
     const additional_directories = requested_directories(sdk, config, method, params.additionalDirectories)
-    for (let pending = opening.get(sessionId); pending !== undefined; pending = opening.get(sessionId)) {
+    for (let pending = in_flight_for(sessionId); pending !== undefined; pending = in_flight_for(sessionId)) {
       await pending.catch(() => {})
     }
     const live = sessions.get(sessionId)
@@ -803,12 +830,14 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // so no tool call is left talking to a server and no hook stops something
   // the turn still uses. It waits for the cancelled turn's save too, so a
   // load sent as soon as the close answers finds that turn in the store.
-  // The session leaves memory, and the store keeps it.
+  // The session leaves memory, and the store keeps it. A load or a resume
+  // of it that arrives before the close has finished waits on `closing`.
   const close_session = (record: AgentSession<i, o>): Promise<void> => {
-    sessions.delete(record.session.id)
+    const { id } = record.session
+    sessions.delete(id)
     record.life.closed = true
     cancel_turn(record)
-    return tracked(
+    const closed = tracked(
       (async () => {
         await record.last_turn?.settled
         await Promise.all(record.prompts)
@@ -816,7 +845,9 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         await record.closers.run()
         await record.mcp.close()
       })(),
-    )
+    ).finally(() => closing.delete(id))
+    closing.set(id, closed)
+    return closed
   }
   // Once the connection has closed, every session it holds closes, and the
   // drain settles when those closes, and any open or close that was already
@@ -941,13 +972,19 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     .onRequest('session/prompt', async (ctx) => {
       const { sessionId, prompt } = ctx.params
       const record = session_of(sessionId)
-      // A warning about a server left out of a new session waits for the
-      // first prompt, since the client didn't know the session's id while
-      // the session was being made.
-      await send_notices(ctx.client, record)
+      // The prompt joins the session's prompts before anything is awaited,
+      // so a close that arrives meanwhile waits for it.
       const saved = Promise.withResolvers<void>()
       record.prompts.add(saved.promise)
       try {
+        // A warning about a server left out of a new session waits for the
+        // first prompt, since the client didn't know the session's id while
+        // the session was being made.
+        await send_notices(ctx.client, record)
+        // A session closed while the notices went out had no turn to cancel
+        // yet, so the turn answers as a cancelled one here, before its flow
+        // runs against the child and the servers the close is about to stop.
+        if (record.life.closed) return { stopReason: 'cancelled' }
         return await prompt_turn(config, record, prompt, ctx.signal, sender(sdk, ctx.client, sessionId))
       } catch (err: unknown) {
         throw internal_error(sdk, err)

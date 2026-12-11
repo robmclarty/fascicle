@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
-import { client, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk'
+import { client, ndJsonStream, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk'
 import type { McpServer } from '@agentclientprotocol/sdk'
 import { step } from '#core'
 import type { Tool } from '#engine'
@@ -682,6 +682,108 @@ describe('acp_agent: MCP servers', () => {
     } finally {
       await live.cleanup()
     }
+  })
+
+  it('closes the servers a resume brought when the session closed while they connected, and builds no flow on them', async () => {
+    const files = handle('mcp__files__read')
+    const issues = handle('mcp__issues__open')
+    const live = await live_session([stdio], files)
+    try {
+      const connecting = Promise.withResolvers<McpClientHandle>()
+      vi.mocked(mcp_client).mockReturnValueOnce(connecting.promise)
+      const resumed = live.resume([http]).then(
+        () => 'resumed',
+        (err: unknown) => (err instanceof Error ? err.message : String(err)),
+      )
+      await vi.waitFor(() => {
+        expect(mcp_client).toHaveBeenCalledTimes(2)
+      })
+      await live.agent.request('session/close', { sessionId: live.session.sessionId })
+      connecting.resolve(issues)
+      expect(await resumed).toBe(`Internal error: session ${live.session.sessionId} closed while its MCP servers were being switched`)
+      expect(issues.close).toHaveBeenCalledOnce()
+      expect(files.close).toHaveBeenCalledOnce()
+      expect(live.built).toHaveLength(1)
+    } finally {
+      await live.cleanup()
+    }
+  })
+
+  it('closes the servers a resume brought when the session closed while its flow was built on them', async () => {
+    const root_dir = await mkdtemp(join(tmpdir(), 'fascicle-acp-mcp-'))
+    const files = handle('mcp__files__read')
+    const issues = handle('mcp__issues__open')
+    const building = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    let builds = 0
+    const app = await acp_agent({
+      name: 'test-agent',
+      mcp_servers: true,
+      flow: async () => {
+        builds += 1
+        if (builds === 2) {
+          building.resolve()
+          await release.promise
+        }
+        return step('tools', (_: AcpTurn) => 'done')
+      },
+      to_input: (turn) => turn,
+      session_store: filesystem_session_store({ root_dir }),
+    })
+    try {
+      vi.mocked(mcp_client).mockResolvedValueOnce(files).mockResolvedValueOnce(issues)
+      const { agent, session } = await open_session(app, { session: { mcpServers: [stdio] } })
+      await session.prompt('keep me')
+      await read_turn(session)
+      const resumed = agent.request('session/resume', { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: [http] }).then(
+        () => 'resumed',
+        (err: unknown) => (err instanceof Error ? err.message : String(err)),
+      )
+      await building.promise
+      await agent.request('session/close', { sessionId: session.sessionId })
+      release.resolve()
+      expect(await resumed).toBe(`Internal error: session ${session.sessionId} closed while its MCP servers were being switched`)
+      expect(issues.close).toHaveBeenCalledOnce()
+      expect(files.close).toHaveBeenCalledOnce()
+    } finally {
+      await rm(root_dir, { recursive: true, force: true })
+    }
+  })
+
+  it('answers a prompt as cancelled, without running its flow, when the session closes while its notices go out', async () => {
+    vi.mocked(mcp_client).mockRejectedValueOnce(new Error('spawn ENOENT'))
+    const log: string[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      mcp_servers: true,
+      flow: (session) => {
+        session.on_close(() => {
+          log.push('closed')
+        })
+        return step('run', (_: AcpTurn) => {
+          log.push('ran')
+          return 'done'
+        })
+      },
+      to_input: (turn) => turn,
+    })
+    // Each message the agent writes takes a timer tick to cross, so the
+    // notice is still going out when the close behind the prompt arrives.
+    const client_to_agent = new TransformStream<Uint8Array, Uint8Array>()
+    const agent_to_client = new TransformStream<Uint8Array, Uint8Array>({
+      transform: async (chunk, controller) => {
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        controller.enqueue(chunk)
+      },
+    })
+    app.connect(ndJsonStream(agent_to_client.writable, client_to_agent.readable))
+    const { agent } = client().connect(ndJsonStream(client_to_agent.writable, agent_to_client.readable))
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: { session: { notices: {} } } })
+    const { sessionId } = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [stdio] })
+    const answered = agent.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'go' }] })
+    await agent.request('session/close', { sessionId })
+    expect(await answered).toEqual({ stopReason: 'cancelled' })
+    expect(log).toEqual(['closed'])
   })
 
   it('drops a live session to no servers when a resume brings an empty list', async () => {

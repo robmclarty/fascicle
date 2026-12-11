@@ -3461,6 +3461,64 @@ describe('acp_agent: close hooks', () => {
     expect(log).toEqual(['stopped'])
   })
 
+  it('refuses a session whose login check ends after the connection closed, before it connects or builds anything', async () => {
+    vi.mocked(mcp_client).mockClear()
+    const checking = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { config, built } = await hooked(() => {}, {
+      mcp_servers: true,
+      auth: {
+        name: 'Example API key',
+        instructions: 'set EXAMPLE_API_KEY',
+        ready: async () => {
+          checking.resolve()
+          await release.promise
+          return true
+        },
+      },
+    })
+    const { app, drained } = await acp_agent_with_drain(config)
+    const { agent, agent_connection } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    void agent.request('session/new', { cwd: tmpdir(), mcpServers: [files] }).catch(() => undefined)
+    await checking.promise
+    agent_connection.close()
+    await agent_connection.closed
+    await drained
+    release.resolve()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(mcp_client).not.toHaveBeenCalled()
+    expect(built).toEqual([])
+  })
+
+  it('opens a session loaded while it is still closing only once its close has finished', async () => {
+    const release = Promise.withResolvers<void>()
+    const hook_started = Promise.withResolvers<void>()
+    const { config, log } = await hooked(
+      (session, lines) => {
+        lines.push('built')
+        session.on_close(async () => {
+          hook_started.resolve()
+          await release.promise
+          lines.push('stopped')
+        })
+      },
+      { session_store: filesystem_session_store({ root_dir: await scratch() }) },
+    )
+    const { agent, session } = await open_session(await acp_agent(config))
+    await session.prompt('keep me')
+    await read_turn(session)
+    const closed = agent.request('session/close', { sessionId: session.sessionId })
+    await hook_started.promise
+    const loaded = agent.request('session/load', { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: [] })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(log).toEqual(['built'])
+    release.resolve()
+    await closed
+    await loaded
+    expect(log).toEqual(['built', 'stopped', 'built'])
+  })
+
   it('settles the drain of a connection that held no session, and only once it has closed', async () => {
     const { app, drained } = await acp_agent_with_drain({ name: 'test-agent', flow: step('echo', (text: string) => text) })
     const { agent, agent_connection } = connect_client(app)
