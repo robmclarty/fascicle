@@ -1,12 +1,17 @@
 # Changelog
 
-## Unreleased
+## v0.20.2 — 2026-12-11
 
 ### Added
 
 - **The HTTP providers take a `fetch`.** The native transports called the global `fetch`, so a caller who wanted a response header, such as the one a gateway uses to say where it placed a request, had to patch the global or write a provider of their own. `anthropic`, `openai`, `openrouter`, `ollama`, and `lmstudio` now take an optional `fetch` in their config and make every request with it. The `native` transport calls it directly and the `ai_sdk` transport hands it to the SDK. It is called once for each request, retries included, and a wrapper that reads the body reads it from a `clone()`. A test can pass a function that returns a `Response` of its own. See [providers.md](./docs/providers.md#fetch-reading-a-responses-headers).
 - **`openai` and `lmstudio` native stream a server's flat `reasoning` delta.** Ollama's `/v1/chat/completions` reports what a thinking model reasons as `choices[0].delta.reasoning`, a plain string beside `content`, and the two dialects read no reasoning field, so the text was dropped. Each such string now reaches `on_chunk` as a `reasoning` chunk, and the trajectory with it. The text joins no part of the turn and isn't sent back with the next request. OpenAI's own API sends no such field, so calls to it are unchanged, and `openrouter` reads its `reasoning_details` as before.
 - **A mid-stream failure keeps the server's own words as `provider_message`.** When a server reports an error after its stream has begun and a chunk has reached `on_chunk`, the call fails with a `provider_error` that reads `stream interrupted: <the adapter's message>: not retried because ...`, and a caller who wanted to show the server's reason had to cut it out of that string. `provider_error` now has a `provider_message`, which holds the server's message alone. The native transports set it for an error frame on the OpenAI-compatible wire, an `error` event from Anthropic, and an `error` line from the Ollama daemon, and the `stream interrupted` error carries it over from its `cause`. It is `undefined` when the failure wasn't the server's report, such as a dropped connection.
+
+### Internal
+
+- **A `lookouts` slot holds `lookouts.yaml` against the repo.** The decisions in this repo that decay, such as every runtime dependency staying free of known advisories, were written down nowhere that a check could read. `lookouts.yaml` now lists them, and the `lookouts` slot runs whatever command `LOOKOUTS_CHECK` holds and passes or fails as it does. The variable is read from the environment, and from `.env` when the environment lacks it. With it unset in both, the slot says that it checked nothing and passes, so a fresh clone and CI stay green.
+- **`mise.toml` pins Node 24 for the repo.** A machine whose default Node is 26 failed the tests that spawn `tsx`, so the gate needed Node 24 put on the `PATH` by hand. The file pins the major that CI runs, and leaves pnpm to the `packageManager` field.
 
 ## v0.20.1 — 2026-12-10
 
