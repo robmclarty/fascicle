@@ -50,6 +50,9 @@ export class provider_error extends Error {
   readonly body: string | undefined;
   readonly cause_kind: 'provider_5xx' | 'network' | 'unknown' | undefined;
   readonly attempts: number | undefined;
+  // The server's own words for a failure it reported after its stream began,
+  // with nothing of the engine's around them, for a caller to show as they are.
+  readonly provider_message: string | undefined;
   override readonly cause: unknown;
   constructor(
     message: string,
@@ -58,6 +61,7 @@ export class provider_error extends Error {
       body?: string | undefined
       cause_kind?: 'provider_5xx' | 'network' | 'unknown'
       attempts?: number
+      provider_message?: string | undefined
       cause?: unknown
     } = {},
   ) {
@@ -67,6 +71,7 @@ export class provider_error extends Error {
     this.body = metadata.body
     this.cause_kind = metadata.cause_kind
     this.attempts = metadata.attempts
+    this.provider_message = metadata.provider_message
     this.cause = metadata.cause
   }
 }

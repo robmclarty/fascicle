@@ -2380,6 +2380,7 @@ describe('an error frame mid-stream', () => {
     expect(thrown).toMatchObject({
       message: `${name} native: the server reported an error mid-stream (code 429): Rate limit exceeded upstream`,
       status: 429,
+      provider_message: 'Rate limit exceeded upstream',
     })
   })
 
@@ -2392,6 +2393,7 @@ describe('an error frame mid-stream', () => {
       'openai native: the server reported an error mid-stream (code "server_error"): Provider disconnected unexpectedly',
     )
     expect((thrown as provider_error).status).toBeUndefined()
+    expect((thrown as provider_error).provider_message).toBe('Provider disconnected unexpectedly')
   })
 
   it.each([{ message: '' }, {}, { message: 42 }])(
@@ -2402,6 +2404,7 @@ describe('an error frame mid-stream', () => {
         'openai native: the server reported an error mid-stream: (no message)',
       )
       expect((thrown as provider_error).status).toBeUndefined()
+      expect((thrown as provider_error).provider_message).toBeUndefined()
     },
   )
 

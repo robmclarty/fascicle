@@ -502,6 +502,17 @@ function stream_interrupted_message(detail: string): string {
 }
 
 /**
+ * The server's own words on a failure an adapter threw, when the adapter
+ * kept them apart as `provider_message`, which the native transports do for
+ * an error that a server reports after its stream began.
+ */
+function reported_message(err: unknown): string | undefined {
+  if (err === null || typeof err !== 'object') return undefined
+  const own: unknown = Reflect.get(err, 'provider_message')
+  return typeof own === 'string' ? own : undefined
+}
+
+/**
  * Engine-owned wrapper shared by both transports: one turn attempt inside
  * retry_with_policy. The catch ladder classifies by CAUSE, not
  * by the shape the transport happened to throw: on_chunk_error passes through,
@@ -564,6 +575,7 @@ function retry_turn(
           const message = err instanceof Error ? err.message : String(err)
           throw new provider_error(stream_interrupted_message(message), {
             cause_kind: 'unknown',
+            provider_message: reported_message(err),
             cause: err,
           })
         }

@@ -916,6 +916,7 @@ describe('streaming invoke_turn', () => {
     expect((err as Error).message).toBe(
       'ollama native: the daemon reported an error mid-stream: model runner has unexpectedly stopped',
     )
+    expect((err as provider_error).provider_message).toBe('model runner has unexpectedly stopped')
   })
 
   it('throws provider_error on a frame that is not valid JSON', async () => {

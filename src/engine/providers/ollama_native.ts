@@ -369,7 +369,9 @@ function create_ollama_stream_aggregator(
       if (frame === null || typeof frame !== 'object') return
       const error: unknown = Reflect.get(frame, 'error')
       if (typeof error === 'string') {
-        throw new provider_error(`ollama native: the daemon reported an error mid-stream: ${error}`)
+        throw new provider_error(`ollama native: the daemon reported an error mid-stream: ${error}`, {
+          provider_message: error,
+        })
       }
       const message: unknown = Reflect.get(frame, 'message')
       if (message !== null && message !== undefined && typeof message === 'object') {

@@ -656,6 +656,7 @@ describe('openai-compatible native e2e error frame mid-stream', () => {
     expect(thrown).toMatchObject({
       message: 'compat native: the server reported an error mid-stream (code 400): Upstream gave out',
       status: 400,
+      provider_message: 'Upstream gave out',
     })
     expect(mock).toHaveBeenCalledTimes(1)
   })
@@ -670,6 +671,8 @@ describe('openai-compatible native e2e error frame mid-stream', () => {
     expect((thrown as provider_error).message).toBe(
       'stream interrupted: compat native: the server reported an error mid-stream (code 502): Upstream gave out: not retried because on_chunk had already received output, so retry the whole call',
     )
+    expect((thrown as provider_error).provider_message).toBe('Upstream gave out')
+    expect((thrown as provider_error).cause).toBeInstanceOf(provider_error)
     expect(chunks.filter((chunk) => chunk.kind === 'text')).toHaveLength(1)
     expect(mock).toHaveBeenCalledTimes(1)
   })

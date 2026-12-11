@@ -531,16 +531,19 @@ function with_reasoning_content(result: TurnResult, reasoning: ReasoningPart[]):
  * it as it treats the same error at the start of a response, so a 429 or a
  * 5xx retries unless a chunk has reached an on_chunk consumer, and any error
  * after one has fails the turn as a stream interruption that names the
- * message.
+ * message. The server's message also rides alone as `provider_message`.
  */
 function stream_error_frame(error: Record<string, unknown>, provider: string): provider_error {
   const message = error['message']
   const code = error['code']
-  const detail = typeof message === 'string' && message.length > 0 ? message : '(no message)'
+  const own = typeof message === 'string' && message.length > 0 ? message : undefined
   const label = code === undefined ? '' : ` (code ${JSON.stringify(code)})`
   return new provider_error(
-    `${provider} native: the server reported an error mid-stream${label}: ${detail}`,
-    typeof code === 'number' ? { status: code } : {},
+    `${provider} native: the server reported an error mid-stream${label}: ${own ?? '(no message)'}`,
+    {
+      ...(typeof code === 'number' ? { status: code } : {}),
+      provider_message: own,
+    },
   )
 }
 

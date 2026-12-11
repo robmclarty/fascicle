@@ -216,7 +216,9 @@ of any loop that doesn't otherwise await something abortable. See
   mid-stream retries the whole turn. The failure is a `provider_error` that
   opens `stream interrupted`, and from 0.19.0 on it ends by saying
   that it wasn't retried because `on_chunk` had already received output, so
-  retry the whole call yourself when a repeated first half is acceptable. See
+  retry the whole call yourself when a repeated first half is acceptable. To
+  show a user the server's own reason, read `provider_message` off the error
+  in place of cutting it out of the message. See
   [configuration.md](./configuration.md#retry-policy).
 - The bundled `filesystem_logger` writes synchronously, so it's meant for dev
   tools and short runs; roll your own `TrajectoryLogger` for a long-running

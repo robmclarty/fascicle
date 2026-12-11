@@ -532,25 +532,28 @@ export function parse_messages_response(payload: unknown): TurnResult {
  * rate_limit_error of a 429, so classify_provider_error sees the transients
  * it already retries. Anything else is a permanent provider_error. Whether a
  * retry actually happens stays retry_turn's call: once chunks have reached an
- * on_chunk consumer it refuses, exactly as on the ai_sdk path.
+ * on_chunk consumer it refuses, exactly as on the ai_sdk path. Either error
+ * carries the event's message alone as `provider_message`.
  */
 function stream_event_error(event: object): Error {
   const error: unknown = Reflect.get(event, 'error')
   let error_type = 'unknown'
-  let message = '(no message)'
+  let own: string | undefined
   if (error !== null && typeof error === 'object') {
     const raw_type: unknown = Reflect.get(error, 'type')
     if (typeof raw_type === 'string' && raw_type.length > 0) error_type = raw_type
     const raw_message: unknown = Reflect.get(error, 'message')
-    if (typeof raw_message === 'string' && raw_message.length > 0) message = raw_message
+    if (typeof raw_message === 'string' && raw_message.length > 0) own = raw_message
   }
-  const detail = `anthropic stream error (${error_type}): ${message}`
+  const detail = `anthropic stream error (${error_type}): ${own ?? '(no message)'}`
   let status: number | undefined
   if (error_type === 'overloaded_error') status = 529
   else if (error_type === 'api_error') status = 500
   else if (error_type === 'rate_limit_error') status = 429
-  if (status !== undefined) return Object.assign(new Error(detail), { status })
-  return new provider_error(detail)
+  if (status !== undefined) {
+    return Object.assign(new Error(detail), { status, provider_message: own })
+  }
+  return new provider_error(detail, { provider_message: own })
 }
 
 /**

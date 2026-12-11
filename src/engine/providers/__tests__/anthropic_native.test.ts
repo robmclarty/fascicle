@@ -1382,6 +1382,7 @@ describe('streaming invoke_turn', () => {
       .invoke_turn(make_req({ stream: true, dispatch_chunk: async () => {} }))
       .catch((e: unknown) => e)
     expect((err as Error).message).toBe('anthropic stream error (overloaded_error): Overloaded')
+    expect(err).toMatchObject({ provider_message: 'Overloaded' })
     const classified = classify_provider_error(err) as Record<string, unknown>
     expect(classified['kind']).toBe('provider_5xx')
     expect(classified['status']).toBe(529)
@@ -1400,7 +1401,22 @@ describe('streaming invoke_turn', () => {
     expect((err as Error).message).toBe(
       'anthropic stream error (invalid_request_error): bad turn',
     )
+    expect((err as provider_error).provider_message).toBe('bad turn')
     expect(classify_provider_error(err)).toBe(err)
+  })
+
+  it.each([
+    { type: 'api_error' },
+    { type: 'invalid_request_error', message: '' },
+    { type: 'invalid_request_error', message: 42 },
+  ])('carries no provider_message when the error event has no message: %j', async (error) => {
+    stub_fetch(stream_response([{ type: 'error', error }]))
+    const adapter = create_anthropic_native_adapter({ api_key: 'sk-test' })
+    const err: unknown = await adapter
+      .invoke_turn(make_req({ stream: true, dispatch_chunk: async () => {} }))
+      .catch((e: unknown) => e)
+    expect((err as Error).message).toBe(`anthropic stream error (${error.type}): (no message)`)
+    expect(Reflect.get(err as object, 'provider_message')).toBeUndefined()
   })
 
   it('throws provider_error when the stream ends before message_stop', async () => {

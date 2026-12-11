@@ -1822,6 +1822,24 @@ describe('generate: the native retry rule across the first chunk', () => {
     return { engine, attempts: () => attempts, streams }
   }
 
+  it.each([
+    ['a string an adapter kept apart', Object.assign(new Error('wrapped: overloaded'), { provider_message: 'overloaded' }), 'overloaded'],
+    ['a value that is not a string', Object.assign(new Error('wrapped'), { provider_message: 42 }), undefined],
+    ['a thrown value that is not an object', 'plain text', undefined],
+    ['a thrown null', null, undefined],
+  ] as const)('carries the provider_message of a stream interruption: %s', async (_label, failure, expected) => {
+    const watched = failing_after_a_chunk(async () => {
+      throw failure
+    })
+    const interrupted = await watched.engine
+      .generate({ model: 'm', prompt: 'hi', retry: NO_WAIT, on_chunk: () => {} })
+      .catch((e: unknown) => e)
+    expect(interrupted).toBeInstanceOf(provider_error)
+    expect((interrupted as provider_error).message).toMatch(/^stream interrupted: /)
+    expect((interrupted as provider_error).provider_message).toBe(expected)
+    expect((interrupted as provider_error).cause).toBe(failure)
+  })
+
   const reset = async (): Promise<never> => {
     throw Object.assign(new Error('connection reset'), { kind: 'network' })
   }
@@ -1840,6 +1858,7 @@ describe('generate: the native retry rule across the first chunk', () => {
       .catch((e: unknown) => e)
     expect(interrupted).toBeInstanceOf(provider_error)
     expect(interrupted).toMatchObject({ message: 'stream interrupted: connection reset: not retried because on_chunk had already received output, so retry the whole call', cause_kind: 'unknown' })
+    expect((interrupted as provider_error).provider_message).toBeUndefined()
     expect(watched.attempts()).toBe(1)
     expect(seen.map((c) => c.kind)).toStrictEqual(['text'])
 
