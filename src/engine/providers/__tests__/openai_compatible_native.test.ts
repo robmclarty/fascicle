@@ -2092,12 +2092,47 @@ describe('reasoning_details on the native core', () => {
   it.each([
     ['openai', make_dialect()],
     ['lmstudio', make_dialect({ name: 'lmstudio', auth: { kind: 'none' }, tolerant_usage: true })],
-  ] as const)('reads no reasoning on the %s dialect, streamed or not', async (_name, dialect) => {
+  ] as const)('streams the flat reasoning string on the %s dialect and keeps no part', async (_name, dialect) => {
     const { content: _content, ...plain } = CLAUDE_REASONING_RESULT
     const { result: streamed, chunks } = await invoke_streamed(CLAUDE_REASONING_STREAM, dialect)
-    expect(reasoning_texts(chunks)).toStrictEqual([])
+    expect(reasoning_texts(chunks)).toStrictEqual(['Need ', 'the city.'])
     expect(streamed).toStrictEqual(plain)
     expect(parse_chat_completion(CLAUDE_REASONING_FIXTURE, dialect)).toStrictEqual(plain)
+  })
+
+  it('streams what a compat server thinks as delta.reasoning, ahead of the text', async () => {
+    const frames: StreamFrame[] = [
+      { choices: [{ index: 0, delta: { role: 'assistant', content: '', reasoning: 'Two plus ' } }] },
+      { choices: [{ index: 0, delta: { content: '', reasoning: 'two.' } }] },
+      { choices: [{ index: 0, delta: { content: '4', reasoning: '' } }] },
+      { choices: [{ index: 0, delta: { content: '', reasoning: 7 }, finish_reason: 'stop' }] },
+      { choices: [], usage: { prompt_tokens: 1, completion_tokens: 1 } },
+      '[DONE]',
+    ]
+    const { result, chunks } = await invoke_streamed(frames, make_dialect())
+    expect(chunks.filter((chunk) => chunk.kind === 'reasoning' || chunk.kind === 'text')).toStrictEqual([
+      { kind: 'reasoning', text: 'Two plus ', step_index: 0 },
+      { kind: 'reasoning', text: 'two.', step_index: 0 },
+      { kind: 'text', text: '4', step_index: 0 },
+    ])
+    expect(result).toStrictEqual({
+      text: '4',
+      tool_calls: [],
+      finish_reason: 'stop',
+      usage: { input_tokens: 1, output_tokens: 1 },
+    })
+  })
+
+  it('reads no reasoning_details on a dialect that does not declare them', async () => {
+    const frames: StreamFrame[] = [
+      reasoning_frame([text_fragment('Need ')], { role: 'assistant' }),
+      { choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: 'stop' }] },
+      { choices: [], usage: { prompt_tokens: 1, completion_tokens: 1 } },
+      '[DONE]',
+    ]
+    const { result, chunks } = await invoke_streamed(frames, make_dialect())
+    expect(reasoning_texts(chunks)).toStrictEqual([])
+    expect(result).not.toHaveProperty('content')
   })
 
   it('leaves content out of a reasoning dialect turn that carried no entries', () => {

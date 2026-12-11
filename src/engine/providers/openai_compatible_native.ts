@@ -65,8 +65,10 @@ import {
  * field. `clamp_effort` marks a server whose flat field takes only `low`,
  * `medium`, and `high` (lmstudio), so `xhigh` and `max` send `high` there.
  * `reasoning: 'reasoning_details'` reads OpenRouter's entries from a
- * response and sends a turn's own back; a dialect without it reads no
- * reasoning at all, and another server's field would be a new value here.
+ * response and sends a turn's own back. Every dialect streams a flat
+ * `delta.reasoning` string as reasoning chunks, with or without it, since
+ * that is how Ollama's `/v1` endpoint and other compatible servers report a
+ * thinking model, and a server that sends no such field is unaffected.
  * `reports_cost` reads the charge the server puts on its usage object as
  * `usage.cost` (OpenRouter's), which the loop records in place of a pricing
  * row. `prompt_cache` is the caching the adapter declares, copied onto it,
@@ -597,7 +599,8 @@ function create_reasoning_joiner(): {
  * `delta.tool_calls[]` entries accumulate `function.arguments` string deltas
  * keyed by their `index` field, and under a reasoning_details dialect each
  * `delta.reasoning_details` fragment dispatches a reasoning chunk and joins
- * into the message's entries. A tool call closes (parsed input dispatched)
+ * into the message's entries. A flat `delta.reasoning` string dispatches a
+ * reasoning chunk on any dialect and joins nothing. A tool call closes (parsed input dispatched)
  * when the choice's finish_reason frame arrives, or at `[DONE]` for servers
  * that never send one. A frame with a top-level `error` throws before its
  * choice is read, on any dialect. Usage rides the final pre-DONE frame
@@ -693,11 +696,11 @@ export function create_chat_stream_aggregator(
 
   // Each fragment streams as it arrives, before the frame's text, and keeps
   // being read after the text starts, since a signature arrives late. A bare
-  // `reasoning` string with no entries streams but adds none: it has no
-  // signature to send back.
+  // `reasoning` string with no entries streams on any dialect but adds none
+  // to the turn: it has no signature to send back.
   const on_reasoning_delta = async (delta: object): Promise<void> => {
-    if (dialect.reasoning !== 'reasoning_details') return
-    const fragments: unknown = Reflect.get(delta, 'reasoning_details')
+    const fragments: unknown =
+      dialect.reasoning === 'reasoning_details' ? Reflect.get(delta, 'reasoning_details') : undefined
     if (Array.isArray(fragments) && fragments.length > 0) {
       for (const fragment of fragments) {
         const shown = reasoning.add(fragment)

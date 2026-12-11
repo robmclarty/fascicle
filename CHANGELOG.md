@@ -5,6 +5,7 @@
 ### Added
 
 - **The HTTP providers take a `fetch`.** The native transports called the global `fetch`, so a caller who wanted a response header, such as the one a gateway uses to say where it placed a request, had to patch the global or write a provider of their own. `anthropic`, `openai`, `openrouter`, `ollama`, and `lmstudio` now take an optional `fetch` in their config and make every request with it. The `native` transport calls it directly and the `ai_sdk` transport hands it to the SDK. It is called once for each request, retries included, and a wrapper that reads the body reads it from a `clone()`. A test can pass a function that returns a `Response` of its own. See [providers.md](./docs/providers.md#fetch-reading-a-responses-headers).
+- **`openai` and `lmstudio` native stream a server's flat `reasoning` delta.** Ollama's `/v1/chat/completions` reports what a thinking model reasons as `choices[0].delta.reasoning`, a plain string beside `content`, and the two dialects read no reasoning field, so the text was dropped. Each such string now reaches `on_chunk` as a `reasoning` chunk, and the trajectory with it. The text joins no part of the turn and isn't sent back with the next request. OpenAI's own API sends no such field, so calls to it are unchanged, and `openrouter` reads its `reasoning_details` as before.
 
 ## v0.20.1 — 2026-12-10
 
