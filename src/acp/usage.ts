@@ -1,6 +1,7 @@
 /**
  * usage: what a session has spent and how full its context is, read off the
- * run events of its turns, and the stop reason a turn's model calls earn.
+ * run events of its turns, and the stop reason a turn's model calls earn or
+ * its flow names.
  *
  * The engine's tool loop records a `response_received` event for each model
  * turn and a `cost` event for each turn it prices, and a model call records
@@ -16,6 +17,7 @@
 import type { SessionUpdate, StopReason } from '@agentclientprotocol/sdk'
 import type { TrajectoryEvent } from '#core'
 import type { FinishReason, StreamChunk } from '#engine'
+import { named_stop } from './relay.js'
 import { is_stream_chunk } from './to_session_updates.js'
 
 /** What a session has spent so far, kept across its turns. */
@@ -111,4 +113,15 @@ export function stop_reason_for(finish: FinishReason | undefined): StopReason {
   if (finish === 'length') return 'max_tokens'
   if (finish === 'content_filter') return 'refusal'
   return 'end_turn'
+}
+
+/**
+ * The stop reason one run event gives the turn, or undefined for an event
+ * that says nothing about it: the reason a flow named with `acp_stop`, or
+ * the one a model call's finish earns. The turn keeps the last of these, so
+ * a flow's reason and a model call's are weighed by which came later.
+ */
+export function stop_reason_of(event: TrajectoryEvent): StopReason | undefined {
+  const finish = finish_reason_of(event)
+  return finish === undefined ? named_stop(event) : stop_reason_for(finish)
 }

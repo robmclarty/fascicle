@@ -12,7 +12,7 @@ import { make_loop_engine, make_stub_engine } from '#testing'
 import { z } from 'zod'
 import { acp_agent } from '../acp_agent.js'
 import { checkpoint_session_store } from '../checkpoint_session_store.js'
-import { acp_send } from '../relay.js'
+import { acp_send, acp_stop } from '../relay.js'
 import { filesystem_session_store } from '../session_store.js'
 import { to_session_updates } from '../to_session_updates.js'
 import { connect_client, is_session_info, open_session, read_chat, read_turn, read_until } from '../test/connect_client.js'
@@ -3041,6 +3041,125 @@ describe('acp_agent: updates a flow sends with acp_send', () => {
     expect(histories[1]).toEqual([
       { role: 'user', text: 'go' },
       { role: 'agent', text: 'kept' },
+    ])
+  })
+})
+
+describe('acp_agent: a stop reason a flow names with acp_stop', () => {
+  type Named = Parameters<typeof acp_stop>[1]
+
+  /** A flow that runs `moves` in order: a named reason, a model call's finish, or a schema call that throws. */
+  function naming(moves: ReadonlyArray<{ name: Named } | { finish: string } | { incomplete: 'length' | 'max_steps' | 'content_filter' }>) {
+    return step('naming', (_: string, ctx) => {
+      for (const move of moves) {
+        if ('name' in move) acp_stop(ctx, move.name)
+        else if ('finish' in move) ctx.trajectory.record(finish_event(move.finish))
+        else throw new incomplete_generation_error(move.incomplete, '{"half":')
+      }
+      return 'ok'
+    })
+  }
+
+  async function stop_reason_of_turn(moves: Parameters<typeof naming>[0]): Promise<string> {
+    const app = await acp_agent({ name: 'test-agent', flow: naming(moves) })
+    const { session } = await open_session(app)
+    return (await session.prompt('go')).stopReason
+  }
+
+  it.each<Named>(['max_tokens', 'max_turn_requests', 'refusal', 'end_turn'])('ends the turn %s when the flow names it', async (reason) => {
+    expect(await stop_reason_of_turn([{ name: reason }])).toBe(reason)
+  })
+
+  it('still sends the reply of a turn whose flow named a reason', async () => {
+    const app = await acp_agent({ name: 'test-agent', flow: naming([{ name: 'max_tokens' }]) })
+    const { session } = await open_session(app)
+    await session.prompt('go')
+    expect(await read_chat(session)).toEqual({ updates: [message('ok')], stop_reason: 'max_tokens' })
+  })
+
+  it('takes the later of two named reasons', async () => {
+    expect(await stop_reason_of_turn([{ name: 'max_tokens' }, { name: 'max_turn_requests' }])).toBe('max_turn_requests')
+    expect(await stop_reason_of_turn([{ name: 'max_tokens' }, { name: 'end_turn' }])).toBe('end_turn')
+  })
+
+  it("lets a model call that finishes after a named reason decide the turn's", async () => {
+    expect(await stop_reason_of_turn([{ name: 'max_tokens' }, { finish: 'stop' }])).toBe('end_turn')
+    expect(await stop_reason_of_turn([{ name: 'end_turn' }, { finish: 'max_steps' }])).toBe('max_turn_requests')
+  })
+
+  it('lets a reason named after a model call finished decide it instead', async () => {
+    expect(await stop_reason_of_turn([{ finish: 'stop' }, { name: 'max_tokens' }])).toBe('max_tokens')
+    expect(await stop_reason_of_turn([{ finish: 'length' }, { name: 'end_turn' }])).toBe('end_turn')
+  })
+
+  it("lets a schema call that throws after a named reason decide the turn's", async () => {
+    expect(await stop_reason_of_turn([{ name: 'end_turn' }, { incomplete: 'length' }])).toBe('max_tokens')
+    expect(await stop_reason_of_turn([{ name: 'max_tokens' }, { incomplete: 'max_steps' }])).toBe('max_turn_requests')
+    expect(await stop_reason_of_turn([{ name: 'max_tokens' }, { finish: 'stop' }, { incomplete: 'content_filter' }])).toBe('refusal')
+  })
+
+  it('answers cancelled for a turn cancelled after its flow named a reason', async () => {
+    const named = Promise.withResolvers<void>()
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: step('naming', async (_: string, ctx) => {
+        acp_send(ctx, message('partial'))
+        acp_stop(ctx, 'max_tokens')
+        named.resolve()
+        await until_aborted(ctx.abort)
+        return 'finished anyway'
+      }),
+    })
+    const { agent, session } = await open_session(app)
+    const turn = session.prompt('go')
+    await named.promise
+    await read_until(session, is_message)
+    await agent.notify('session/cancel', { sessionId: session.sessionId })
+    await expect(turn).resolves.toEqual({ stopReason: 'cancelled' })
+  })
+
+  it('ignores a reason a flow cannot name, cancelled included', async () => {
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: step('naming', (_: string, ctx) => {
+        ctx.emit({ acp: 'stop', reason: 'cancelled' })
+        ctx.emit({ acp: 'stop', reason: 'tired' })
+        return 'ok'
+      }),
+    })
+    const { session } = await open_session(app)
+    await expect(session.prompt('go')).resolves.toEqual({ stopReason: 'end_turn' })
+  })
+
+  it('keeps a turn with a named refusal out of the history and leaves no transcript, and keeps any other named turn', async () => {
+    const store = filesystem_session_store({ root_dir: await scratch() })
+    const histories: AcpHistoryEntry[][] = []
+    const reasons: Named[] = ['refusal', 'max_tokens']
+    const app = await acp_agent({
+      name: 'test-agent',
+      session_store: store,
+      flow: step('naming', (turn: AcpTurn, ctx) => {
+        histories.push(structuredClone([...turn.history]))
+        acp_send(ctx, message(`reply ${histories.length}`))
+        const reason = reasons.shift()
+        if (reason !== undefined) acp_stop(ctx, reason)
+        return ''
+      }),
+      to_input: (turn) => turn,
+    })
+    const { session } = await open_session(app)
+    await expect(session.prompt('refused')).resolves.toEqual({ stopReason: 'refusal' })
+    expect(await store.list()).toEqual([])
+    await expect(session.prompt('cut short')).resolves.toEqual({ stopReason: 'max_tokens' })
+    await expect(session.prompt('fine')).resolves.toEqual({ stopReason: 'end_turn' })
+    expect(histories[1]).toEqual([])
+    expect(histories[2]).toEqual([
+      { role: 'user', text: 'cut short' },
+      { role: 'agent', text: 'reply 2' },
+    ])
+    expect(await store.load_turns(session.sessionId, 5)).toEqual([
+      [{ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'cut short' } }, message('reply 2')],
+      [{ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'fine' } }, message('reply 3')],
     ])
   })
 })

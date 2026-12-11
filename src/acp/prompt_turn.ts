@@ -15,7 +15,7 @@
  * store, which is what a loaded thread is shown again from.
  */
 
-import type { ContentBlock, PromptResponse, SessionUpdate } from '@agentclientprotocol/sdk'
+import type { ContentBlock, PromptResponse, SessionUpdate, StopReason } from '@agentclientprotocol/sdk'
 import { aborted_error, run } from '#core'
 import type { Step, TrajectoryEvent } from '#core'
 import type { FinishReason } from '#engine'
@@ -26,7 +26,7 @@ import type { ModelOffer } from './models.js'
 import { create_acp_mapper_state, to_session_updates } from './to_session_updates.js'
 import { create_transcript } from './transcript.js'
 import { reset_previews } from './tools/previews.js'
-import { finish_reason_of, note_usage, stop_reason_for, usage_update } from './usage.js'
+import { note_usage, stop_reason_for, stop_reason_of, usage_update } from './usage.js'
 import type { SessionUsage } from './usage.js'
 import type { AcpHistoryEntry, AcpSession, AcpTurn, ServeAcpConfig } from './types.js'
 
@@ -231,7 +231,8 @@ function usage_updates<i, o>(config: ServeAcpConfig<i, o>, record: SessionRecord
  * the session's usage, and a change goes out as a `usage_update` when the
  * config names the context window. Once the turn is cancelled nothing more
  * is sent, and leaving the loop closes the run's event stream. Resolves with
- * the finish reason of the last model call that finished.
+ * the stop reason the run's events give the turn: the last one a model
+ * call's finish earned or the flow named, whichever was recorded later.
  */
 async function forward<i, o>(
   events: AsyncIterable<TrajectoryEvent>,
@@ -239,19 +240,19 @@ async function forward<i, o>(
   record: SessionRecord<i, o>,
   cancelled: AbortSignal,
   send: SendUpdate,
-): Promise<FinishReason | undefined> {
+): Promise<StopReason | undefined> {
   const state = create_acp_mapper_state({ stream: config.stream, session: record.session })
   const to_updates = config.to_updates ?? to_session_updates
-  let finish: FinishReason | undefined
+  let stop: StopReason | undefined
   for await (const event of events) {
     if (event.kind === 'events_dropped') warn_dropped(event)
-    finish = finish_reason_of(event) ?? finish
+    stop = stop_reason_of(event) ?? stop
     const updates = to_updates(event, state)
-    if (!(await send_all(updates, cancelled, send))) return finish
+    if (!(await send_all(updates, cancelled, send))) return stop
     record.cards.sent(event, updates)
-    if (!(await send_all(usage_updates(config, record, event), cancelled, send))) return finish
+    if (!(await send_all(usage_updates(config, record, event), cancelled, send))) return stop
   }
-  return finish
+  return stop
 }
 
 /**
@@ -270,16 +271,16 @@ function incomplete_finish(error: unknown): FinishReason | undefined {
 /**
  * End a turn whose run has settled and wasn't cancelled. A run that
  * finished sends `to_text(output)` as the reply when the turn sent none. A
- * run that threw because a schema call ended early resolves with that
- * call's finish reason, which decides the turn's stop reason, and any other
- * failure is thrown on.
+ * run that threw because a schema call ended early resolves with the stop
+ * reason that call's finish earns, which decides the turn's since nothing
+ * was recorded after it, and any other failure is thrown on.
  */
 async function end_run<i, o>(
   config: ServeAcpConfig<i, o>,
   result: Settled<o>,
   reply: Reply,
   send: SendUpdate,
-): Promise<FinishReason | undefined> {
+): Promise<StopReason | undefined> {
   if (result.ok) {
     const final_text = (config.to_text ?? default_to_text)(result.output)
     if (!reply.sent && final_text !== '') await send(agent_message(final_text))
@@ -287,7 +288,7 @@ async function end_run<i, o>(
   }
   const finish = incomplete_finish(result.error)
   if (finish === undefined) throw result.error
-  return finish
+  return stop_reason_for(finish)
 }
 
 /**
@@ -295,9 +296,11 @@ async function end_run<i, o>(
  * The run has always settled by the time this returns or throws, so a turn
  * never leaves a run behind. A turn that ends in a refusal stays out of the
  * history and leaves no transcript, since the protocol has the client leave
- * it out of the next prompt too. A flow that throws because a schema call
- * ran out of tokens or steps, or was filtered, ends the turn with that stop
- * reason instead of failing the request.
+ * it out of the next prompt too, whether a provider's filter ended it or
+ * the flow named the refusal. A flow that throws because a schema call ran
+ * out of tokens or steps, or was filtered, ends the turn with that stop
+ * reason instead of failing the request. A turn that was cancelled answers
+ * `cancelled` whatever else it was given.
  */
 async function run_turn<i, o>(
   config: ServeAcpConfig<i, o>,
@@ -332,20 +335,20 @@ async function run_turn<i, o>(
     trajectory: record.cards.start(config.trajectory),
   })
   const outcome = settle(handle.result)
-  let finish: FinishReason | undefined
+  let stop_given: StopReason | undefined
   try {
     // The run starts first, so a client slow to take the title holds up only
     // the updates queued behind it.
     await name_session(config, record, turn, send_update)
-    finish = await forward(handle.events, config, record, cancelled, send_update)
+    stop_given = await forward(handle.events, config, record, cancelled, send_update)
     const result = await outcome
-    if (!cancelled.aborted) finish = (await end_run(config, result, reply, send_update)) ?? finish
+    if (!cancelled.aborted) stop_given = (await end_run(config, result, reply, send_update)) ?? stop_given
   } catch (err: unknown) {
     stop.abort(new aborted_error('the prompt turn failed before its run finished'))
     await outcome
     if (!cancelled.aborted) throw err
   }
-  const stop_reason = cancelled.aborted ? 'cancelled' : stop_reason_for(finish)
+  const stop_reason = cancelled.aborted ? 'cancelled' : (stop_given ?? 'end_turn')
   if (stop_reason !== 'refusal') {
     record_exchange(record.history, turn.text, reply.text, cancelled.aborted)
     record.unsaved_turns.push(transcript.updates())
