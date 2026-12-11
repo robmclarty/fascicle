@@ -5,7 +5,7 @@ agent in Zed's agent panel. [main.ts](./main.ts) hands a flow to `serve_acp`
 from `fascicle/acp`, and Zed launches the file, opens a session, and sends
 each prompt as a turn that runs the flow.
 
-![Zed's agent panel talking to the keyless acp-agent: the prompts hello and again, answered with turn 1 and turn 2](./screenshot.png)
+![Zed's agent panel talking to the keyless acp-agent: hello answered on Swift at medium effort, then again answered on Steady at high, with the effort, mode, and model pickers in the toolbar](./screenshot.png)
 
 It's keyless by default. A plain step echoes each prompt with its turn
 number, which is enough to check the wiring between Zed and the agent before
