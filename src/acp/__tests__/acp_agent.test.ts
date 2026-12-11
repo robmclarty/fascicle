@@ -3690,3 +3690,139 @@ describe('acp_agent: a request a flow sends the client with session.request', ()
     expect(requests).toEqual([])
   })
 })
+
+describe('acp_agent: a relay of a scripted child, in the shape docs/acp.md gives it', () => {
+  type ChildEvent =
+    | { readonly kind: 'update'; readonly update: SessionUpdate }
+    | { readonly kind: 'notification'; readonly method: string }
+    | {
+        readonly kind: 'request'
+        readonly method: string
+        readonly params: Record<string, unknown>
+        readonly answer: (result: unknown) => void
+        readonly fail: (error: unknown) => void
+      }
+    | { readonly kind: 'stop'; readonly reason: 'end_turn' | 'max_tokens' | 'cancelled' }
+
+  /**
+   * A child agent that plays one script per prompt: two chunks, the two
+   * updates a relay keeps to itself, a login notice, a permission request
+   * whose answer it keeps, one more chunk, and a stop of `max_tokens`.
+   */
+  function scripted_child(log: string[]) {
+    const answers: unknown[] = []
+    return {
+      answers,
+      set_mode: async (mode: string) => {
+        log.push(`mode ${mode}`)
+      },
+      prompt: async function* (text: string): AsyncIterable<ChildEvent> {
+        log.push(`prompt ${text}`)
+        yield { kind: 'update', update: message('child says ') }
+        yield { kind: 'update', update: { sessionUpdate: 'usage_update', used: 9, size: 10 } }
+        yield {
+          kind: 'update',
+          update: { sessionUpdate: 'config_option_update', configOptions: [] },
+        }
+        yield { kind: 'notification', method: '_child/login_status' }
+        yield { kind: 'update', update: { sessionUpdate: 'tool_call', toolCallId: 'child-1', title: 'Edit a.ts', kind: 'edit', status: 'pending' } }
+        const settle: { resolve?: (value: unknown) => void; reject?: (error: unknown) => void } = {}
+        const answered = new Promise<unknown>((resolve, reject) => {
+          settle.resolve = resolve
+          settle.reject = reject
+        })
+        yield {
+          kind: 'request',
+          method: 'session/request_permission',
+          params: {
+            sessionId: 'the-childs-id',
+            toolCall: { toolCallId: 'child-1' },
+            options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+          },
+          answer: (result) => settle.resolve?.(result),
+          fail: (error) => settle.reject?.(error),
+        }
+        answers.push(await answered)
+        yield { kind: 'update', update: message(`"${text}"`) }
+        yield { kind: 'stop', reason: 'max_tokens' }
+      },
+      stop: async () => {
+        log.push('stop')
+      },
+    }
+  }
+
+  it('forwards the chunks, asks the client, names the stop reason, and stops the child once on close', async () => {
+    const log: string[] = []
+    const started: Array<ReturnType<typeof scripted_child>> = []
+    const children = new Map<string, Promise<ReturnType<typeof scripted_child>>>()
+    const own_updates = new Set(['config_option_update', 'usage_update'])
+
+    const child_of = (session: AcpSession) => {
+      const running = children.get(session.id)
+      if (running !== undefined) return running
+      const child = scripted_child(log)
+      started.push(child)
+      const ready = child.set_mode(session.mode()).then(() => child)
+      children.set(session.id, ready)
+      session.on_close(async () => {
+        children.delete(session.id)
+        await (await ready).stop()
+      })
+      return ready
+    }
+
+    const app = await acp_agent({
+      name: 'relay',
+      models: [{ id: 'sonnet' }, { id: 'gpt' }],
+      flow: (session) => {
+        const child = child_of(session)
+        return step('relay', async (turn: AcpTurn, ctx) => {
+          for await (const event of (await child).prompt(turn.text)) {
+            if (event.kind === 'update' && !own_updates.has(event.update.sessionUpdate)) acp_send(ctx, event.update)
+            if (event.kind === 'request') await session.request(event.method, event.params, ctx.abort).then(event.answer, event.fail)
+            if (event.kind === 'stop' && event.reason !== 'cancelled') acp_stop(ctx, event.reason)
+          }
+          return ''
+        })
+      },
+      to_input: (turn) => turn,
+    })
+
+    const arrived: unknown[] = []
+    const client_app = client()
+      .onNotification('session/update', (ctx) => {
+        if (ctx.params.update.sessionUpdate !== 'session_info_update') arrived.push(ctx.params.update)
+      })
+      .onRequest('session/request_permission', (ctx) => {
+        arrived.push({ asked: ctx.params })
+        return { outcome: { outcome: 'selected', optionId: 'allow' } }
+      })
+    const { agent, session } = await open_session(app, { client: client_app })
+
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'model', value: 'gpt' })
+    await session.prompt('fix it')
+    const turn = await read_turn(session)
+
+    expect(turn.stop_reason).toBe('max_tokens')
+    expect(arrived).toStrictEqual([
+      message('child says '),
+      { sessionUpdate: 'tool_call', toolCallId: 'child-1', title: 'Edit a.ts', kind: 'edit', status: 'pending' },
+      {
+        asked: {
+          sessionId: session.sessionId,
+          toolCall: { toolCallId: 'child-1' },
+          options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+        },
+      },
+      message('"fix it"'),
+    ])
+    expect(started).toHaveLength(1)
+    expect(started[0]?.answers).toStrictEqual([{ outcome: { outcome: 'selected', optionId: 'allow' } }])
+    expect(log).toStrictEqual(['mode manual', 'prompt fix it'])
+
+    await agent.request('session/close', { sessionId: session.sessionId })
+    expect(log).toStrictEqual(['mode manual', 'prompt fix it', 'stop'])
+    expect(children.size).toBe(0)
+  })
+})
