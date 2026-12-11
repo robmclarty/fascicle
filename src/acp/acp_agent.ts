@@ -602,6 +602,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     const cards = create_card_sync()
     const approver = session_approver({ modes, cards, ask: permission_asker(sdk, client) })
     const closers = close_hooks(id)
+    // Stryker disable next-line ObjectLiteral: a missing `closed` reads as false until the close sets it, so an empty object behaves the same.
     const life = { closed: false }
     const in_flight: SessionRecord<i, o>['in_flight'] = { cancel: null }
     const mcp = await connect(start.mcp_servers, cwd)
@@ -661,6 +662,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       }
       // A connection that closed while the builder ran closed only the
       // sessions it held then, so this one is refused, and closes below.
+      // Stryker disable next-line StringLiteral: the refusal answers a request whose connection has closed, so no client is left to read its message.
       if (disconnected) throw new Error(`the connection closed while session ${id} was opening`)
       sessions.set(id, record)
       return record
