@@ -1,0 +1,11 @@
+# Lookouts: the decisions in this repo that decay, each with what it watches and how often.
+# The `lookouts` check runs the command in LOOKOUTS_CHECK to hold this file against the repo
+# (scripts/check-lookouts.mjs), and checks nothing when that variable is unset.
+version: 1
+lookouts:
+  - id: L0
+    slug: the-herd
+    problem: Every runtime dependency stays free of known advisories.
+    answer: { packages: "*" }
+    horizon: [{ advisories: "npm:*" }]
+    heartbeat: daily

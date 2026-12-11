@@ -14,6 +14,12 @@
       "order": 1
     },
     "lint": { "use": "oxlint", "order": 1 },
+    "lookouts": {
+      "command": "node",
+      "args": ["scripts/check-lookouts.mjs"],
+      "description": "lookouts.yaml holds against the repo, by the command in LOOKOUTS_CHECK (checks nothing when it is unset)",
+      "order": 1
+    },
     "struct": { "use": "ast-grep", "order": 1 },
     "links": {
       "use": "links",

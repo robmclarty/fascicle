@@ -10,7 +10,7 @@ If your task is to construct a new agent that *consumes* the published `fascicle
 
 **`pnpm check:all` is the single source of truth for "done".** If it exits 0, your work is complete. If it exits non-zero, it is not. No other signal counts.
 
-The suite is [checkride](https://www.npmjs.com/package/checkride), configured in `checkride.config.json`. Each check occupies a named slot. A handful of slots run this repo's own commands (`deps`, `exemplars`, `examples`, `prose-health`, `types-app`, `types-e2e`, `e2e`, `learn`), and everything else is a checkride built-in.
+The suite is [checkride](https://www.npmjs.com/package/checkride), configured in `checkride.config.json`. Each check occupies a named slot. A handful of slots run this repo's own commands (`deps`, `exemplars`, `examples`, `lookouts`, `prose-health`, `types-app`, `types-e2e`, `e2e`, `learn`), and everything else is a checkride built-in.
 
 `pnpm check` runs the default set (every slot except the opt-in ones) and is what you should use in tight feedback loops. `pnpm check:all` adds the opt-in slots (Stryker `mutation`, the `build` → `publint`/`attw`/`pack`/`smoke`/`snippets` packaging gate, the `learn` walk through the course, and the Playwright `e2e` slot) and is the gate before declaring done. The one slot neither of them runs is `security`, the dependency audit. It runs only as `pnpm check:security`, and the note on its entry in `checkride.config.json` says why.
 
@@ -23,6 +23,10 @@ Before declaring a task finished:
 5. Re-run `pnpm check:all`.
 
 The same reports exist for a red CI run. checkride prints one pass/fail line per slot and writes the tool's actual output to `.check/`, so the workflow log alone will tell you *that* `types` failed without telling you *why*. Every workflow that runs the suite uploads `.check/` as an artifact when it fails, so steps 2 and 3 work the same way against a remote run. CI runs the suite with `--digest`, so the failing step's log ends with the digest, and the artifact holds `digest.md`, `summary.json`, and the per-tool reports for whatever the digest cut short. The `coverage/` and `mutation/` HTML trees are left out because they are the bulk of the directory and nobody reads them during triage.
+
+### The lookouts slot
+
+`lookouts.yaml` lists the decisions in this repo that decay, each with what it watches and how often. This repo ships no tool that reads it. The `lookouts` slot runs whatever command the `LOOKOUTS_CHECK` environment variable holds, from the repo root, and passes or fails as that command does. With the variable unset the slot says that it checked nothing and passes, which is what happens on a fresh clone and in CI. Set the variable in your shell profile to have every run enforce it.
 
 ### The baseline
 
