@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`acp_send` drops a text chunk that has no text.** A relay that passed on a message chunk whose content was `{ type: 'text' }` with no `text`, or with a `text` that wasn't a string, had the word `undefined` added to the turn's reply. The reply went into the session's history, so the model read it on the next turn, and into the stored transcript. The chunk is now dropped, as [acp.md](./docs/acp.md) said it was.
+- **A prompt that an ACP session's close overtakes answers `cancelled`.** A `session/prompt` sends the session's MCP warnings before its turn starts. A `session/close` that arrived while they went out found no turn to cancel, ran the `on_close` hooks, and closed the MCP servers, and the turn then ran against a child that had been stopped. The prompt now answers `cancelled` without running its flow, and the close waits for it.
+- **A session stops opening once its ACP connection has closed.** A `session/new` that was waiting on `auth.ready()`, or a load that was reading the store, went on to connect its MCP servers and build its flow after the connection closed. The drain didn't wait for it, so a SIGTERM could end the process with a child or a server still running. The open is now refused before it connects or builds anything.
+- **A load of an ACP session that is still closing waits for the close.** A `session/load` or a `session/resume` sent before `session/close` had answered built a second session beside the first. A relay that keeps its children by `session.id` then had the first session's `on_close` stop the child the second one was using. The open now starts once the close has finished, so it also reads the turn the close saved.
+- **A resume that brings other MCP servers closes them when the session closes meanwhile.** The session closed the servers it held, and the new ones stayed connected with nothing left to close them. They now close, and the resume fails with an error that says the session closed.
+
+### Internal
+
+- **The coverage floor and the mutation floor sit near the measured scores.** The coverage thresholds were 70 against 98.95% of lines and 96.47% of branches, and Stryker's `break` was 86 against 93.66%, so a regression of several points passed both. Coverage now fails under 95 for lines, functions, and statements and under 92 for branches, and `break` is 91.
+
 ## v0.20.0 — 2026-12-10
 
 ### Added

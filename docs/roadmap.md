@@ -7,7 +7,7 @@ upgrade on purpose.
 
 ## Shipped
 
-The published surface as of v0.19.0:
+The published surface as of v0.20.1:
 
 - **Composition.** 23 primitives over a single `Step<i, o>` value type. You get
   the `chain` spine (`.step` / `.stage` / `.output`), `model_step` as the default
@@ -108,9 +108,10 @@ The published surface as of v0.19.0:
   Accept edits, or Auto) says, and each tool card looks the way Claude Agent's
   does. A `session_store` keeps sessions, so a thread survives a restart, and
   config turns on the rest of what Zed draws around a thread: the context ring
-  and the cost, a model picker, and the MCP servers that you've set up in the
-  editor. A thread takes its title from its first prompt, and a turn says why
-  it stopped. `@agentclientprotocol/sdk` (1.8 or 2.x) rides as an optional peer,
+  and the cost, a model picker and an effort picker, and the MCP servers that
+  you've set up in the editor. A thread takes its title from its first prompt,
+  and a turn says why it stopped. A flow can also hand its turn to another ACP
+  agent that it runs as a child, and relay what the child does to the editor. `@agentclientprotocol/sdk` (1.8 or 2.x) rides as an optional peer,
   [`examples/acp-coder/`](../examples/acp-coder/) is a working coding agent on
   OpenRouter, and [acp.md](./acp.md) covers the rest.
 - **Network agents over A2A** (`fascicle/a2a`). `serve_a2a` serves a flow as an
