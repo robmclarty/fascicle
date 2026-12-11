@@ -55,6 +55,7 @@ import { to_chat_tools } from './openai_compatible_native.js'
 import {
   LOCAL_TOOL_CALL_REPAIR_ATTEMPTS,
   missing_config_error,
+  read_init_fetch,
   type NativeProviderAdapter,
   type ProviderCapability,
 } from './types.js'
@@ -456,6 +457,7 @@ export const create_ollama_native_adapter = (init: ProviderInit): NativeProvider
   // base_url is the daemon root (http://localhost:11434), the same value the
   // ai_sdk transport takes, so flipping transports never means re-pointing it.
   const base_url = raw_base_url.replace(/\/+$/, '')
+  const custom_fetch = read_init_fetch(init)
 
   return {
     kind: 'native',
@@ -469,6 +471,7 @@ export const create_ollama_native_adapter = (init: ProviderInit): NativeProvider
           url: `${base_url}/api/chat`,
           headers: { 'content-type': 'application/json' },
           build_body: () => build_ollama_chat_body(req),
+          ...custom_fetch,
         },
         {
           stream: (response) => consume_ndjson_response(response, req),

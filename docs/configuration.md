@@ -38,12 +38,12 @@ Under `'wire'` it also sees each body that goes out, as `{ kind: 'wire', step_in
 
 ```ts
 type ProviderConfigMap = {
-  anthropic?:   { api_key: string; base_url?: string; transport?: 'ai_sdk' | 'native' };
-  openai?:      { api_key: string; base_url?: string; organization?: string; transport?: 'ai_sdk' | 'native' };
+  anthropic?:   { api_key: string; base_url?: string; transport?: 'ai_sdk' | 'native'; fetch?: typeof fetch };
+  openai?:      { api_key: string; base_url?: string; organization?: string; transport?: 'ai_sdk' | 'native'; fetch?: typeof fetch };
   google?:      { api_key: string; base_url?: string };
-  ollama?:      { base_url: string; transport?: 'ai_sdk' | 'native' };
-  lmstudio?:    { base_url: string; transport?: 'ai_sdk' | 'native' };
-  openrouter?:  { api_key: string; base_url?: string; http_referer?: string; x_title?: string; transport?: 'ai_sdk' | 'native' };
+  ollama?:      { base_url: string; transport?: 'ai_sdk' | 'native'; fetch?: typeof fetch };
+  lmstudio?:    { base_url: string; transport?: 'ai_sdk' | 'native'; fetch?: typeof fetch };
+  openrouter?:  { api_key: string; base_url?: string; http_referer?: string; x_title?: string; transport?: 'ai_sdk' | 'native'; fetch?: typeof fetch };
   bedrock?:     { region: string; api_key?: string; access_key_id?: string; secret_access_key?: string; session_token?: string; base_url?: string; use_credential_chain?: boolean; credential_provider?: BedrockCredentialProvider };
   claude_cli?:  ClaudeCliProviderConfig;
 };
@@ -52,6 +52,8 @@ type ProviderConfigMap = {
 A provider that's absent from `providers` throws `provider_not_configured_error` at call time — constructing an engine without a provider doesn't fail; the failure is deferred to the first `generate` against it.
 
 Five providers take an optional `transport` selector. `'ai_sdk'` (the default) wraps that provider's AI SDK peer, and `'native'` talks to the provider's own API directly over `fetch` with no peer to install. `anthropic` native targets the Messages API. `openai`, `openrouter`, and `lmstudio` native ride a shared OpenAI Chat Completions core, and `ollama` native targets its own `/api/chat` endpoint. The provider name, pricing keys, and effort levels are the same on either transport, though each one puts a level on the wire its own way. See [providers.md](./providers.md#transport-picking-a-depth-1-backend).
+
+The same five take an optional `fetch`, which makes the provider's requests in place of the global one on either transport. See [providers.md](./providers.md#fetch-reading-a-responses-headers).
 
 Every provider's SDK is an optional peer dependency that loads on the first `generate`, and so is the shared `ai` package that the `ai_sdk` adapters wrap. Install `ai` alongside the per-provider package rather than the per-provider package alone: the official `@ai-sdk/*` packages peer-depend on `zod`, not on `ai`, so nothing pulls it in for you. Install only the providers you use.
 

@@ -616,9 +616,17 @@ export type GenerateResult<t = string> = {
   timing?: GenerateTiming
 }
 
+/**
+ * What a provider is configured with. `fetch` replaces the global `fetch`
+ * for the provider's requests, so a caller can read a response's headers or
+ * a test can answer without a server. The function is called once for each
+ * request and its response is consumed as the global's would be, so a
+ * wrapper that reads the body reads it from a `clone()`.
+ */
 export type ProviderInit = {
   api_key?: string
   base_url?: string
+  fetch?: typeof fetch
   [k: string]: unknown
 }
 
@@ -637,17 +645,29 @@ export type BedrockCredentials = {
 export type BedrockCredentialProvider = () => PromiseLike<BedrockCredentials>
 
 export type ProviderConfigMap = {
-  anthropic?: { api_key: string; base_url?: string; transport?: ProviderTransport }
-  openai?: { api_key: string; base_url?: string; organization?: string; transport?: ProviderTransport }
+  anthropic?: {
+    api_key: string
+    base_url?: string
+    transport?: ProviderTransport
+    fetch?: typeof fetch
+  }
+  openai?: {
+    api_key: string
+    base_url?: string
+    organization?: string
+    transport?: ProviderTransport
+    fetch?: typeof fetch
+  }
   google?: { api_key: string; base_url?: string }
-  ollama?: { base_url: string; transport?: ProviderTransport }
-  lmstudio?: { base_url: string; transport?: ProviderTransport }
+  ollama?: { base_url: string; transport?: ProviderTransport; fetch?: typeof fetch }
+  lmstudio?: { base_url: string; transport?: ProviderTransport; fetch?: typeof fetch }
   openrouter?: {
     api_key: string
     base_url?: string
     http_referer?: string
     x_title?: string
     transport?: ProviderTransport
+    fetch?: typeof fetch
   }
   bedrock?: {
     region: string

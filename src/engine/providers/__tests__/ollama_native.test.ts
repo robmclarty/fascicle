@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { create_engine } from '../../create_engine.js'
 import { throughput } from '../../throughput.js'
-import type { GenerateResult, Message, RetryPolicy, StreamChunk, Tool, TurnRequest } from '../../types.js'
+import type { GenerateResult, Message, ProviderInit, RetryPolicy, StreamChunk, Tool, TurnRequest } from '../../types.js'
 import {
   build_ollama_chat_body,
   create_ndjson_decoder,
@@ -1599,5 +1599,28 @@ describe('ollama native through generate: every turn streams', () => {
       'stream interrupted: ollama native: stream ended before its done frame; the result would be truncated: not retried because on_chunk had already received output, so retry the whole call',
     )
     expect(watched).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ollama native with a configured fetch', () => {
+  it('makes the request with the configured fetch and leaves the global alone', async () => {
+    const global_mock = stub_fetch(json_response(TEXT_FIXTURE))
+    const own = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) =>
+      json_response(TEXT_FIXTURE),
+    )
+    const adapter = create_ollama_native_adapter({ base_url: BASE_URL, fetch: own })
+    const result = await adapter.invoke_turn(make_req())
+    expect(result.text.length).toBeGreaterThan(0)
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(global_mock).not.toHaveBeenCalled()
+    const call = own.mock.calls[0] as [string, RequestInit]
+    expect(call[1].method).toBe('POST')
+  })
+
+  it('uses the global when the configured fetch is not a function', async () => {
+    const global_mock = stub_fetch(json_response(TEXT_FIXTURE))
+    const adapter = create_ollama_native_adapter({ base_url: BASE_URL, fetch: 'nope' } as unknown as ProviderInit)
+    await adapter.invoke_turn(make_req())
+    expect(global_mock).toHaveBeenCalledTimes(1)
   })
 })

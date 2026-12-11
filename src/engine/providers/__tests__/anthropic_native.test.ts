@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { AssistantContentPart, Message, StreamChunk, Tool, TurnRequest } from '../../types.js'
+import type { AssistantContentPart, Message, ProviderInit, StreamChunk, Tool, TurnRequest } from '../../types.js'
 import {
   build_messages_body,
   create_anthropic_native_adapter,
@@ -2543,5 +2543,28 @@ describe('one-hour cache writes on a streamed turn', () => {
     const adapter = create_anthropic_native_adapter({ api_key: 'k' })
     const streamed = await adapter.invoke_turn(make_req({ stream: true, dispatch_chunk }))
     expect(streamed.usage.cache_write_1h_tokens).toBe(500)
+  })
+})
+
+describe('anthropic native with a configured fetch', () => {
+  it('makes the request with the configured fetch and leaves the global alone', async () => {
+    const global_mock = stub_fetch(json_response(TEXT_FIXTURE))
+    const own = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) =>
+      json_response(TEXT_FIXTURE),
+    )
+    const adapter = create_anthropic_native_adapter({ api_key: 'sk-test', fetch: own })
+    const result = await adapter.invoke_turn(make_req())
+    expect(result.text.length).toBeGreaterThan(0)
+    expect(own).toHaveBeenCalledTimes(1)
+    expect(global_mock).not.toHaveBeenCalled()
+    const call = own.mock.calls[0] as [string, RequestInit]
+    expect(call[1].method).toBe('POST')
+  })
+
+  it('uses the global when the configured fetch is not a function', async () => {
+    const global_mock = stub_fetch(json_response(TEXT_FIXTURE))
+    const adapter = create_anthropic_native_adapter({ api_key: 'sk-test', fetch: 'nope' } as unknown as ProviderInit)
+    await adapter.invoke_turn(make_req())
+    expect(global_mock).toHaveBeenCalledTimes(1)
   })
 })

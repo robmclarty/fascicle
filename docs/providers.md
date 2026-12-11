@@ -78,6 +78,31 @@ The same recipe reaches vLLM, LiteLLM, or any other OpenAI-compatible gateway, a
 
 Tool-call salvage is off under the `openai` name, where it's on by default under `ollama` and `lmstudio`. Set [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability) yourself when the server behind the recipe is a local runtime.
 
+## `fetch`: Reading a Response's Headers
+
+The `anthropic`, `openai`, `openrouter`, `ollama`, and `lmstudio` providers take an optional `fetch`, and use it for every request in place of the global one. Wrap the global to read what a server put in a response header, such as where a gateway placed the request:
+
+```ts
+const engine = create_engine({
+  providers: {
+    openai: {
+      api_key: process.env.GATEWAY_API_KEY!,
+      base_url: 'https://gateway.example/v1',
+      transport: 'native',
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        console.log(response.headers.get('x-served-by'));
+        return response;
+      },
+    },
+  },
+});
+```
+
+The function is called once for each request, so a turn that the engine retries calls it again. The engine reads the response that it returns, so a wrapper that wants the body reads it from `response.clone()` and returns the original. It works on both transports, since `native` calls it directly and `ai_sdk` hands it to the SDK. It is one function for every call the engine makes, so telling one call's response from another's is up to the wrapper.
+
+A test can pass a function that returns a `Response` of its own, and needs no server. The function is handed the request's headers, the key among them, so don't log `init.headers`.
+
 ## The Agent-Layer Boundary
 
 Fascicle uses the AI SDK strictly as a single-turn provider layer, so every AI SDK call is a `streamText` pinned to one model turn, issued from the one `ai_sdk` transport module, and the loop above it (multi-turn execution, tool approval, salvage, `ends_turn`, cost, retry, trajectory) is Fascicle's own. The SDK's agent layer (`ToolLoopAgent`, `WorkflowAgent`, `HarnessAgent`, `toolApproval`, scoped tool context, `@ai-sdk/otel`) is declined by design; the litmus test is that a framework must let you call one turn below its own loop. Anything the agent layer would own belongs above the seam, in Fascicle's composition surface, so that swapping a provider never means swapping a loop.

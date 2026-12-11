@@ -71,7 +71,7 @@ import {
  * `usage.cost` (OpenRouter's), which the loop records in place of a pricing
  * row. `prompt_cache` is the caching the adapter declares, copied onto it,
  * and `tool_call_repair_attempts` is the salvage budget it declares, copied
- * the same way.
+ * the same way. `fetch` makes the dialect's requests in place of the global.
  */
 export type OpenAICompatibleDialect = {
   readonly name: string
@@ -87,6 +87,7 @@ export type OpenAICompatibleDialect = {
   readonly reasoning?: 'reasoning_details'
   readonly prompt_cache?: NativeProviderAdapter['prompt_cache']
   readonly tool_call_repair_attempts?: number
+  readonly fetch?: typeof fetch
 }
 
 /**
@@ -868,6 +869,7 @@ export const create_openai_compatible_adapter = (
           url: `${base_url}/chat/completions`,
           headers,
           build_body: () => build_chat_completions_body(req, dialect),
+          ...(dialect.fetch !== undefined ? { fetch: dialect.fetch } : {}),
         },
         {
           stream: (response) => consume_sse_response(response, req, dialect),

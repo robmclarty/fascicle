@@ -22,6 +22,7 @@ import {
   load_optional_peer,
   missing_config_error,
   normalize_local_usage,
+  read_init_fetch,
   resolve_transport,
   type AiSdkProviderAdapter,
   type EffortTranslation,
@@ -40,6 +41,7 @@ type OpenaiCompatibleSdk = {
     baseURL: string
     apiKey?: string
     includeUsage?: boolean
+    fetch?: typeof fetch
   }) => (model_id: string) => unknown
 }
 
@@ -106,6 +108,7 @@ const create_lmstudio_native_adapter = (init: ProviderInit): NativeProviderAdapt
     reports_cost: false,
     clamp_effort: true,
     tool_call_repair_attempts: LOCAL_TOOL_CALL_REPAIR_ATTEMPTS,
+    ...read_init_fetch(init),
   }
   return create_openai_compatible_adapter(dialect)
 }
@@ -132,6 +135,7 @@ const create_lmstudio_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdapte
         name: 'lmstudio',
         baseURL: base_url,
         includeUsage: true,
+        ...read_init_fetch(init),
       })
       return provider(model_id)
     },

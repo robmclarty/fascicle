@@ -246,6 +246,16 @@ export function normalize_local_usage(raw: RawProviderUsage | undefined): UsageT
 }
 
 /**
+ * Read the `fetch` a provider was configured with, as a record to spread
+ * into whatever makes the requests: a native turn's request, a dialect, or
+ * an AI SDK factory's config, all of which spell the key `fetch`. The record
+ * is empty when the init carries none, which leaves the global in use.
+ */
+export function read_init_fetch(init: ProviderInit): { fetch?: typeof fetch } {
+  return typeof init.fetch === 'function' ? { fetch: init.fetch } : {}
+}
+
+/**
  * The error for a provider config that's missing a value the provider can't
  * run without. It names the key to pass to create_engine and where the value
  * usually comes from, an environment variable or a local server's address.

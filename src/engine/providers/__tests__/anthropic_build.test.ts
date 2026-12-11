@@ -85,3 +85,23 @@ describe('create_anthropic_adapter config assembly', () => {
     expect('baseURL' in (captured.config ?? {})).toBe(false)
   })
 })
+
+describe('create_anthropic_adapter with a configured fetch', () => {
+  it('forwards the fetch to the SDK', async () => {
+    const own: typeof fetch = async () => new Response('{}')
+    const adapter = create_anthropic_adapter({ api_key: 'k', fetch: own })
+    if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
+    await adapter.build_model('claude-sonnet-5-5')
+    expect(captured.config?.['fetch']).toBe(own)
+  })
+
+  it('leaves fetch out when it is absent or not a function', async () => {
+    for (const init of [{ api_key: 'k' }, { api_key: 'k', fetch: 'nope' }]) {
+      const adapter = create_anthropic_adapter(init as unknown as ProviderInit)
+      if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
+      // oxlint-disable-next-line no-await-in-loop
+      await adapter.build_model('claude-sonnet-5-5')
+      expect(captured.config).not.toHaveProperty('fetch')
+    }
+  })
+})

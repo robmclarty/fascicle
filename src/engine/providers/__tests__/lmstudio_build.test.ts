@@ -54,3 +54,23 @@ describe('create_lmstudio_adapter config assembly', () => {
     expect(captured.model_id).toBe('local-model')
   })
 })
+
+describe('create_lmstudio_adapter with a configured fetch', () => {
+  it('forwards the fetch to the SDK', async () => {
+    const own: typeof fetch = async () => new Response('{}')
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', fetch: own })
+    if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
+    await adapter.build_model('local')
+    expect(captured.config?.['fetch']).toBe(own)
+  })
+
+  it('leaves fetch out when it is absent or not a function', async () => {
+    for (const init of [{ base_url: 'http://localhost:1234/v1' }, { base_url: 'http://localhost:1234/v1', fetch: 'nope' }]) {
+      const adapter = create_lmstudio_adapter(init as unknown as ProviderInit)
+      if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
+      // oxlint-disable-next-line no-await-in-loop
+      await adapter.build_model('local')
+      expect(captured.config).not.toHaveProperty('fetch')
+    }
+  })
+})

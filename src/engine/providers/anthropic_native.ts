@@ -47,6 +47,7 @@ import {
 import { create_sse_decoder } from './sse_native.js'
 import {
   missing_config_error,
+  read_init_fetch,
   type NativeProviderAdapter,
   type ProviderCapability,
 } from './types.js'
@@ -894,6 +895,7 @@ export const create_anthropic_native_adapter = (
       ? init.base_url
       : DEFAULT_BASE_URL
   ).replace(/\/+$/, '')
+  const custom_fetch = read_init_fetch(init)
 
   return {
     kind: 'native',
@@ -911,6 +913,7 @@ export const create_anthropic_native_adapter = (
             'anthropic-version': ANTHROPIC_VERSION,
           },
           build_body: () => build_messages_body(req),
+          ...custom_fetch,
         },
         {
           stream: (response) => consume_sse_response(response, req),

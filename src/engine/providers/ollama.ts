@@ -20,6 +20,7 @@ import {
   load_optional_peer,
   missing_config_error,
   normalize_local_usage,
+  read_init_fetch,
   resolve_transport,
   type AiSdkProviderAdapter,
   type EffortTranslation,
@@ -29,7 +30,10 @@ import {
 import { create_ollama_native_adapter } from './ollama_native.js'
 
 type OllamaSdk = {
-  createOllama: (config: { baseURL?: string }) => (model_id: string) => unknown
+  createOllama: (config: {
+    baseURL?: string
+    fetch?: typeof fetch
+  }) => (model_id: string) => unknown
 }
 
 /**
@@ -132,7 +136,7 @@ const create_ollama_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdapter 
     name: 'ollama',
     async build_model(model_id: string): Promise<unknown> {
       const sdk = await load_optional_peer<OllamaSdk>('ai-sdk-ollama')
-      const provider = sdk.createOllama({ baseURL: base_url })
+      const provider = sdk.createOllama({ baseURL: base_url, ...read_init_fetch(init) })
       return with_request_facts(provider(model_id), chat_url)
     },
     translate_effort: translate_ollama_effort,

@@ -23,6 +23,7 @@ import {
   default_normalize_usage,
   load_optional_peer,
   missing_config_error,
+  read_init_fetch,
   resolve_transport,
   type AiSdkProviderAdapter,
   type EffortTranslation,
@@ -43,6 +44,7 @@ type OpenrouterSdk = {
     baseURL?: string
     extraBody?: Record<string, unknown>
     headers?: Record<string, string>
+    fetch?: typeof fetch
   }) => (model_id: string) => unknown
 }
 
@@ -130,6 +132,7 @@ const create_openrouter_native_adapter = (init: ProviderInit): NativeProviderAda
     // spreads extra_headers into its own headers, so an empty object and no key
     // send the same request.
     ...(Object.keys(extra_headers).length > 0 ? { extra_headers } : {}),
+    ...read_init_fetch(init),
   }
   return create_openai_compatible_adapter(dialect)
 }
@@ -159,7 +162,8 @@ const create_openrouter_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdap
         apiKey: string
         baseURL?: string
         headers?: Record<string, string>
-      } = { apiKey: api_key }
+        fetch?: typeof fetch
+      } = { apiKey: api_key, ...read_init_fetch(init) }
       if (base_url !== undefined) config.baseURL = base_url
       if (Object.keys(headers).length > 0) config.headers = headers
       const provider = sdk.createOpenRouter(config)

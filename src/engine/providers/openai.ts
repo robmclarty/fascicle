@@ -17,6 +17,7 @@ import {
   default_normalize_usage,
   load_optional_peer,
   missing_config_error,
+  read_init_fetch,
   resolve_transport,
   translate_effort_to_sdk_reasoning,
   type AiSdkProviderAdapter,
@@ -36,6 +37,7 @@ type OpenaiSdk = {
     apiKey?: string
     baseURL?: string
     organization?: string
+    fetch?: typeof fetch
   }) => (model_id: string) => unknown
 }
 
@@ -96,6 +98,7 @@ const create_openai_native_adapter = (init: ProviderInit): NativeProviderAdapter
     ...(organization !== undefined
       ? { extra_headers: { 'OpenAI-Organization': organization } }
       : {}),
+    ...read_init_fetch(init),
   }
   return create_openai_compatible_adapter(dialect)
 }
@@ -117,9 +120,12 @@ const create_openai_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdapter 
     name: 'openai',
     async build_model(model_id: string): Promise<unknown> {
       const sdk = await load_optional_peer<OpenaiSdk>('@ai-sdk/openai')
-      const config: { apiKey: string; baseURL?: string; organization?: string } = {
-        apiKey: api_key,
-      }
+      const config: {
+        apiKey: string
+        baseURL?: string
+        organization?: string
+        fetch?: typeof fetch
+      } = { apiKey: api_key, ...read_init_fetch(init) }
       if (base_url !== undefined) config.baseURL = base_url
       if (organization !== undefined) config.organization = organization
       const provider = sdk.createOpenAI(config)

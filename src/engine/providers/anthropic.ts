@@ -15,6 +15,7 @@ import {
   default_normalize_usage,
   load_optional_peer,
   missing_config_error,
+  read_init_fetch,
   resolve_transport,
   translate_effort_to_sdk_reasoning,
   type AiSdkProviderAdapter,
@@ -28,6 +29,7 @@ type AnthropicSdk = {
   createAnthropic: (config: {
     apiKey?: string
     baseURL?: string
+    fetch?: typeof fetch
   }) => (model_id: string) => unknown
 }
 
@@ -121,7 +123,10 @@ const create_anthropic_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdapt
     name: 'anthropic',
     async build_model(model_id: string): Promise<unknown> {
       const sdk = await load_optional_peer<AnthropicSdk>('@ai-sdk/anthropic')
-      const config: { apiKey: string; baseURL?: string } = { apiKey: api_key }
+      const config: { apiKey: string; baseURL?: string; fetch?: typeof fetch } = {
+        apiKey: api_key,
+        ...read_init_fetch(init),
+      }
       if (base_url !== undefined) config.baseURL = base_url
       const provider = sdk.createAnthropic(config)
       return provider(model_id)

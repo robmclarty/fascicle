@@ -334,7 +334,8 @@ export function protocol_error(provider: string, what: string, also?: string): p
  * wire cannot carry) propagates unchanged instead of being retried as a
  * network failure. `req.on_wire`, when the call captures the wire, sees the
  * URL and the body object just before the body is serialized, and never a
- * header.
+ * header. `request.fetch`, when the provider was configured with one, makes
+ * the request in place of the global.
  */
 export async function invoke_http_turn(
   req: TurnRequest,
@@ -343,6 +344,7 @@ export async function invoke_http_turn(
     url: string
     headers: Record<string, string>
     build_body: () => Record<string, unknown>
+    fetch?: typeof fetch
   },
   consume: {
     stream: (response: Response) => Promise<TurnResult>
@@ -356,7 +358,7 @@ export async function invoke_http_turn(
   const body = JSON.stringify(built)
   let response: Response
   try {
-    response = await fetch(request.url, {
+    response = await (request.fetch ?? fetch)(request.url, {
       method: 'POST',
       headers: request.headers,
       body,
