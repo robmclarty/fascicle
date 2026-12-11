@@ -72,15 +72,15 @@ export default {
     // fails a run.
     high: 90,
     low: 86,
-    // Ratchet: the full-repo score sat at 93.57% on 2026-11-14 (24,309 killed
-    // and 206 timed out of 26,199 scored), so the floor of 86 leaves about 7.5
+    // Ratchet: the full-repo score sat at 93.66% on 2026-12-10 (26,838 killed
+    // and 229 timed out of 28,899 scored), so the floor of 91 leaves about 2.7
     // points of headroom.
     //
-    // Only Timeout mutants can flip on a slow run, and all 206 flipping at
-    // once would cost 0.79 points, so the headroom is far more than the flake
-    // surface needs. Raise the floor as a deliberate step in its own commit;
-    // never lower it to make a failing run pass.
-    break: 86,
+    // Only Timeout mutants can flip on a slow run, and all 229 flipping at
+    // once would cost 0.79 points, so the headroom is still three times what
+    // the flake surface needs. Raise the floor as a deliberate step in its own
+    // commit; never lower it to make a failing run pass.
+    break: 91,
   },
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,

@@ -150,7 +150,7 @@ thresholds: {
   // Ratchet: the floor sits below the real score, with headroom sized from the
   // measured flake surface. Bump further as coverage climbs; never lower it to
   // make a failing run pass.
-  break: 86,
+  break: 91,
 },
 ```
 
