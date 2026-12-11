@@ -12,6 +12,7 @@ import { make_loop_engine, make_stub_engine } from '#testing'
 import { z } from 'zod'
 import { acp_agent } from '../acp_agent.js'
 import { checkpoint_session_store } from '../checkpoint_session_store.js'
+import { acp_send } from '../relay.js'
 import { filesystem_session_store } from '../session_store.js'
 import { to_session_updates } from '../to_session_updates.js'
 import { connect_client, is_session_info, open_session, read_chat, read_turn, read_until } from '../test/connect_client.js'
@@ -2932,5 +2933,114 @@ describe('acp_agent: efforts', () => {
       await read_turn(session)
       expect(await filesystem_session_store({ root_dir }).load(session.sessionId)).not.toHaveProperty('effort')
     })
+  })
+})
+
+describe('acp_agent: updates a flow sends with acp_send', () => {
+  const relayed_card: SessionUpdate = { sessionUpdate: 'tool_call', toolCallId: 'child-1', title: 'Read a file', kind: 'read', status: 'pending' }
+
+  /**
+   * An agent whose first turn sends `updates` with `acp_send` and whose
+   * later turns record the history they were handed.
+   */
+  async function relaying(updates: ReadonlyArray<unknown>, overrides: Partial<ServeAcpConfig<AcpTurn, string>> = {}) {
+    const histories: AcpHistoryEntry[][] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: step('relay', (turn: AcpTurn, ctx) => {
+        histories.push(structuredClone([...turn.history]))
+        if (histories.length > 1) return ''
+        // A relay passes on its child's JSON as it came, checked or not.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+        for (const update of updates) acp_send(ctx, update as SessionUpdate)
+        return ''
+      }),
+      to_input: (turn) => turn,
+      ...overrides,
+    })
+    return { app, histories }
+  }
+
+  it('reaches the client unchanged but for the session id, in the order sent', async () => {
+    const seen: Array<{ sessionId: string; update: SessionUpdate }> = []
+    const client_app = client().onNotification('session/update', (ctx) => {
+      seen.push(ctx.params)
+    })
+    const sent = [message('from '), relayed_card, message('the child'), thought('hm')]
+    const { app } = await relaying(sent)
+    const { agent, session } = await open_session(app, { client: client_app })
+    await expect(agent.request('session/prompt', { sessionId: session.sessionId, prompt: [{ type: 'text', text: 'go' }] })).resolves.toEqual({
+      stopReason: 'end_turn',
+    })
+    const chat = seen.filter(({ update }) => !is_session_info(update))
+    expect(chat).toStrictEqual(sent.map((update) => ({ sessionId: session.sessionId, update })))
+  })
+
+  it('counts a message chunk sent that way as the reply, which the next turn finds in its history', async () => {
+    const { app, histories } = await relaying([message('from '), relayed_card, message('the child')], { to_text: () => 'never sent' })
+    const { session } = await open_session(app)
+    await session.prompt('go')
+    expect((await read_chat(session)).updates).toEqual([message('from '), relayed_card, message('the child')])
+    await session.prompt('again')
+    await read_chat(session)
+    expect(histories[1]).toEqual([
+      { role: 'user', text: 'go' },
+      { role: 'agent', text: 'from \n\nthe child' },
+    ])
+  })
+
+  it('keeps the update with the turn in a store that keeps turns', async () => {
+    const store = filesystem_session_store({ root_dir: await scratch() })
+    const { app } = await relaying([relayed_card, message('done')], { session_store: store })
+    const { session } = await open_session(app)
+    await session.prompt('go')
+    await read_chat(session)
+    expect(await store.load_turns(session.sessionId, 1)).toEqual([
+      [{ sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'go' } }, relayed_card, message('done')],
+    ])
+  })
+
+  it('sends nothing after a cancel', async () => {
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: step('relay', async (_: string, ctx) => {
+        acp_send(ctx, message('before'))
+        await until_aborted(ctx.abort)
+        acp_send(ctx, message('after'))
+        return 'finished anyway'
+      }),
+    })
+    const { agent, session } = await open_session(app)
+    const response = session.prompt('go')
+    expect((await read_until(session, is_message)).filter((update) => !is_session_info(update))).toEqual([message('before')])
+    await agent.notify('session/cancel', { sessionId: session.sessionId })
+    await expect(response).resolves.toEqual({ stopReason: 'cancelled' })
+    expect(await read_chat(session)).toEqual({ updates: [], stop_reason: 'cancelled' })
+  })
+
+  it('reaches a custom to_updates that falls back to to_session_updates', async () => {
+    const { app } = await relaying([message('relayed')], {
+      to_updates: (event, state) => (event.kind === 'span_end' ? [thought('a span closed')] : to_session_updates(event, state)),
+    })
+    const { session } = await open_session(app)
+    await session.prompt('go')
+    const { updates } = await read_chat(session)
+    expect(updates).toContainEqual(message('relayed'))
+    expect(updates).toContainEqual(thought('a span closed'))
+  })
+
+  it('maps a malformed payload, and a message chunk with no content record, to nothing, and the turn still ends', async () => {
+    const { app, histories } = await relaying(
+      ['not an update', { content: { type: 'text', text: 'no kind' } }, { sessionUpdate: 'agent_message_chunk' }, message('kept')],
+    )
+    const { session } = await open_session(app)
+    await session.prompt('go')
+    expect(await read_chat(session)).toEqual({ updates: [message('kept')], stop_reason: 'end_turn' })
+    await session.prompt('again')
+    await read_chat(session)
+    expect(histories[1]).toEqual([
+      { role: 'user', text: 'go' },
+      { role: 'agent', text: 'kept' },
+    ])
   })
 })

@@ -296,3 +296,27 @@ describe('to_session_updates: repeated events', () => {
     expect(state.turn_id).toBe('t1')
   })
 })
+
+describe('to_session_updates: an update a flow sent', () => {
+  const chunk = { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'from the child' } }
+
+  it('maps an acp_send event to its update, as it was given', () => {
+    const state = create_acp_mapper_state({ turn_id: 't1' })
+    const updates = to_session_updates({ kind: 'emit', acp: 'send', update: chunk }, state)
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).toBe(chunk)
+  })
+
+  it('sends it whatever the stream route says, since the flow chose where it goes', () => {
+    const state = create_acp_mapper_state({ turn_id: 't1', stream: () => 'none' })
+    expect(to_session_updates({ kind: 'emit', acp: 'send', update: chunk }, state)).toStrictEqual([chunk])
+  })
+
+  it.each<[string, TrajectoryEvent]>([
+    ['an emit of the flow\'s own', { kind: 'emit', update: chunk }],
+    ['a send with a malformed payload', { kind: 'emit', acp: 'send', update: { content: chunk.content } }],
+    ['a message chunk with no content record', { kind: 'emit', acp: 'send', update: { sessionUpdate: 'agent_message_chunk' } }],
+  ])('maps %s to nothing', (_, event) => {
+    expect(to_session_updates(event, create_acp_mapper_state({ turn_id: 't1' }))).toStrictEqual([])
+  })
+})

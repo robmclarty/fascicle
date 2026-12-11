@@ -10,6 +10,8 @@
  * result takes its call's preview from the session's store. Spans, `cost`,
  * and `emit` events map to nothing; an `emit` never becomes chat output
  * implicitly, because output that changes with a value's shape is a trap.
+ * The one `emit` that maps to something is the one `acp_send` records, whose
+ * update goes out as the flow gave it.
  *
  * Every tool gets a plain card here. Given the turn's session, the workspace
  * tools' cards also take the look `presentation.ts` gives them.
@@ -21,6 +23,7 @@ import type { TrajectoryEvent } from '#core'
 import type { StreamChunk } from '#engine'
 import { closing_updates, input_fields, opening_fields } from './presentation.js'
 import type { CardUpdate } from './presentation.js'
+import { sent_update } from './relay.js'
 import type { AcpMapperOptions, AcpMapperState, AcpStreamRoute } from './types.js'
 
 type ToolResultChunk = Extract<StreamChunk, { kind: 'tool_result' }>
@@ -150,8 +153,9 @@ export function is_stream_chunk(value: unknown): value is StreamChunk {
 }
 
 /**
- * Map one run event to zero or more ACP session updates. Only `model_chunk`
- * events produce any. A `span_start` advances the state's run count, a
+ * Map one run event to zero or more ACP session updates. A `model_chunk`
+ * event produces them, and so does an update a flow sent with `acp_send`,
+ * which maps to itself. A `span_start` advances the state's run count, a
  * card's opening records its tool, and a workspace tool's result takes its
  * preview; the function does no I/O.
  */
@@ -160,6 +164,8 @@ export function to_session_updates(event: TrajectoryEvent, state: AcpMapperState
     count_run(event, state)
     return []
   }
+  const sent = sent_update(event)
+  if (sent !== undefined) return [sent]
   if (event.kind !== 'model_chunk') return []
   const step_id = event['step_id']
   const chunk = event['chunk']
