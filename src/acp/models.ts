@@ -105,8 +105,7 @@ export async function session_model_offer(
   if (repeated !== undefined) {
     throw new Error(`models returned a list for session ${seed.id} that has ${JSON.stringify(repeated)} twice; give each model its own id`)
   }
-  const { default_model } = config
-  return { models, default_model: default_model !== undefined && ids.includes(default_model) ? default_model : first }
+  return { models, default_model: ids.find((id) => id === config.default_model) ?? first }
 }
 
 /**
