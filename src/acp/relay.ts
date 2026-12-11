@@ -51,8 +51,10 @@ export function acp_send(ctx: RunContext, update: SessionUpdate): void {
 /**
  * Whether `value` is an update the turn can send and then read back: a
  * record with a string `sessionUpdate`, and on a message or thought chunk a
- * `content` record with a string `type`. Every other kind is the client's
- * to check.
+ * `content` record with a string `type`, whose `text` is a string when the
+ * type is `text`. The turn adds a text chunk's text to the reply and to the
+ * transcript, so a chunk without one would be written into both as the word
+ * `undefined`. Every other kind is the client's to check.
  */
 function is_sendable(value: unknown): value is SessionUpdate {
   if (!is_record(value)) return false
@@ -60,7 +62,8 @@ function is_sendable(value: unknown): value is SessionUpdate {
   if (typeof kind !== 'string') return false
   if (!CHUNKS.has(kind)) return true
   const content = value['content']
-  return is_record(content) && typeof content['type'] === 'string'
+  if (!is_record(content) || typeof content['type'] !== 'string') return false
+  return content['type'] !== 'text' || typeof content['text'] === 'string'
 }
 
 /**

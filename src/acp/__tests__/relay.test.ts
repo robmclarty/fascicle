@@ -75,7 +75,7 @@ describe('sent_update', () => {
   })
 
   it.each(['user_message_chunk', 'agent_message_chunk', 'agent_thought_chunk'])(
-    'wants a content record with a string type on a %s',
+    'wants a content record with a string type, and a string text on a text one, on a %s',
     (kind) => {
       const read = (content: unknown): SessionUpdate | undefined => sent_update(emit({ acp: 'send', update: { sessionUpdate: kind, content } }))
       expect(read({ type: 'text', text: 'x' })).toStrictEqual({ sessionUpdate: kind, content: { type: 'text', text: 'x' } })
@@ -86,6 +86,8 @@ describe('sent_update', () => {
       expect(read(['text'])).toBeUndefined()
       expect(read({ text: 'x' })).toBeUndefined()
       expect(read({ type: 7 })).toBeUndefined()
+      expect(read({ type: 'text' })).toBeUndefined()
+      expect(read({ type: 'text', text: 7 })).toBeUndefined()
     },
   )
 
