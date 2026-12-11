@@ -945,6 +945,25 @@ describe('acp_agent: titles', () => {
     expect(updates[0]).toEqual(title(`${'word '.repeat(12).trimEnd()}…`))
   })
 
+  it.each<[string, string, string]>([
+    ['keeps a first line of exactly 60 characters whole', 'x'.repeat(60), 'x'.repeat(60)],
+    ['cuts one of 61 to 59 and an ellipsis', 'x'.repeat(61), `${'x'.repeat(59)}…`],
+    ['leaves no space before the ellipsis when the cut lands after one', `${'x'.repeat(58)} tail of the line`, `${'x'.repeat(58)}…`],
+    ['skips a first line that holds only spaces', '   \nthe real first line', 'the real first line'],
+  ])('%s', async (_, text, expected) => {
+    const app = await acp_agent({ name: 'test-agent', flow: reply_step('hi') })
+    const { session } = await open_session(app)
+    await session.prompt(text)
+    expect((await read_turn(session)).updates[0]).toEqual(title(expected))
+  })
+
+  it('leaves a session untitled when its first prompt is blank', async () => {
+    const app = await acp_agent({ name: 'test-agent', flow: reply_step('hi') })
+    const { session } = await open_session(app)
+    await session.prompt('  \n ')
+    expect(await read_turn(session)).toEqual({ updates: [message('hi')], stop_reason: 'end_turn' })
+  })
+
   it("takes the title from to_title, which sees the turn, and sends none for an empty one", async () => {
     const seen: string[] = []
     const app = await acp_agent({
