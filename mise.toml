@@ -1,0 +1,7 @@
+# Tool versions for working in this repo, read by mise (https://mise.jdx.dev).
+#
+# Node follows the major that CI runs (`node-version: 24` in .github/workflows).
+# pnpm is left out on purpose: its version is the `packageManager` field in
+# package.json, which pnpm reads for itself.
+[tools]
+node = "24"
