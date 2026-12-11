@@ -1,16 +1,24 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { client, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
-import type { SessionUpdate } from '@agentclientprotocol/sdk'
+import type { McpServer, SessionUpdate } from '@agentclientprotocol/sdk'
 import { step } from '#core'
 import type { Step, TrajectoryEvent } from '#core'
+import { mcp_client } from '#mcp'
 import { acp_agent } from '../acp_agent.js'
-import { context_window_of, model_offer, model_options, start_model } from '../models.js'
+import { context_window_of, model_offer, model_options, repeated_id, session_model_offer, start_model } from '../models.js'
 import { filesystem_session_store } from '../session_store.js'
 import { connect_client, open_session, read_turn } from '../test/connect_client.js'
 import type { AcpModel, AcpSession, AcpTurn, ServeAcpConfig } from '../types.js'
+
+// No server is spawned: a test that sends one says what connecting gives back.
+vi.mock('#mcp', () => ({ mcp_client: vi.fn() }))
+
+afterEach(() => {
+  vi.mocked(mcp_client).mockReset()
+})
 
 const MODELS: ReadonlyArray<AcpModel> = [
   { id: 'sonnet', name: 'Claude Sonnet', description: 'Fast and capable', context_window: 1000 },
@@ -66,6 +74,83 @@ describe('model_offer', () => {
     ],
   ])('rejects %s', (_, config, message) => {
     expect(() => model_offer(config)).toThrow(message)
+  })
+})
+
+describe('model_offer with a function for models', () => {
+  const listed = (): ReadonlyArray<AcpModel> => MODELS
+
+  it('leaves the list to each session, and calls nothing as the agent is built', () => {
+    const models = vi.fn(listed)
+    expect(model_offer({ models, flow: builder })).toBeUndefined()
+    expect(model_offer({ models, default_model: 'opus', flow: builder })).toBeUndefined()
+    expect(models).not.toHaveBeenCalled()
+  })
+
+  it('still rejects a flow built once', () => {
+    expect(() => model_offer({ models: listed, flow: step('noop', () => '') })).toThrow(
+      "acp_agent: models needs flow to be a function of the session, since a flow built once can't change its model; build the flow with session.model()",
+    )
+  })
+})
+
+describe('repeated_id', () => {
+  it('finds the first id listed twice, and none in a list of ids listed once', () => {
+    expect(repeated_id(['a', 'b', 'c', 'b', 'a'])).toBe('b')
+    expect(repeated_id(['a', 'b'])).toBeUndefined()
+    expect(repeated_id([])).toBeUndefined()
+  })
+})
+
+describe('session_model_offer', () => {
+  const seed = { id: 'session-1', cwd: '/work' }
+  const shared = { models: MODELS, default_model: 'gpt' }
+
+  it("hands every session the agent's own offer when models is a list, or left out", async () => {
+    expect(await session_model_offer({ models: MODELS }, shared, seed)).toBe(shared)
+    expect(await session_model_offer({}, undefined, seed)).toBeUndefined()
+  })
+
+  it("calls a function once with the session's id and cwd, and starts the session on the list's first model", async () => {
+    const models = vi.fn(() => MODELS)
+    expect(await session_model_offer({ models }, undefined, seed)).toStrictEqual({ models: MODELS, default_model: 'sonnet' })
+    expect(models.mock.calls).toStrictEqual([[seed]])
+  })
+
+  it('waits for a function that returns a promise', async () => {
+    const models = async (): Promise<ReadonlyArray<AcpModel>> => [{ id: 'later' }]
+    expect(await session_model_offer({ models }, undefined, seed)).toStrictEqual({ models: [{ id: 'later' }], default_model: 'later' })
+  })
+
+  it('starts the session on default_model when its list has it, and on the first model when it does not', async () => {
+    const models = (): ReadonlyArray<AcpModel> => MODELS
+    expect(await session_model_offer({ models, default_model: 'gpt' }, undefined, seed)).toMatchObject({ default_model: 'gpt' })
+    expect(await session_model_offer({ models, default_model: 'opus' }, undefined, seed)).toMatchObject({ default_model: 'sonnet' })
+  })
+
+  it('refuses an empty list and one that repeats an id, naming the session and the problem', async () => {
+    await expect(session_model_offer({ models: () => [] }, undefined, seed)).rejects.toThrow(
+      new Error('models returned an empty list for session session-1; return at least one model, or throw to refuse the session'),
+    )
+    await expect(session_model_offer({ models: () => [{ id: 'a' }, { id: 'b' }, { id: 'a' }] }, undefined, seed)).rejects.toThrow(
+      new Error('models returned a list for session session-1 that has "a" twice; give each model its own id'),
+    )
+  })
+
+  it('throws what the function throws, at once or later', async () => {
+    const down = new Error('the gateway is down')
+    await expect(
+      session_model_offer(
+        {
+          models: () => {
+            throw down
+          },
+        },
+        undefined,
+        seed,
+      ),
+    ).rejects.toBe(down)
+    await expect(session_model_offer({ models: () => Promise.reject(down) }, undefined, seed)).rejects.toBe(down)
   })
 })
 
@@ -338,5 +423,231 @@ describe('acp_agent: models', () => {
     await session.prompt('hello')
     await read_turn(session)
     expect(await filesystem_session_store({ root_dir }).load(session.sessionId)).not.toHaveProperty('model')
+  })
+})
+
+describe('acp_agent: models from a function', () => {
+  const SMALL: ReadonlyArray<AcpModel> = [{ id: 'local', context_window: 200 }]
+  const stdio: McpServer = { name: 'files', command: '/bin/files-mcp', args: [], env: [] }
+
+  /**
+   * An agent whose `models` is `models`, recording each seed it's called
+   * with, and whose flow answers with the model it was built for.
+   */
+  async function listing_agent(
+    models: (seed: { readonly id: string; readonly cwd: string }) => ReadonlyArray<AcpModel> | Promise<ReadonlyArray<AcpModel>>,
+    overrides: Partial<ServeAcpConfig<AcpTurn, string>> = {},
+  ) {
+    const seeds: Array<{ readonly id: string; readonly cwd: string }> = []
+    const built: Array<string | undefined> = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      models: (seed) => {
+        seeds.push(seed)
+        return models(seed)
+      },
+      flow: (session) => {
+        const model = session.model()
+        built.push(model)
+        return step('answer', (_: AcpTurn) => `on ${String(model)}`)
+      },
+      to_input: (turn) => turn,
+      ...overrides,
+    })
+    return { app, seeds, built }
+  }
+
+  const model_ids = (options: ReadonlyArray<{ id: string; type: string; options?: unknown }> | null | undefined): unknown =>
+    options?.find((option) => option.id === 'model')?.options
+
+  it('reports a different list to two sessions, each called for once with its own id and cwd', async () => {
+    const small_dir = await scratch()
+    const { app, seeds, built } = await listing_agent((seed) => (seed.cwd === small_dir ? SMALL : MODELS))
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const first = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    const second = await agent.request('session/new', { cwd: small_dir, mcpServers: [] })
+    expect(model_ids(first.configOptions)).toStrictEqual([
+      { value: 'sonnet', name: 'Claude Sonnet', description: 'Fast and capable' },
+      { value: 'gpt', name: 'gpt' },
+    ])
+    expect(model_ids(second.configOptions)).toStrictEqual([{ value: 'local', name: 'local' }])
+    expect(seeds).toStrictEqual([
+      { id: first.sessionId, cwd: tmpdir() },
+      { id: second.sessionId, cwd: small_dir },
+    ])
+    expect(built).toEqual(['sonnet', 'local'])
+  })
+
+  it('starts a session on default_model when its list has it, and on its first model when it does not', async () => {
+    const small_dir = await scratch()
+    const { app } = await listing_agent((seed) => (seed.cwd === small_dir ? SMALL : MODELS), { default_model: 'gpt' })
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const current = async (cwd: string): Promise<unknown> =>
+      (await agent.request('session/new', { cwd, mcpServers: [] })).configOptions?.find((option) => option.id === 'model')?.currentValue
+    expect(await current(tmpdir())).toBe('gpt')
+    expect(await current(small_dir)).toBe('local')
+  })
+
+  it("holds a model pick to the session's own list, and names that list in the refusal", async () => {
+    const small_dir = await scratch()
+    const { app } = await listing_agent((seed) => (seed.cwd === small_dir ? SMALL : MODELS))
+    const wide = await open_session(app)
+    const narrow = await wide.agent.request('session/new', { cwd: small_dir, mcpServers: [] })
+    await expect(
+      wide.agent.request('session/set_config_option', { sessionId: narrow.sessionId, configId: 'model', value: 'gpt' }),
+    ).rejects.toMatchObject({ code: -32602, message: 'Invalid params: unknown model "gpt"; choose one of local' })
+    const picked = await wide.agent.request('session/set_config_option', {
+      sessionId: wide.session.sessionId,
+      configId: 'model',
+      value: 'gpt',
+    })
+    expect(picked.configOptions.find((option) => option.id === 'model')?.currentValue).toBe('gpt')
+    expect(await reply_to(wide.session, 'go')).toBe('on gpt')
+  })
+
+  it("sends the session's own models with a mode switch", async () => {
+    const updates: SessionUpdate[] = []
+    const client_app = client().onNotification('session/update', (ctx) => {
+      updates.push(ctx.params.update)
+    })
+    const { app } = await listing_agent(() => SMALL)
+    const { agent, session } = await open_session(app, { client: client_app })
+    await agent.request('session/set_mode', { sessionId: session.sessionId, modeId: 'auto' })
+    await expect.poll(() => updates.length).toBe(2)
+    const update = updates.find((entry) => entry.sessionUpdate === 'config_option_update')
+    expect(update?.sessionUpdate === 'config_option_update' ? model_ids(update.configOptions) : undefined).toStrictEqual([
+      { value: 'local', name: 'local' },
+    ])
+  })
+
+  it('refuses the session with the message of a function that throws, connects no MCP server, and builds no flow', async () => {
+    const { app, built } = await listing_agent(
+      () => {
+        throw new Error('the gateway is down')
+      },
+      { mcp_servers: true },
+    )
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    await expect(agent.request('session/new', { cwd: tmpdir(), mcpServers: [stdio] })).rejects.toMatchObject({
+      code: -32603,
+      message: 'Internal error: the gateway is down',
+    })
+    expect(vi.mocked(mcp_client)).not.toHaveBeenCalled()
+    expect(built).toEqual([])
+  })
+
+  it('reads the list before the MCP servers connect', async () => {
+    const order: string[] = []
+    vi.mocked(mcp_client).mockImplementation(async () => {
+      order.push('connect')
+      return {
+        tools: [],
+        close: async () => {},
+        resources: {
+          list: async () => [],
+          templates: async () => [],
+          read: async () => [],
+          subscribe: async () => {},
+          unsubscribe: async () => {},
+          on_list_changed: async () => {},
+        },
+      }
+    })
+    const { app } = await listing_agent(
+      async () => {
+        await Promise.resolve()
+        order.push('models')
+        return MODELS
+      },
+      { mcp_servers: true },
+    )
+    await open_session(app, { session: { mcpServers: [stdio] } })
+    expect(order).toEqual(['models', 'connect'])
+  })
+
+  it.each<[string, ReadonlyArray<AcpModel>, RegExp]>([
+    ['an empty list', [], /^Internal error: models returned an empty list for session [\w-]+; return at least one model, or throw to refuse the session$/],
+    [
+      'a list that repeats an id',
+      [{ id: 'a' }, { id: 'a' }],
+      /^Internal error: models returned a list for session [\w-]+ that has "a" twice; give each model its own id$/,
+    ],
+  ])('refuses a session given %s, naming the problem', async (_, models, expected) => {
+    const { app, built } = await listing_agent(() => models)
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    await expect(agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })).rejects.toMatchObject({
+      code: -32603,
+      message: expect.stringMatching(expected),
+    })
+    expect(built).toEqual([])
+  })
+
+  it('does not call the function again for a resume or a load of a session the connection holds', async () => {
+    const store = filesystem_session_store({ root_dir: await scratch() })
+    const { app, seeds } = await listing_agent(() => MODELS, { session_store: store })
+    const { agent, session } = await open_session(app)
+    await reply_to(session, 'hello')
+    await agent.request('session/resume', { sessionId: session.sessionId, cwd: tmpdir() })
+    await agent.request('session/load', { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: [] })
+    expect(seeds).toStrictEqual([{ id: session.sessionId, cwd: tmpdir() }])
+  })
+
+  it('calls the function for a session opened from the store, which keeps its model while the new list has it', async () => {
+    const root_dir = await scratch()
+    const lists: Array<ReadonlyArray<AcpModel>> = [MODELS, MODELS, SMALL]
+    const make = () => listing_agent(() => lists.shift() ?? [], { session_store: filesystem_session_store({ root_dir }) })
+    const first = await make()
+    const { agent, session } = await open_session(first.app)
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'model', value: 'gpt' })
+    await reply_to(session, 'hello')
+    const reopen = async (method: 'session/resume' | 'session/load') => {
+      const next = await make()
+      const { agent: again } = connect_client(next.app)
+      await again.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+      const response = await again.request(method, { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: [] })
+      return { seeds: next.seeds, model: response.configOptions?.find((option) => option.id === 'model')?.currentValue }
+    }
+    expect(await reopen('session/resume')).toStrictEqual({ seeds: [{ id: session.sessionId, cwd: tmpdir() }], model: 'gpt' })
+    expect(await reopen('session/load')).toStrictEqual({ seeds: [{ id: session.sessionId, cwd: tmpdir() }], model: 'local' })
+  })
+
+  it("draws the context ring against the window in the session's own list, on a turn and on a resume", async () => {
+    const root_dir = await scratch()
+    const small_dir = await scratch()
+    const make = () =>
+      acp_agent({
+        name: 'test-agent',
+        context_window: 50,
+        models: (seed) => (seed.cwd === small_dir ? SMALL : [{ id: 'local' }]),
+        session_store: filesystem_session_store({ root_dir }),
+        flow: () =>
+          step('recording', (_: string, ctx) => {
+            ctx.trajectory.record({
+              kind: 'model_chunk',
+              step_id: 'm',
+              chunk: { kind: 'step_finish', step_index: 0, finish_reason: 'stop', usage: { input_tokens: 30, output_tokens: 10 } },
+            })
+            return 'ok'
+          }),
+      })
+    const sized = await open_session(await make(), { session: { cwd: small_dir } })
+    await sized.session.prompt('go')
+    expect((await read_turn(sized.session)).updates).toContainEqual({ sessionUpdate: 'usage_update', used: 40, size: 200 })
+    const plain = await open_session(await make())
+    await plain.session.prompt('go')
+    expect((await read_turn(plain.session)).updates).toContainEqual({ sessionUpdate: 'usage_update', used: 40, size: 50 })
+    const updates: SessionUpdate[] = []
+    const client_app = client().onNotification('session/update', (ctx) => {
+      updates.push(ctx.params.update)
+    })
+    const { agent } = connect_client(await make(), client_app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    await agent.request('session/resume', { sessionId: sized.session.sessionId, cwd: small_dir })
+    await agent.request('session/list', {})
+    expect(updates).toContainEqual({ sessionUpdate: 'usage_update', used: 40, size: 200 })
   })
 })

@@ -241,8 +241,8 @@ export type AcpSession = {
    */
   readonly mode: () => AcpMode
   /**
-   * The id of the model the session runs on, one of the config's `models`,
-   * or undefined for an agent that offers none. The user can pick another
+   * The id of the model the session runs on, one of the models it was
+   * offered, or undefined for an agent that offers none. The user can pick another
    * between turns, and the flow builder runs again when they do, so a flow
    * reads it as it's built.
    */
@@ -338,9 +338,25 @@ type ServeAcpCommon<i, o> = {
    * builder runs again whenever the user picks another, so `flow` has to be
    * a function of the session. Left out, the client shows no picker and the
    * flow runs on whatever model it was built with.
+   *
+   * A function gives each session a list of its own, for an agent that asks
+   * somewhere for its models. It's called once as the session opens, on
+   * `session/new` and on a load or a resume that opens the session from the
+   * store, before the session's MCP servers connect, and the list holds for
+   * the session's lifetime. A list that's empty or repeats an id refuses the
+   * session, and so does a function that throws, with its message, so one
+   * that would rather start than refuse catches its own failure and returns
+   * a list it can stand behind.
    */
-  readonly models?: ReadonlyArray<AcpModel> | undefined
-  /** The id of the model each session starts on, one of `models`; default: the first. */
+  readonly models?:
+    | ReadonlyArray<AcpModel>
+    | ((seed: { readonly id: string; readonly cwd: string }) => ReadonlyArray<AcpModel> | Promise<ReadonlyArray<AcpModel>>)
+    | undefined
+  /**
+   * The id of the model each session starts on, one of `models`; default:
+   * the first. A session whose list came from a function and lacks it
+   * starts on that list's first model.
+   */
   readonly default_model?: string | undefined
   /**
    * The efforts a session can run at, which the client lists in an effort
@@ -388,7 +404,8 @@ type ServeAcpCommon<i, o> = {
    * ring against. With it, the agent sends a `usage_update` after each model
    * turn, carrying the session's cost once a turn has been priced; without
    * it, the agent sends none, since the update can't leave the window out.
-   * A model in `models` that names its own window takes its place.
+   * A model that names its own window takes its place while a session runs
+   * on it.
    */
   readonly context_window?: number | undefined
   /**

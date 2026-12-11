@@ -22,6 +22,7 @@ import type { FinishReason } from '#engine'
 import { is_record } from '#schema'
 import type { CardSync } from './approve.js'
 import { context_window_of } from './models.js'
+import type { ModelOffer } from './models.js'
 import { create_acp_mapper_state, to_session_updates } from './to_session_updates.js'
 import { create_transcript } from './transcript.js'
 import { reset_previews } from './tools/previews.js'
@@ -40,7 +41,8 @@ type TurnHandle = {
 }
 
 /**
- * A session between turns: its flow, its history, its latest turn, the sync
+ * A session between turns: its flow, the models it was offered as it
+ * opened, its history, its latest turn, the sync
  * that lets its approvals wait for the client to catch up, what it has spent,
  * its title, which stays null until its first turn names it, and the
  * transcripts of the turns the agent hasn't handed its store yet.
@@ -49,6 +51,7 @@ export type SessionRecord<i, o> = {
   readonly session: AcpSession
   /** Built again when the user picks another model, so a turn reads it as it starts. */
   flow: Step<i, o>
+  readonly models: ModelOffer | undefined
   readonly history: AcpHistoryEntry[]
   readonly cards: CardSync
   readonly usage: SessionUsage
@@ -204,12 +207,21 @@ async function send_all(updates: ReadonlyArray<SessionUpdate>, cancelled: AbortS
 }
 
 /**
+ * The context window a session's context ring is drawn against now: the
+ * window its model names in the session's own list, and the config's
+ * `context_window` otherwise.
+ */
+export function session_window<i, o>(config: ServeAcpConfig<i, o>, record: SessionRecord<i, o>): number | undefined {
+  return context_window_of({ models: record.models?.models, context_window: config.context_window }, record.session.model())
+}
+
+/**
  * Fold a run event into the session's usage, and return the `usage_update`
  * that a change sends, when the config names the context window.
  */
 function usage_updates<i, o>(config: ServeAcpConfig<i, o>, record: SessionRecord<i, o>, event: TrajectoryEvent): SessionUpdate[] {
   const changed = note_usage(record.usage, event)
-  const window = context_window_of(config, record.session.model())
+  const window = session_window(config, record)
   return changed && window !== undefined ? [usage_update(record.usage, window)] : []
 }
 

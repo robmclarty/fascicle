@@ -51,18 +51,18 @@ import type { EffortOffer } from './efforts.js'
 import { connect_mcp_servers, gated_mcp_tools, MCP_CAPABILITIES, NO_MCP } from './mcp_servers.js'
 import type { McpConnections, McpWarning } from './mcp_servers.js'
 import {
-  context_window_of,
   MODEL_CONFIG_ID,
   model_offer,
   model_options,
   offers_model,
+  session_model_offer,
   start_model,
   unknown_model_message,
 } from './models.js'
 import type { ModelOffer } from './models.js'
 import { config_options, MODE_CONFIG_ID, mode_offer, mode_state, session_modes, unknown_mode_message } from './modes.js'
 import type { ModeOffer, SessionModes } from './modes.js'
-import { cancel_turn, prompt_turn } from './prompt_turn.js'
+import { cancel_turn, prompt_turn, session_window } from './prompt_turn.js'
 import type { SessionRecord } from './prompt_turn.js'
 import { load_acp_sdk } from './sdk_loader.js'
 import { session_page } from './session_list.js'
@@ -390,7 +390,7 @@ function session_info(summary: AcpSessionSummary): SessionInfo {
 export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<AgentApp> {
   // A bad config fails here, before the SDK loads, so the error names it.
   const offer = mode_offer(config)
-  const models = model_offer(config)
+  const shared_models = model_offer(config)
   const efforts = effort_offer(config)
   const sdk = await load_acp_sdk()
   const sessions = new Map<string, AgentSession<i, o>>()
@@ -442,18 +442,23 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   // The options after the mode, in the order every list reports them: the
   // model, then the effort. Each answer and the update a mode switch sends
   // both build their list from this, so a client sees one order.
-  const options_after_mode = (model: string | undefined, effort: string | undefined): SessionConfigOption[] => [
+  const options_after_mode = (
+    models: ModelOffer | undefined,
+    model: string | undefined,
+    effort: string | undefined,
+  ): SessionConfigOption[] => [
     ...model_options(models, model),
     ...effort_options(efforts, effort),
   ]
   // Every option a session has, the mode first, as each answer reports them.
   const options_of = (record: AgentSession<i, o>): SessionConfigOption[] => [
     ...config_options(offer, record.modes.current()),
-    ...options_after_mode(record.model.id, record.effort.id),
+    ...options_after_mode(record.models, record.model.id, record.effort.id),
   ]
   const build_flow = async (session: AcpSession) => (typeof config.flow === 'function' ? config.flow(session) : config.flow)
   // The roots resolve once, here, so every containment check compares
-  // against the same real paths for the life of the session. The MCP
+  // against the same real paths for the life of the session, and so do the
+  // session's models, when the config's `models` is a function. The MCP
   // servers connect before the flow is built, since the builder hands their
   // tools to the model, and close again when the builder throws.
   const open_session = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
@@ -468,9 +473,16 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
     })().catch((err: unknown) => {
       throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
     })
+    // The session's models are read before anything opens, so a list that
+    // refuses the session leaves no MCP server connected.
+    const models = await session_model_offer(config, shared_models, { id, cwd }).catch((err: unknown) => {
+      throw internal_error(sdk, err)
+    })
     const model = { id: start_model(models, stored?.model) }
     const effort = { id: start_effort(efforts, stored?.effort) }
-    const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () => options_after_mode(model.id, effort.id))
+    const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () =>
+      options_after_mode(models, model.id, effort.id),
+    )
     const cards = create_card_sync()
     const approver = session_approver({ modes, cards, ask: permission_asker(sdk, client) })
     const mcp = await connect(start.mcp_servers, cwd)
@@ -499,6 +511,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       const record: AgentSession<i, o> = {
         session,
         flow: await build_flow(session),
+        models,
         history: structuredClone([...(stored?.history ?? [])]),
         cards,
         usage,
@@ -630,7 +643,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
     await send_notices(client, record)
     const send = sender(sdk, client, record.session.id)
     if (record.title !== null && record.title !== '') await send({ sessionUpdate: 'session_info_update', title: record.title })
-    const window = context_window_of(config, record.model.id)
+    const window = session_window(config, record)
     if (window !== undefined && (record.usage.context_tokens > 0 || record.usage.priced)) {
       await send(usage_update(record.usage, window))
     }
@@ -802,8 +815,8 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       const record = session_of(sessionId)
       if (configId === MODE_CONFIG_ID) {
         await record.modes.switch_to(requested_mode(sdk, offer, record.modes, value, 'value'))
-      } else if (configId === MODEL_CONFIG_ID && models !== undefined) {
-        await switch_model(record, requested_model(sdk, models, value))
+      } else if (configId === MODEL_CONFIG_ID && record.models !== undefined) {
+        await switch_model(record, requested_model(sdk, record.models, value))
       } else if (configId === EFFORT_CONFIG_ID && efforts !== undefined) {
         // The flow reads the effort as each turn starts, so the pick is
         // kept and nothing is built again.
