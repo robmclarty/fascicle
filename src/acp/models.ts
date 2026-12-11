@@ -25,6 +25,14 @@ export type ModelOffer = {
 }
 
 /**
+ * The first id a list holds twice, or undefined when each id is listed
+ * once. The models and the efforts are both checked with it.
+ */
+export function repeated_id(ids: ReadonlyArray<string>): string | undefined {
+  return ids.find((id, index) => ids.indexOf(id) !== index)
+}
+
+/**
  * The models an agent offers, from the config's `models` and
  * `default_model`, or undefined for an agent that offers none. Throws an
  * `Error` that names the problem for a `models` that's empty or lists an id
@@ -50,7 +58,7 @@ export function model_offer(config: {
   const ids = models.map((model) => model.id)
   const [first] = ids
   if (first === undefined) throw new Error('acp_agent: models is empty; list at least one model, or leave models out')
-  const repeated = ids.find((id, index) => ids.indexOf(id) !== index)
+  const repeated = repeated_id(ids)
   if (repeated !== undefined) {
     throw new Error(`acp_agent: models lists ${JSON.stringify(repeated)} twice; give each model its own id`)
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`serve_acp` offers an effort picker, with `efforts` and `default_effort`.** An agent could offer a mode and a model, and a client had no way to say how hard the model should think. `efforts` lists what a session can run at, and the client gets an `effort` select in the `thought_level` category, after the mode and the model in every list of options the agent reports. A session starts on `default_effort`, or on the first effort listed. The flow reads the pick from the new `session.effort()` as each turn starts, so a pick holds from the next turn on and the flow isn't built again for it. `efforts` therefore needs `flow` to be a function of the session, and it needs no `models`. A stored session keeps its effort, and one stored before this release loads on `default_effort`. A `session/set_config_option` that names an option the session lacks now lists every option it has. See [acp.md](./docs/acp.md).
+
 ## v0.19.4 — 2026-12-07
 
 ### Added

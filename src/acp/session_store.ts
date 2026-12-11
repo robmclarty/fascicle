@@ -51,6 +51,13 @@ function is_strings(value: unknown): value is ReadonlyArray<string> {
 }
 
 /**
+ * Whether `value` is a string or left out, as a field only some agents keep is.
+ */
+function is_optional_string(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === 'string'
+}
+
+/**
  * Whether `value` is one history entry, with a role, its text, and, on the
  * entry where a cancelled turn stopped, the mark that says so.
  */
@@ -75,13 +82,14 @@ function is_usage(value: unknown): value is AcpSessionUsage {
  */
 export function is_stored_session(value: unknown): value is AcpStoredSession {
   if (!is_record(value)) return false
-  const { id, cwd, additional_directories, mode, model, title, updated_at, history, usage, turns } = value
+  const { id, cwd, additional_directories, mode, model, effort, title, updated_at, history, usage, turns } = value
   return (
     typeof id === 'string' &&
     typeof cwd === 'string' &&
     is_strings(additional_directories) &&
     is_acp_mode(mode) &&
-    (model === undefined || typeof model === 'string') &&
+    is_optional_string(model) &&
+    is_optional_string(effort) &&
     (title === null || typeof title === 'string') &&
     typeof updated_at === 'string' &&
     Array.isArray(history) &&

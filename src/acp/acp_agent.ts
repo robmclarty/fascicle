@@ -8,7 +8,7 @@
  * and the engine alone; `serve_acp` handles both.
  *
  * Given a session store, it saves each session after every turn and every
- * mode or model switch, and answers `session/list`, `session/load`,
+ * mode, model, or effort switch, and answers `session/list`, `session/load`,
  * `session/resume`, and `session/delete` from it. A loaded session gets a
  * fresh flow from the config, and the history it carries is what its next
  * turn starts from.
@@ -39,6 +39,15 @@ import type {
 } from '@agentclientprotocol/sdk'
 import { create_card_sync, message_of, session_approver } from './approve.js'
 import type { PermissionAsker } from './approve.js'
+import {
+  EFFORT_CONFIG_ID,
+  effort_offer,
+  effort_options,
+  offers_effort,
+  start_effort,
+  unknown_effort_message,
+} from './efforts.js'
+import type { EffortOffer } from './efforts.js'
 import { connect_mcp_servers, gated_mcp_tools, MCP_CAPABILITIES, NO_MCP } from './mcp_servers.js'
 import type { McpConnections, McpWarning } from './mcp_servers.js'
 import {
@@ -75,7 +84,7 @@ type AcpSdk = Awaited<ReturnType<typeof load_acp_sdk>>
 
 /**
  * A session as the agent holds it: what a turn needs, its mode, its model,
- * its MCP servers as the client sent them and as connected, the warnings
+ * its effort, its MCP servers as the client sent them and as connected, the warnings
  * about them the client hasn't been shown, how many of its turns the store
  * keeps (null for a session whose turns aren't kept), the latest save,
  * which the next save waits on so two never write at once, and the prompts
@@ -85,6 +94,7 @@ type AcpSdk = Awaited<ReturnType<typeof load_acp_sdk>>
 type AgentSession<i, o> = SessionRecord<i, o> & {
   readonly modes: SessionModes
   readonly model: { id: string | undefined }
+  readonly effort: { id: string | undefined }
   mcp: McpConnections
   mcp_servers: ReadonlyArray<McpServer>
   /** Hands the session's flow builder another set of connections' tools. */
@@ -115,9 +125,6 @@ type ReopenRequest = {
   readonly additional_directories: ReadonlyArray<string>
   readonly mcp_servers: ReadonlyArray<McpServer> | undefined
 }
-
-/** Every config option id a session can have, as a refusal lists them. */
-const CONFIG_IDS = `${MODE_CONFIG_ID} and ${MODEL_CONFIG_ID}`
 
 /** The id of the login every client is offered, which `authenticate` takes. */
 const LOGIN_METHOD = 'login'
@@ -213,6 +220,26 @@ function requested_model(sdk: AcpSdk, offer: ModelOffer, id: unknown): string {
 }
 
 /**
+ * The effort a client asked for, or an invalid-params error naming the
+ * efforts the agent offers.
+ */
+function requested_effort(sdk: AcpSdk, offer: EffortOffer, id: unknown): string {
+  if (offers_effort(offer, id)) return id
+  throw sdk.RequestError.invalidParams({ value: id }, unknown_effort_message(id, offer))
+}
+
+/**
+ * The refusal for a config option id the session doesn't have, naming every
+ * option it does have, in the order the session lists them.
+ */
+function unknown_option_message(id: string, options: ReadonlyArray<SessionConfigOption>): string {
+  const ids = options.map((option) => option.id)
+  const last = ids.pop()
+  const known = ids.length === 0 ? `the only one is ${String(last)}` : `the options are ${ids.join(', ')} and ${String(last)}`
+  return `unknown config option ${id}; ${known}`
+}
+
+/**
  * The mode a client asked for, or an invalid-params error naming the modes
  * the agent offers, for a mode it doesn't know and one it leaves out alike.
  * `field` is the param the id arrived in, for the error's data.
@@ -273,6 +300,7 @@ function stored_session<i, o>(record: AgentSession<i, o>): AcpStoredSession {
     additional_directories: [...record.session.additional_directories],
     mode: record.modes.current(),
     model: record.model.id,
+    effort: record.effort.id,
     title: record.title,
     updated_at: new Date().toISOString(),
     history: structuredClone(record.history),
@@ -363,6 +391,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
   // A bad config fails here, before the SDK loads, so the error names it.
   const offer = mode_offer(config)
   const models = model_offer(config)
+  const efforts = effort_offer(config)
   const sdk = await load_acp_sdk()
   const sessions = new Map<string, AgentSession<i, o>>()
   // The stored sessions being opened, so a second request for one waits
@@ -410,11 +439,17 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       ),
     )
   }
-  // Every option a session has, the mode first, as each answer and each
-  // config option update reports them.
+  // The options after the mode, in the order every list reports them: the
+  // model, then the effort. Each answer and the update a mode switch sends
+  // both build their list from this, so a client sees one order.
+  const options_after_mode = (model: string | undefined, effort: string | undefined): SessionConfigOption[] => [
+    ...model_options(models, model),
+    ...effort_options(efforts, effort),
+  ]
+  // Every option a session has, the mode first, as each answer reports them.
   const options_of = (record: AgentSession<i, o>): SessionConfigOption[] => [
     ...config_options(offer, record.modes.current()),
-    ...model_options(models, record.model.id),
+    ...options_after_mode(record.model.id, record.effort.id),
   ]
   const build_flow = async (session: AcpSession) => (typeof config.flow === 'function' ? config.flow(session) : config.flow)
   // The roots resolve once, here, so every containment check compares
@@ -434,7 +469,8 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
     })
     const model = { id: start_model(models, stored?.model) }
-    const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () => model_options(models, model.id))
+    const effort = { id: start_effort(efforts, stored?.effort) }
+    const modes = session_modes(offer, sender(sdk, client, id), stored?.mode, () => options_after_mode(model.id, effort.id))
     const cards = create_card_sync()
     const approver = session_approver({ modes, cards, ask: permission_asker(sdk, client) })
     const mcp = await connect(start.mcp_servers, cwd)
@@ -449,6 +485,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
       client_capabilities,
       mode: modes.current,
       model: () => model.id,
+      effort: () => effort.id,
       get mcp_tools() {
         return tools.gated
       },
@@ -470,6 +507,7 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
         unsaved_turns: [],
         modes,
         model,
+        effort,
         mcp,
         mcp_servers: start.mcp_servers,
         use_mcp: (connections) => {
@@ -766,9 +804,12 @@ export async function acp_agent<i, o>(config: ServeAcpConfig<i, o>): Promise<Age
         await record.modes.switch_to(requested_mode(sdk, offer, record.modes, value, 'value'))
       } else if (configId === MODEL_CONFIG_ID && models !== undefined) {
         await switch_model(record, requested_model(sdk, models, value))
+      } else if (configId === EFFORT_CONFIG_ID && efforts !== undefined) {
+        // The flow reads the effort as each turn starts, so the pick is
+        // kept and nothing is built again.
+        record.effort.id = requested_effort(sdk, efforts, value)
       } else {
-        const known = models === undefined ? `the only one is ${MODE_CONFIG_ID}` : `the options are ${CONFIG_IDS}`
-        throw sdk.RequestError.invalidParams({ configId }, `unknown config option ${configId}; ${known}`)
+        throw sdk.RequestError.invalidParams({ configId }, unknown_option_message(configId, options_of(record)))
       }
       await save_session(config, record)
       return { configOptions: options_of(record) }

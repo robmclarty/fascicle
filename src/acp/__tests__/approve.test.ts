@@ -713,6 +713,7 @@ async function manual_session(cards: CardSync, ask: PermissionAsker): Promise<Ac
     client_capabilities: {},
     mode: modes.current,
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: (request) => approver(session, request),
   }

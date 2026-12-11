@@ -334,7 +334,7 @@ describe('modes: a config that offers no mode it can run', () => {
 describe('modes: when the workspace tools ask', () => {
   /** A session whose mode is whatever `mode` returns at the time. */
   function session_in(mode: () => AcpMode): AcpSession {
-    return { id: 's', cwd: '/work', additional_directories: [], roots: ['/work'], client_capabilities: {}, mode, model: () => undefined, mcp_tools: [], approve: () => false }
+    return { id: 's', cwd: '/work', additional_directories: [], roots: ['/work'], client_capabilities: {}, mode, model: () => undefined, effort: () => undefined, mcp_tools: [], approve: () => false }
   }
 
   /** Whether the engine's approval check would ask before `tool` runs. */

@@ -47,6 +47,7 @@ async function session_over(root: string, additional: string[] = []): Promise<Ac
     client_capabilities: {},
     mode: () => 'manual',
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: () => false,
   }

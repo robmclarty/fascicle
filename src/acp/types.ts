@@ -87,6 +87,8 @@ export type AcpStoredSession = {
   readonly mode: AcpMode
   /** The model the session last ran on, kept only by an agent that offers models. */
   readonly model?: string | undefined
+  /** The effort the session last ran at, kept only by an agent that offers efforts. */
+  readonly effort?: string | undefined
   /** Null until the session's first turn names it, and empty for a session left untitled. */
   readonly title: string | null
   /** When the session last changed, in ISO 8601. */
@@ -182,6 +184,18 @@ export type AcpModel = {
 }
 
 /**
+ * How hard a session's model is asked to think, as the client's effort
+ * picker lists it. The id is the agent's own, so the flow reads it from
+ * `session.effort()` and decides what it means, such as a model call's
+ * `effort`.
+ */
+export type AcpEffort = {
+  readonly id: string
+  /** What the picker shows; default: the id. */
+  readonly name?: string | undefined
+}
+
+/**
  * How a user logs in to an agent from the client. With it, the agent offers
  * a login method in `initialize`, and refuses to start, load, or resume a
  * session with `auth_required` until `ready` says yes, which is the error a
@@ -233,6 +247,13 @@ export type AcpSession = {
    * reads it as it's built.
    */
   readonly model: () => string | undefined
+  /**
+   * The id of the effort the session runs at now, one of the config's
+   * `efforts`, or undefined for an agent that offers none. The user can pick
+   * another between turns and the flow isn't built again when they do, so a
+   * flow reads it as each turn starts.
+   */
+  readonly effort: () => string | undefined
   /**
    * The tools of the MCP servers the client sent for the session, for an
    * agent whose config sets `mcp_servers`, and none otherwise. Each one's
@@ -321,6 +342,17 @@ type ServeAcpCommon<i, o> = {
   readonly models?: ReadonlyArray<AcpModel> | undefined
   /** The id of the model each session starts on, one of `models`; default: the first. */
   readonly default_model?: string | undefined
+  /**
+   * The efforts a session can run at, which the client lists in an effort
+   * picker in this order, after the mode and the model. One list serves
+   * every model. The flow reads the pick from `session.effort()` as each
+   * turn starts, so `flow` has to be a function of the session, and it
+   * isn't built again when the user picks another. Left out, the client
+   * shows no picker.
+   */
+  readonly efforts?: ReadonlyArray<AcpEffort> | undefined
+  /** The id of the effort each session starts on, one of `efforts`; default: the first. */
+  readonly default_effort?: string | undefined
   /**
    * Whether the agent connects to the MCP servers the client sends with each
    * session and hands their tools to the flow builder as `session.mcp_tools`

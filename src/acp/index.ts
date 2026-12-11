@@ -10,6 +10,7 @@ export { create_acp_mapper_state, to_session_updates } from './to_session_update
 export { workspace_tools } from './workspace_tools.js'
 export type {
   AcpAuth,
+  AcpEffort,
   AcpFullSessionStore,
   AcpHistoryEntry,
   AcpMapperOptions,

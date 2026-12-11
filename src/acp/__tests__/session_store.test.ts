@@ -94,6 +94,8 @@ describe('filesystem_session_store', () => {
     ['a history that is not a list', { history: 'fix it' }],
     ['usage with a missing field', { usage: { context_tokens: 1, cost_usd: 0 } }],
     ['a title that is not a string', { title: 3 }],
+    ['a model that is not a string', { model: 3 }],
+    ['an effort that is not a string', { effort: 3 }],
     ['a count of turns that is not a number', { turns: 'two' }],
     ['additional directories that are not strings', { additional_directories: [1] }],
     ['a list in place of the session', []],
@@ -102,6 +104,14 @@ describe('filesystem_session_store', () => {
     const value = Array.isArray(fields) ? fields : { ...stored(), ...fields }
     await writeFile(join(root_dir, 'odd.json'), JSON.stringify(value))
     await expect(filesystem_session_store({ root_dir }).load('odd')).rejects.toThrow("isn't a stored ACP session")
+  })
+
+  it('loads a session with the effort it was saved at, and one saved without an effort', async () => {
+    const store = filesystem_session_store({ root_dir: await scratch() })
+    await store.save(stored({ effort: 'high' }))
+    expect(await store.load('session-1')).toStrictEqual(stored({ effort: 'high' }))
+    await store.save(stored())
+    expect(await store.load('session-1')).not.toHaveProperty('effort')
   })
 
   it('loads an untitled session', async () => {

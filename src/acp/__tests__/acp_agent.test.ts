@@ -2684,3 +2684,253 @@ describe('acp_agent: what a client is told about a stored session', () => {
     })
   })
 })
+
+describe('acp_agent: efforts', () => {
+  const EFFORTS = [{ id: 'low', name: 'Quick' }, { id: 'high' }]
+  const MODELS = [{ id: 'sonnet' }, { id: 'gpt' }]
+
+  /**
+   * An agent offering `EFFORTS` whose flow answers with the effort it reads
+   * as the turn starts, and counts how often the flow was built.
+   */
+  async function effort_agent(overrides: Partial<ServeAcpConfig<AcpTurn, string>> = {}) {
+    const built: AcpSession[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      efforts: EFFORTS,
+      flow: (session) => {
+        built.push(session)
+        return step('answer', (_: AcpTurn) => `at ${String(session.effort())}`)
+      },
+      to_input: (turn) => turn,
+      ...overrides,
+    })
+    return { app, built }
+  }
+
+  async function reply_to(session: Awaited<ReturnType<typeof open_session>>['session'], text: string): Promise<string> {
+    await session.prompt(text)
+    return (await read_chat(session)).updates.map((update) => JSON.stringify(update)).join('')
+  }
+
+  const picks = (options: ReadonlyArray<{ id: string; currentValue: unknown }> | null | undefined) =>
+    options?.map((option) => [option.id, option.currentValue])
+
+  it('reports mode, model and effort from session/new, in that order, starting on the first effort', async () => {
+    const { app } = await effort_agent({ models: MODELS })
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const response = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    expect(picks(response.configOptions)).toEqual([
+      ['mode', 'manual'],
+      ['model', 'sonnet'],
+      ['effort', 'low'],
+    ])
+    expect(response.configOptions?.[2]).toStrictEqual({
+      id: 'effort',
+      name: 'Effort',
+      description: 'How hard the model thinks on the next turn',
+      category: 'thought_level',
+      type: 'select',
+      currentValue: 'low',
+      options: [
+        { value: 'low', name: 'Quick' },
+        { value: 'high', name: 'high' },
+      ],
+    })
+  })
+
+  it('starts a session on default_effort, and lists mode then effort for an agent with no models', async () => {
+    const { app } = await effort_agent({ default_effort: 'high' })
+    const { agent } = connect_client(app)
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const response = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    expect(picks(response.configOptions)).toEqual([
+      ['mode', 'manual'],
+      ['effort', 'high'],
+    ])
+  })
+
+  it('lists the same three, in the same order, in the update a mode switch sends', async () => {
+    const updates: SessionUpdate[] = []
+    const client_app = client().onNotification('session/update', (ctx) => {
+      updates.push(ctx.params.update)
+    })
+    const { app } = await effort_agent({ models: MODELS })
+    const { agent, session } = await open_session(app, { client: client_app })
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'high' })
+    await agent.request('session/set_mode', { sessionId: session.sessionId, modeId: 'auto' })
+    await expect.poll(() => updates.length).toBe(2)
+    const update = updates.find((entry) => entry.sessionUpdate === 'config_option_update')
+    expect(picks(update?.sessionUpdate === 'config_option_update' ? update.configOptions : undefined)).toEqual([
+      ['mode', 'auto'],
+      ['model', 'sonnet'],
+      ['effort', 'high'],
+    ])
+  })
+
+  it('changes the effort and reports all three, and the next turn reads it with no flow built again', async () => {
+    const { app, built } = await effort_agent({ models: MODELS })
+    const { agent, session } = await open_session(app)
+    expect(await reply_to(session, 'first')).toContain('at low')
+    const response = await agent.request('session/set_config_option', {
+      sessionId: session.sessionId,
+      configId: 'effort',
+      value: 'high',
+    })
+    expect(picks(response.configOptions)).toEqual([
+      ['mode', 'manual'],
+      ['model', 'sonnet'],
+      ['effort', 'high'],
+    ])
+    expect(built).toHaveLength(1)
+    expect(built[0]?.effort()).toBe('high')
+    expect(await reply_to(session, 'second')).toContain('at high')
+    expect(built).toHaveLength(1)
+  })
+
+  it('refuses an effort it does not offer with invalid params naming the ones it does, and keeps the one it had', async () => {
+    const { app, built } = await effort_agent()
+    const { agent, session } = await open_session(app)
+    await expect(
+      agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'max' }),
+    ).rejects.toMatchObject({
+      code: -32602,
+      message: 'Invalid params: unknown effort "max"; choose one of low, high',
+      data: { value: 'max' },
+    })
+    expect(built[0]?.effort()).toBe('low')
+  })
+
+  it('names every option the session has when refusing an unknown one', async () => {
+    const all = await effort_agent({ models: MODELS })
+    const three = await open_session(all.app)
+    await expect(
+      three.agent.request('session/set_config_option', { sessionId: three.session.sessionId, configId: 'speed', value: 'fast' }),
+    ).rejects.toMatchObject({
+      code: -32602,
+      message: 'Invalid params: unknown config option speed; the options are mode, model and effort',
+      data: { configId: 'speed' },
+    })
+    const some = await effort_agent()
+    const two = await open_session(some.app)
+    await expect(
+      two.agent.request('session/set_config_option', { sessionId: two.session.sessionId, configId: 'model', value: 'gpt' }),
+    ).rejects.toThrow('unknown config option model; the options are mode and effort')
+  })
+
+  it('refuses an effort pick from an agent that offers no efforts, as it would any unknown option', async () => {
+    const built: AcpSession[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: (session) => {
+        built.push(session)
+        return step('noop', () => '')
+      },
+    })
+    const { agent, session } = await open_session(app)
+    await expect(
+      agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'high' }),
+    ).rejects.toThrow('unknown config option effort; the only one is mode')
+    expect(built[0]?.effort()).toBeUndefined()
+  })
+
+  it.each<[string, Partial<ServeAcpConfig<AcpTurn, string>>, string]>([
+    ['an empty efforts', { efforts: [] }, 'acp_agent: efforts is empty; list at least one effort, or leave efforts out'],
+    [
+      'an effort listed twice',
+      { efforts: [{ id: 'low' }, { id: 'low' }] },
+      'acp_agent: efforts lists "low" twice; give each effort its own id',
+    ],
+    [
+      'a default_effort the efforts leave out',
+      { default_effort: 'max' },
+      `acp_agent: default_effort "max" isn't one of the efforts (low, high); add it to efforts or leave default_effort out`,
+    ],
+    [
+      'a default_effort without efforts',
+      { efforts: undefined, default_effort: 'high' },
+      'acp_agent: default_effort is set without efforts; list the efforts a session can run at, or leave default_effort out',
+    ],
+  ])('throws as it is built for %s', async (_, overrides, expected) => {
+    await expect(effort_agent(overrides)).rejects.toThrow(new Error(expected))
+  })
+
+  it('throws as it is built for efforts with a flow built once, saying to read session.effort()', async () => {
+    await expect(acp_agent({ name: 'test-agent', efforts: EFFORTS, flow: step('noop', () => '') })).rejects.toThrow(
+      "acp_agent: efforts needs flow to be a function of the session, since a flow built once can't read the effort; build the flow from the session and read session.effort() as each turn starts",
+    )
+  })
+
+  describe('in a store', () => {
+    /** A session as 0.19.4 stored one, with no effort, plus `fields`. */
+    const kept = (fields: Partial<AcpStoredSession> = {}): AcpStoredSession => ({
+      id: 'kept',
+      cwd: tmpdir(),
+      additional_directories: [],
+      mode: 'manual',
+      title: null,
+      updated_at: '2026-10-31T12:00:00.000Z',
+      history: [{ role: 'user', text: 'hello' }],
+      usage: { context_tokens: 0, cost_usd: 0, priced: false },
+      ...fields,
+    })
+
+    async function resumed(fields: Partial<AcpStoredSession>) {
+      const store = filesystem_session_store({ root_dir: await scratch() })
+      await store.save(kept(fields))
+      const { app, built } = await effort_agent({ session_store: store, default_effort: 'high' })
+      const { agent } = connect_client(app)
+      await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+      const response = await agent.request('session/resume', { sessionId: 'kept', cwd: tmpdir() })
+      return { effort: response.configOptions?.find((option) => option.id === 'effort')?.currentValue, built }
+    }
+
+    it('saves an effort pick, and a session loaded after a restart starts on it', async () => {
+      const root_dir = await scratch()
+      const make = () => effort_agent({ session_store: filesystem_session_store({ root_dir }) })
+      const first = await make()
+      const { agent, session } = await open_session(first.app)
+      await reply_to(session, 'hello')
+      expect(await filesystem_session_store({ root_dir }).load(session.sessionId)).toMatchObject({ effort: 'low' })
+      await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'high' })
+      expect(await filesystem_session_store({ root_dir }).load(session.sessionId)).toMatchObject({ effort: 'high' })
+      const second = await make()
+      const reopened = connect_client(second.app)
+      await reopened.agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+      const response = await reopened.agent.request('session/load', { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: [] })
+      expect(picks(response.configOptions)).toEqual([
+        ['mode', 'manual'],
+        ['effort', 'high'],
+      ])
+      expect(second.built[0]?.effort()).toBe('high')
+    })
+
+    it('starts a session stored with its effort on that effort', async () => {
+      const { effort, built } = await resumed({ effort: 'low' })
+      expect(effort).toBe('low')
+      expect(built[0]?.effort()).toBe('low')
+    })
+
+    it('starts a session stored without an effort on default_effort', async () => {
+      expect((await resumed({})).effort).toBe('high')
+    })
+
+    it('starts a session whose effort the agent no longer offers on default_effort', async () => {
+      expect((await resumed({ effort: 'retired' })).effort).toBe('high')
+    })
+
+    it('keeps no effort for an agent that offers none', async () => {
+      const root_dir = await scratch()
+      const app = await acp_agent({
+        name: 'test-agent',
+        flow: step('noop', () => 'ok'),
+        session_store: filesystem_session_store({ root_dir }),
+      })
+      const { session } = await open_session(app)
+      await session.prompt('hello')
+      await read_turn(session)
+      expect(await filesystem_session_store({ root_dir }).load(session.sessionId)).not.toHaveProperty('effort')
+    })
+  })
+})

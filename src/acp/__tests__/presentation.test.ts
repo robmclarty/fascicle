@@ -59,7 +59,7 @@ afterAll(async () => {
  */
 async function fixture_session(client_capabilities: ClientCapabilities = {}): Promise<AcpSession> {
   const roots = await resolve_roots([cwd])
-  return { id: 'session-1', cwd, additional_directories: [], roots, client_capabilities, mode: () => 'auto', model: () => undefined, mcp_tools: [], approve: () => false }
+  return { id: 'session-1', cwd, additional_directories: [], roots, client_capabilities, mode: () => 'auto', model: () => undefined, effort: () => undefined, mcp_tools: [], approve: () => false }
 }
 
 /** A model call on the scripted engine with the session's workspace tools. */
@@ -505,6 +505,7 @@ describe('presentation: titles and locations', () => {
     client_capabilities: {},
     mode: () => 'manual',
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: () => false,
   })
@@ -612,6 +613,7 @@ describe('presentation: closing a card from the mapper', () => {
     client_capabilities: {},
     mode: () => 'manual',
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: () => false,
   })
@@ -709,6 +711,7 @@ describe('presentation: a session that never built the workspace tools', () => {
     client_capabilities: { _meta: { terminal_output: true } },
     mode: () => 'manual',
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: () => false,
   }
@@ -750,6 +753,7 @@ describe('presentation: the preview store', () => {
     client_capabilities: {},
     mode: () => 'manual',
     model: () => undefined,
+    effort: () => undefined,
     mcp_tools: [],
     approve: () => false,
   })
