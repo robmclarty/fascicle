@@ -8,7 +8,7 @@ import { acp_agent } from 'fascicle/acp'
 import type { AcpTurn } from 'fascicle/acp'
 import { make_loop_engine } from 'fascicle/testing'
 import { build_notes_flow, run_a2a_agent } from '../examples/a2a-agent/main.js'
-import { keyless_agent, to_messages } from '../examples/acp-agent/main.js'
+import { keyless_agent, model_agent, to_messages } from '../examples/acp-agent/main.js'
 import { coder_agent, command_env, flags, parse_context_window, parse_effort } from '../examples/acp-coder/main.js'
 import { run_adversarial_build } from '../examples/adversarial-build/main.js'
 import { run_bench_reviewer } from '../examples/bench-reviewer/main.js'
@@ -61,21 +61,51 @@ describe('examples smoke', () => {
     expect(result.candidates).toHaveLength(2)
   })
 
-  it('acp_agent echoes each prompt with its turn number over the wire, keylessly', async () => {
-    const { session } = await open_session(await acp_agent(keyless_agent))
+  it('acp_agent echoes each prompt with its turn number, model and effort over the wire, keylessly', async () => {
+    const { agent, session } = await open_session(await acp_agent(keyless_agent))
     const replies: unknown[] = []
-    for (const prompt of ['hello', 'again']) {
-      await session.prompt(prompt)
-      replies.push(await read_turn(session))
-    }
+    await session.prompt('hello')
+    replies.push(await read_turn(session))
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'model', value: 'steady' })
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'high' })
+    await session.prompt('again')
+    replies.push(await read_turn(session))
     const reply = (text: string) => ({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } })
     expect(replies).toEqual([
       {
-        updates: [{ sessionUpdate: 'session_info_update', title: 'hello' }, reply('turn 1: you said "hello"')],
+        updates: [{ sessionUpdate: 'session_info_update', title: 'hello' }, reply('turn 1 (swift, medium): you said "hello"')],
         stop_reason: 'end_turn',
       },
-      { updates: [reply('turn 2: you said "again"')], stop_reason: 'end_turn' },
+      { updates: [reply('turn 2 (steady, high): you said "again"')], stop_reason: 'end_turn' },
     ])
+  })
+
+  it('acp_agent offers mode, model and effort pickers, in that order, with no key', async () => {
+    const { agent } = connect_client(await acp_agent(keyless_agent))
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const response = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    const pickers = response.configOptions?.map((option) => ({
+      id: option.id,
+      category: option.category,
+      current: option.currentValue,
+      values: option.type === 'select' ? option.options.map((entry) => ('value' in entry ? entry.value : entry.group)) : [],
+    }))
+    expect(pickers).toEqual([
+      { id: 'mode', category: 'mode', current: 'manual', values: ['manual', 'accept_edits', 'auto'] },
+      { id: 'model', category: 'model', current: 'swift', values: ['swift', 'steady'] },
+      { id: 'effort', category: 'thought_level', current: 'medium', values: ['low', 'medium', 'high'] },
+    ])
+  })
+
+  it('acp_agent hands the picked effort to the model call on its --model path', async () => {
+    const { engine, requests } = make_loop_engine(['hi', 'again'])
+    const { agent, session } = await open_session(await acp_agent(model_agent(engine, 'loop')))
+    await session.prompt('hello')
+    await read_turn(session)
+    await agent.request('session/set_config_option', { sessionId: session.sessionId, configId: 'effort', value: 'low' })
+    await session.prompt('again')
+    await read_turn(session)
+    expect(requests.map((request) => request.effort)).toEqual(['medium', 'low'])
   })
 
   it('acp_coder writes and runs commands behind permission requests, with the provider keys kept from commands', async () => {

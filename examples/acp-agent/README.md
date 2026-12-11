@@ -13,6 +13,22 @@ you spend a token. `--model` switches it to a real model, on OpenRouter unless
 `--provider` names another one. [engines.ts](./engines.ts) holds that switch
 and the key each provider reads from the environment.
 
+## Pickers
+
+The agent offers three pickers, and Zed shows each one in the thread's
+toolbar. The mode picker comes with every Fascicle agent. The model picker
+lists the agent's `models`, and the effort picker lists its `efforts` (low,
+medium and high, starting on medium). Zed lists the effort picker only when
+its build shows a `thought_level` option.
+
+With no key there's nothing for a model picker to choose between, so the
+keyless agent lists two stand-ins, Swift and Steady, and the echo reports back
+what you picked, as in `turn 2 (steady, high): you said "again"`. Picking a
+model builds the session's flow again, while the effort is read as each turn
+starts, so both show up in the very next reply. With `--model` the model
+picker lists that one model, and the effort you pick goes to the model call as
+its `effort`.
+
 Stdout carries the protocol, so nothing in either file writes to it.
 [docs/acp.md](../../docs/acp.md) covers the rest: where credentials come from,
 what a turn carries, and how to keep a model call's text out of the reply.
@@ -20,13 +36,14 @@ what a turn carries, and how to keep a model call's text out of the reply.
 ## Flow
 
 ```text
-echo            keyless: the prompt back, with its turn number
+echo            keyless: the prompt back, with its turn number, model and effort
 ```
 
 ```text
 sequence        with --model
 ├─ history      the earlier turns and the new prompt, as messages
-└─ model_step   the model's answer, streamed into the reply as it arrives
+└─ answer       a model call at the picked effort, its answer streamed
+                into the reply as it arrives
 ```
 
 ## Run in Zed
@@ -58,8 +75,9 @@ from.
 
 1. Open the Agent Panel, start a new thread, and pick "Fascicle example" from
    the agent selector.
-2. Send a prompt. The echo should answer, and a second prompt should report
-   turn 2.
+2. Send a prompt. The echo should answer with turn 1, Swift and medium. Pick
+   Steady in the model picker and high in the effort picker, and the next
+   prompt should report turn 2, Steady and high.
 3. Add `"--model", "anthropic/claude-sonnet-5.5"` to `args` and
    `OPENROUTER_API_KEY` to `env`. Replies should now stream in as they arrive.
    The same flow runs on Anthropic's own API with
@@ -70,7 +88,8 @@ from.
    aren't the ones you want. A local Ollama needs no key at all:
    `"--provider", "ollama", "--model"` and the name of a model you've pulled.
    An instruct model suits step 4 best, because a reasoning model can think
-   for a minute or more before it writes a word of its reply.
+   for a minute or more before it writes a word of its reply. The effort
+   picker still applies, and a provider without effort levels ignores it.
 4. Press stop while a reply streams (on a model, since the echo answers at
    once). The turn should end as cancelled, and the next prompt should still
    work.
