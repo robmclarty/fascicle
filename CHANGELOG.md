@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.20.3 — 2026-12-12
+
+### Internal
+
+- **The dev tools move to their current releases.** checkride goes to 0.26.0, oxlint to 1.97.0 with oxlint-tsgolint 7.0.2009, and fallow to 3.56.0, alongside patch bumps to `ai`, `arktype`, `vite`, `@types/node`, `@aws-sdk/client-s3`, and `@agentclientprotocol/sdk` 2.14.0. None of them ships. The new lint rules found `void` used to mark type-only test bindings and casts to error classes in tests, and those now go through assertions and an `instanceof` helper. fallow found three fixture exports nothing imports and a copy between the Ollama and chat/completions response parsers, which now share one reader in `native_shared.ts`. tsdown waits for TypeScript 7.1 and solid-js for a stable plugin that takes 2.0.
+
 ## v0.20.2 — 2026-12-11
 
 ### Added
