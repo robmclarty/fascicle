@@ -92,6 +92,11 @@ ignoreDependencies = [
   "solid-js",
 ]
 
+# Binaries that are installed on the machine rather than by a package. The
+# claude_cli live tests run the user's own `claude` CLI, which no
+# devDependency provides.
+ignoreBinaries = ["claude"]
+
 # `aborted_error` is defined in core and deliberately re-exported by engine so
 # that `instanceof aborted_error` holds regardless of which layer surfaced it
 # (src/engine/errors.ts); the engine's own modules import it from that barrel.

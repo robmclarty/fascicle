@@ -44,6 +44,7 @@ import {
   map_messages_by_role,
   parse_tool_call_arguments,
   protocol_error,
+  read_chat_message,
   split_assistant_parts,
 } from './native_shared.js'
 import { create_sse_decoder } from './sse_native.js'
@@ -475,15 +476,11 @@ export function parse_chat_completion(
   if (message === null || typeof message !== 'object') {
     throw protocol_error(dialect.name, 'response choice has no message')
   }
-  const content: unknown = Reflect.get(message, 'content')
-  const raw_tool_calls: unknown = Reflect.get(message, 'tool_calls')
-  const tool_calls = Array.isArray(raw_tool_calls)
-    ? raw_tool_calls.map((entry) => parse_tool_call(entry, dialect.name))
-    : []
+  const { text, tool_calls } = read_chat_message(message, (entry) => parse_tool_call(entry, dialect.name))
   const raw_usage: unknown = Reflect.get(payload, 'usage')
   const result = with_reasoning_content(
     {
-      text: typeof content === 'string' ? content : '',
+      text,
       tool_calls,
       finish_reason: map_chat_finish_reason(Reflect.get(choice, 'finish_reason')),
       usage: map_chat_usage(raw_usage, dialect),

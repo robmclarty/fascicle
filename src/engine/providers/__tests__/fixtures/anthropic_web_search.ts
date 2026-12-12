@@ -80,7 +80,7 @@ export function web_search_json(stop_reason = 'end_turn'): Record<string, unknow
 }
 
 /** The stream as `[event, data]` pairs, each `data` the JSON text it arrives as. */
-export function web_search_sse_events(stop_reason = 'end_turn'): ReadonlyArray<readonly [string, string]> {
+function web_search_sse_events(stop_reason = 'end_turn'): ReadonlyArray<readonly [string, string]> {
   return [
     ['message_start', JSON.stringify({ type: 'message_start', message: { id: 'msg_01G...', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: USAGE_START } })],
     ['content_block_start', '{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}'],

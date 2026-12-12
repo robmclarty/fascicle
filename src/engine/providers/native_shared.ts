@@ -496,6 +496,24 @@ export function parse_tool_call_arguments(
 }
 
 /**
+ * Read a chat-shaped response message: its text, or `''` when the content
+ * isn't a string, and its tool calls, each wire entry passed with its
+ * position to the wire's own parser. A message with no `tool_calls` array
+ * has none.
+ */
+export function read_chat_message<call>(
+  message: object,
+  parse_call: (entry: unknown, ordinal: number) => call,
+): { text: string; tool_calls: call[] } {
+  const content: unknown = Reflect.get(message, 'content')
+  const raw_tool_calls: unknown = Reflect.get(message, 'tool_calls')
+  return {
+    text: typeof content === 'string' ? content : '',
+    tool_calls: Array.isArray(raw_tool_calls) ? raw_tool_calls.map((entry, ordinal) => parse_call(entry, ordinal)) : [],
+  }
+}
+
+/**
  * Fold engine messages into a wire's message array by role. Serves the wires
  * whose messages map 1:1 in place (chat/completions, Ollama's /api/chat); the
  * Messages API's system-hoisting and role-merging rules live in its own

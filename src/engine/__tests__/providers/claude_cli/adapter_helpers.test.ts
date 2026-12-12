@@ -13,6 +13,14 @@ import {
   no_result_error,
 } from '../../../providers/claude_cli/adapter.js'
 
+/**
+ * Narrow an error to one class, failing the test when it is some other kind.
+ */
+function as_instance<T>(err: unknown, cls: abstract new (...args: never[]) => T): T {
+  if (!(err instanceof cls)) throw new Error(`expected an instance of ${cls.name}, got ${String(err)}`)
+  return err
+}
+
 const EXIT_ACTION = ': run `claude -p hello` in the same directory to see whether the CLI works by itself'
 
 describe('effort_env_for_claude_cli', () => {
@@ -159,7 +167,7 @@ describe('classify_close_error', () => {
     const err = classify_close_error(1, null, 'Error: unauthorized request')
     expect(err).toBeInstanceOf(provider_auth_error)
     expect(err.message).toBe('claude CLI reported an auth failure: Error: unauthorized request: run claude auth login')
-    expect((err as provider_auth_error).refresh_command).toBe('claude auth login')
+    expect(as_instance(err, provider_auth_error).refresh_command).toBe('claude auth login')
   })
 
   it('names the refresh command alone when the CLI gave no reason', () => {
@@ -179,11 +187,11 @@ describe('classify_close_error', () => {
   it("classifies Claude Code's own sandbox failing to start from stderr", () => {
     const err = classify_close_error(1, null, SANDBOX_START_FAILED)
     expect(err).toBeInstanceOf(claude_cli_error)
-    expect((err as claude_cli_error).reason).toBe('sandbox_unavailable')
+    expect(as_instance(err, claude_cli_error).reason).toBe('sandbox_unavailable')
     expect(err.message).toContain("Claude Code's sandbox couldn't start")
     expect(err.message).toContain('bubblewrap and socat')
     expect(err.message).toContain(SANDBOX_START_FAILED)
-    expect((err as claude_cli_error).stderr_snippet).toBe(SANDBOX_START_FAILED)
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe(SANDBOX_START_FAILED)
   })
 
   it("classifies Claude Code's own sandbox failing to start from the error result", () => {
@@ -191,24 +199,24 @@ describe('classify_close_error', () => {
       is_error: true,
       final_text: SANDBOX_START_FAILED,
     })
-    expect((err as claude_cli_error).reason).toBe('sandbox_unavailable')
+    expect(as_instance(err, claude_cli_error).reason).toBe('sandbox_unavailable')
     expect(err.message).toContain(SANDBOX_START_FAILED)
   })
 
   it('classifies a missing sandbox binary', () => {
     const err = classify_close_error(127, null, 'bwrap: command not found')
     expect(err).toBeInstanceOf(claude_cli_error)
-    expect((err as claude_cli_error).reason).toBe('sandbox_unavailable')
+    expect(as_instance(err, claude_cli_error).reason).toBe('sandbox_unavailable')
     expect(err.message).toBe(
       "sandbox binary unavailable: bwrap: command not found: install the binary that it names and put it on PATH. A providers.claude_cli.sandbox.kind of 'bwrap' or 'greywall' can switch to kind: 'claude_code' instead, which needs no wrapper on macOS and needs bubblewrap and socat on Linux",
     )
-    expect((err as claude_cli_error).stderr_snippet).toBe('bwrap: command not found')
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe('bwrap: command not found')
   })
 
   it('quotes a missing sandbox binary\'s stderr without its closing newline, and keeps the snippet raw', () => {
     const err = classify_close_error(127, null, 'greywall: command not found\n')
     expect(err.message).toMatch(/^sandbox binary unavailable: greywall: command not found: install the binary/)
-    expect((err as claude_cli_error).stderr_snippet).toBe('greywall: command not found\n')
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe('greywall: command not found\n')
   })
 
   it('never tells a missing-binary reader that claude_code needs nothing', () => {
@@ -221,37 +229,37 @@ describe('classify_close_error', () => {
     const stderr = 'bwrap: execvp /home/me/.local/bin/claude: No such file or directory\n'
     const err = classify_close_error(1, null, stderr)
     expect(err).toBeInstanceOf(claude_cli_error)
-    expect((err as claude_cli_error).reason).toBe('binary_not_found')
+    expect(as_instance(err, claude_cli_error).reason).toBe('binary_not_found')
     expect(err.message).toBe(
       `bwrap ran but found no claude binary at '/home/me/.local/bin/claude' inside its sandbox, which binds only /usr, /bin, /lib, /lib64, and additional_write_paths: ${stderr.trim()}: point providers.claude_cli.binary at a claude under one of those, or switch the sandbox to kind: 'claude_code', which wraps nothing`,
     )
-    expect((err as claude_cli_error).stderr_snippet).toBe(stderr)
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe(stderr)
   })
 
   it('leaves other bwrap exec failures to the later classifications', () => {
     const err = classify_close_error(1, null, 'bwrap: execvp /usr/bin/claude: Permission denied')
-    expect((err as claude_cli_error).reason).toBe('subprocess_exit')
+    expect(as_instance(err, claude_cli_error).reason).toBe('subprocess_exit')
   })
 
   it('requires both sandbox and not-found markers for the sandbox classification', () => {
     // "not found" alone (no sandbox/bwrap/greywall token) is an ordinary exit.
     const err = classify_close_error(1, null, 'config file not found')
-    expect((err as claude_cli_error).reason).toBe('subprocess_exit')
+    expect(as_instance(err, claude_cli_error).reason).toBe('subprocess_exit')
   })
 
   it('classifies an ordinary non-zero exit with code and stderr', () => {
     const err = classify_close_error(2, null, 'boom')
     expect(err).toBeInstanceOf(claude_cli_error)
-    expect((err as claude_cli_error).reason).toBe('subprocess_exit')
+    expect(as_instance(err, claude_cli_error).reason).toBe('subprocess_exit')
     expect(err.message).toBe(`claude CLI exited with code 2: boom${EXIT_ACTION}`)
-    expect((err as claude_cli_error).status).toBe(2)
-    expect((err as claude_cli_error).stderr_snippet).toBe('boom')
+    expect(as_instance(err, claude_cli_error).status).toBe(2)
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe('boom')
   })
 
   it('quotes stderr without its closing newline, so the action stays on the same line', () => {
     const err = classify_close_error(1, null, 'boom\n')
     expect(err.message).toBe(`claude CLI exited with code 1: boom${EXIT_ACTION}`)
-    expect((err as claude_cli_error).stderr_snippet).toBe('boom\n')
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe('boom\n')
   })
 
   it('treats a stderr of only whitespace as no reason', () => {
@@ -272,13 +280,13 @@ describe('classify_close_error', () => {
   it('includes the signal and omits the status when terminated by a signal', () => {
     const err = classify_close_error(null, 'SIGTERM', 'killed')
     expect(err.message).toBe(`claude CLI exited with code null (signal SIGTERM): killed${EXIT_ACTION}`)
-    expect((err as claude_cli_error).status).toBeUndefined()
+    expect(as_instance(err, claude_cli_error).status).toBeUndefined()
   })
 
   it('truncates the stderr snippet to 512 characters', () => {
     const long = 'x'.repeat(600)
     const err = classify_close_error(1, null, long)
-    expect((err as claude_cli_error).stderr_snippet).toHaveLength(512)
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toHaveLength(512)
   })
 
   it('classifies a logged-out session from the stream, in the CLI\'s own words', () => {
@@ -289,7 +297,7 @@ describe('classify_close_error', () => {
     })
     expect(err).toBeInstanceOf(provider_auth_error)
     expect(err.message).toBe('claude CLI reported an auth failure: Not logged in · Please run /login: run claude auth login')
-    expect((err as provider_auth_error).refresh_command).toBe('claude auth login')
+    expect(as_instance(err, provider_auth_error).refresh_command).toBe('claude auth login')
   })
 
   it('leaves any other stream error code to the later classifications', () => {
@@ -298,14 +306,14 @@ describe('classify_close_error', () => {
       final_text: 'API Error: 529 overloaded',
       api_error: 'server_error',
     })
-    expect((err as claude_cli_error).reason).toBe('subprocess_exit')
+    expect(as_instance(err, claude_cli_error).reason).toBe('subprocess_exit')
   })
 
   it('carries an error result\'s text when stderr is empty', () => {
     const err = classify_close_error(1, null, '', { is_error: true, final_text: 'API Error: 529 overloaded' })
-    expect((err as claude_cli_error).reason).toBe('subprocess_exit')
+    expect(as_instance(err, claude_cli_error).reason).toBe('subprocess_exit')
     expect(err.message).toBe(`claude CLI exited with code 1: API Error: 529 overloaded${EXIT_ACTION}`)
-    expect((err as claude_cli_error).stderr_snippet).toBe('')
+    expect(as_instance(err, claude_cli_error).stderr_snippet).toBe('')
   })
 
   it('prefers stderr over the error result\'s text', () => {

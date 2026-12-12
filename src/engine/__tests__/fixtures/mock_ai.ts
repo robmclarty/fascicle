@@ -220,10 +220,6 @@ export function enqueue_stream_script(script: FakeStreamScript): void {
   mock_state.stream_text_scripts.push(() => script)
 }
 
-export function enqueue_stream_error(err: Error): void {
-  mock_state.stream_text_scripts.push(() => err)
-}
-
 export function make_text_result(
   text: string,
   usage?: { input_tokens?: number; output_tokens?: number },

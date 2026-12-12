@@ -1,3 +1,10 @@
+/** Read a stream of lines to its end, keeping none of them. */
+async function drain_lines(lines: AsyncIterable<string>): Promise<void> {
+  const iterator = lines[Symbol.asyncIterator]()
+  let next = await iterator.next()
+  while (next.done !== true) next = await iterator.next()
+}
+
 /**
  * Subprocess lifecycle tests.
  *
@@ -74,7 +81,7 @@ describe('create_spawn_runtime: spawn options', () => {
     })
   
     // Consume stdout so the child can finish.
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     await session.wait_close()
   
     expect(session.child.spawnfile).toBe(MOCK_CLAUDE_PATH)
@@ -136,7 +143,7 @@ describe('create_spawn_runtime: spawn options', () => {
       startup_timeout_ms: 0,
       stall_timeout_ms: 0,
     })
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     const err = await session.wait_close().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(claude_cli_error)
     if (err instanceof claude_cli_error) {
@@ -159,7 +166,7 @@ describe('create_spawn_runtime: spawn options', () => {
       stall_timeout_ms: 0,
       spawn_failure_reason: 'sandbox_unavailable',
     })
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     const err = await session.wait_close().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(claude_cli_error)
     if (err instanceof claude_cli_error) {
@@ -238,7 +245,7 @@ describe('live_children registry', () => {
     expect(runtime.live_children.has(session.child)).toBe(true)
   
     // drain + close.
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     await session.wait_close()
     await wait_for_exit(session.child, 2000)
   
@@ -277,10 +284,10 @@ describe('live_children registry', () => {
     expect(rt_b.live_children.has(sa.child)).toBe(false)
   
     const drain_a = (async (): Promise<void> => {
-      for await (const _ of sa.stdout_lines) void _
+      await drain_lines(sa.stdout_lines)
     })()
     const drain_b = (async (): Promise<void> => {
-      for await (const _ of sb.stdout_lines) void _
+      await drain_lines(sb.stdout_lines)
     })()
     await Promise.all([drain_a, drain_b])
     await sa.wait_close()
@@ -463,7 +470,7 @@ describe('dispose_all', () => {
       startup_timeout_ms: 0,
       stall_timeout_ms: 0,
     })
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     await session.wait_close()
     await wait_for_exit(session.child, 2000)
     // 'close' already removed the child from live_children, so dispose_all
@@ -538,7 +545,7 @@ describe('cwd forwarding', () => {
       stall_timeout_ms: 0,
       cwd,
     })
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     await session.wait_close()
 
     const snapshot = JSON.parse(await readFile(handle.record_path, 'utf8')) as {
@@ -563,7 +570,7 @@ describe('startup and stall timers', () => {
       stall_timeout_ms: 0,
     })
     const drain = (async (): Promise<void> => {
-      for await (const _ of session.stdout_lines) void _
+      await drain_lines(session.stdout_lines)
     })()
     const err = await session.wait_close().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(claude_cli_error)
@@ -627,7 +634,7 @@ describe('startup and stall timers', () => {
       stall_timeout_ms: 200,
     })
     const drain = (async (): Promise<void> => {
-      for await (const _ of session.stdout_lines) void _
+      await drain_lines(session.stdout_lines)
     })()
     const err = await session.wait_close().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(claude_cli_error)
@@ -682,7 +689,7 @@ describe('stderr capture', () => {
       startup_timeout_ms: 0,
       stall_timeout_ms: 0,
     })
-    for await (const _ of session.stdout_lines) void _
+    await drain_lines(session.stdout_lines)
     const outcome = await session.wait_close()
     expect(outcome.stderr).toBe('warning: heads up')
     await runtime.dispose_all()
@@ -705,7 +712,7 @@ describe('abort during a run', () => {
       abort: ctrl.signal,
     })
     const drain = (async (): Promise<void> => {
-      for await (const _ of session.stdout_lines) void _
+      await drain_lines(session.stdout_lines)
     })()
     await new Promise((r) => setTimeout(r, 100))
     ctrl.abort('user-cancelled')
@@ -737,7 +744,7 @@ describe('termination reasons', () => {
       stall_timeout_ms: 0,
     })
     const drain = (async (): Promise<void> => {
-      for await (const _ of session.stdout_lines) void _
+      await drain_lines(session.stdout_lines)
     })()
     session.request_terminate('disposed')
 
@@ -764,7 +771,7 @@ describe('termination reasons', () => {
       stall_timeout_ms: 0,
     })
     const drain = (async (): Promise<void> => {
-      for await (const _ of session.stdout_lines) void _
+      await drain_lines(session.stdout_lines)
     })()
     session.request_terminate('disposed')
     session.request_terminate('abort') // must be ignored: first reason wins

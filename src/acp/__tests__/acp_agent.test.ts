@@ -1857,7 +1857,8 @@ describe('acp_agent: stored turns', () => {
         to_input: (turn: AcpTurn) => turn,
         session_store: checkpoint_session_store(store),
       })
-    const [a, b] = await Promise.all([open_session(await make()), open_session(await make())])
+    const [agent_a, agent_b] = await Promise.all([make(), make()])
+    const [a, b] = await Promise.all([open_session(agent_a), open_session(agent_b)])
     await Promise.all([a.session.prompt('from a'), b.session.prompt('from b')])
     const listed = await a.agent.request('session/list', {})
     expect(listed.sessions.map((info) => info.title ?? '').toSorted()).toEqual(['from a', 'from b'])

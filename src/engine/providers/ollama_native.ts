@@ -49,6 +49,7 @@ import {
   map_messages_by_role,
   parse_tool_call_arguments,
   protocol_error,
+  read_chat_message,
   split_assistant_parts,
 } from './native_shared.js'
 import { to_chat_tools } from './openai_compatible_native.js'
@@ -269,14 +270,12 @@ export function parse_ollama_chat(payload: unknown, step_index: number): TurnRes
   if (message === null || message === undefined || typeof message !== 'object') {
     throw protocol_error('ollama', 'response has no message')
   }
-  const content: unknown = Reflect.get(message, 'content')
-  const raw_tool_calls: unknown = Reflect.get(message, 'tool_calls')
-  const tool_calls = Array.isArray(raw_tool_calls)
-    ? raw_tool_calls.map((entry, ordinal) => parse_ollama_tool_call(entry, ordinal, step_index))
-    : []
+  const { text, tool_calls } = read_chat_message(message, (entry, ordinal) =>
+    parse_ollama_tool_call(entry, ordinal, step_index),
+  )
   const reported = map_ollama_reported(payload)
   return {
-    text: typeof content === 'string' ? content : '',
+    text,
     tool_calls,
     finish_reason: map_ollama_finish_reason(
       Reflect.get(payload, 'done_reason'),

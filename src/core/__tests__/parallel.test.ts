@@ -39,7 +39,7 @@ describe('parallel', () => {
       either: 1,
       flagged: true,
     })
-    void rejects_list
+    expect([rejects_list]).toHaveLength(1)
   })
 
   it('runs two children concurrently', async () => {

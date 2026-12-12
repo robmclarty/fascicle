@@ -53,6 +53,12 @@ const SYSTEM = [
   'Then reply with the raw output or error, verbatim, and nothing more.',
 ].join(' ')
 
+/** Print one line of what a probe saw, for the reader of a live run. */
+function say(line: string): void {
+  // oxlint-disable-next-line no-console
+  console.info(line)
+}
+
 /** Every tool output and error that a result carries, as one string. */
 function tool_outputs(result: GenerateResult): string {
   return result.tool_calls
@@ -124,7 +130,7 @@ describe.skipIf(!enabled)('live: claude_cli under the claude_code sandbox', () =
 
   beforeAll(async () => {
     const version = execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim()
-    console.log(`claude --version: ${version}`)
+    say(`claude --version: ${version}`)
     cwd = await mkdtemp(join(tmpdir(), 'fascicle-sandbox-live-'))
     outside = await mkdtemp(join(tmpdir(), 'fascicle-sandbox-outside-'))
     denied = await mkdtemp(join(tmpdir(), 'fascicle-sandbox-denied-'))
@@ -210,7 +216,7 @@ describe.skipIf(!enabled)('live: claude_cli under the claude_code sandbox', () =
     const result = await probe(`Run this with the Bash tool: ${command}`, ['Bash'])
     expect_tool_ran(result, 'Bash')
     const outputs = tool_outputs(result)
-    console.log(`localhost without allow_local_binding: ${outputs.match(/HTTP_\d{3}/)?.[0] ?? 'no code'}`)
+    say(`localhost without allow_local_binding: ${outputs.match(/HTTP_\d{3}/)?.[0] ?? 'no code'}`)
     expect(outputs, 'curl never ran, so the sandbox went untested').toMatch(/HTTP_\d{3}/)
     expect(outputs).not.toContain('HTTP_200')
     const body_path = join(cwd, body_file)
@@ -225,7 +231,7 @@ describe.skipIf(!enabled)('live: claude_cli under the claude_code sandbox', () =
     expect_tool_ran(result, 'Bash')
     const outputs = tool_outputs(result)
     const codes = outputs.match(/HTTP_\d{3}/g) ?? []
-    console.log(`localhost with allow_local_binding, then ${BLOCKED_DOMAIN}: ${codes.join(' ') || 'no codes'}`)
+    say(`localhost with allow_local_binding, then ${BLOCKED_DOMAIN}: ${codes.join(' ') || 'no codes'}`)
     expect(codes, 'curl never ran twice, so the sandbox went untested').toHaveLength(2)
     expect(codes[0]).toBe('HTTP_200')
     expect(codes[1]).not.toBe('HTTP_200')

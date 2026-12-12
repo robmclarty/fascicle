@@ -51,7 +51,7 @@ function concat(parts: ReadonlyArray<Uint8Array>): Uint8Array {
 }
 
 /** Encode one ConverseStream event as a framed event-stream message. */
-export function encode_event_stream_message(event_type: string, payload: unknown): Uint8Array {
+function encode_event_stream_message(event_type: string, payload: unknown): Uint8Array {
   const headers = concat([
     encode_header(':event-type', event_type),
     encode_header(':content-type', 'application/json'),

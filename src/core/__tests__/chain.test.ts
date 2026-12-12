@@ -210,7 +210,7 @@ vdescribe('chain', () => {
     const rejected = () =>
       // @ts-expect-error the input type was never stated, so no real input is accepted
       run(untyped, 'real', { install_signal_handlers: false })
-    void rejected
+    expect([rejected]).toHaveLength(1)
 
     const typed = chain()
       .input<string>()
@@ -222,8 +222,7 @@ vdescribe('chain', () => {
     const refined = chain('q').input<string>()
     const direct: Chain<string, { readonly q: string }> = chain<string, 'q'>('q')
     const same: Chain<string, { readonly q: string }> = refined
-    void direct
-    void same
+    expect([direct, same]).toHaveLength(2)
 
     const flow = refined.step('len', ({ q }) => q.length).output(({ len }) => len * 2)
     expect(await run(flow, 'abcd', { install_signal_handlers: false })).toBe(8)
@@ -319,9 +318,7 @@ vdescribe('chain', () => {
     const ok: Step<number, number> = typed
     // @ts-expect-error the chain's output is a number, not a string
     const wrong: Step<number, string> = typed
-    void ok
-    void wrong
-    expect(true).toBe(true)
+    expect([ok, wrong]).toHaveLength(2)
   })
 })
 

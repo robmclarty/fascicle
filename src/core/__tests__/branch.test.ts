@@ -31,7 +31,7 @@ describe('branch', () => {
     expect(await run(maybe_divide, { a: 6, b: 0 }, { install_signal_handlers: false })).toBeNull()
     // @ts-expect-error the union holds a null, so the output isn't always a number
     const as_number: number = await run(maybe_divide, { a: 6, b: 3 }, { install_signal_handlers: false })
-    void as_number
+    expect([as_number]).toHaveLength(1)
 
     // Naming one output type still holds both arms to it.
     branch<Pair, string>({

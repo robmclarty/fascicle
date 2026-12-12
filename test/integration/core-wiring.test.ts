@@ -43,10 +43,6 @@ function normalize_events(
       ts: _ts,
       ...rest
     } = e
-    void _span_id
-    void _parent
-    void _run_id
-    void _ts
     return rest
   })
 }

@@ -105,6 +105,9 @@ async function connect(config: A2aStepConfig): Promise<Remote> {
   const sdk = await load_a2a_client()
   const fetch_with_headers = scoped_fetch(config.url, config.headers)
   const factory = new sdk.client.ClientFactory({
+    // The SDK types its options as a class it never exports, so a plain object
+    // is the only way to construct one.
+    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment
     transports: [new sdk.client.JsonRpcTransportFactory({ fetchImpl: fetch_with_headers })],
     cardResolver: new sdk.client.DefaultAgentCardResolver({ fetchImpl: fetch_with_headers }),
   })

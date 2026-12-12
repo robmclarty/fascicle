@@ -150,12 +150,7 @@ describe('sequence', () => {
     const dynamic: Array<Step<number, number>> = [step('inc', (n: number) => n + 1)]
     const dynamic_ok: Step<number, number> = sequence(dynamic)
 
-    void ok
-    void wrong
-    void loose_ok
-    void width_ok
-    void dynamic_ok
-    expect(true).toBe(true)
+    expect([ok, wrong, loose_ok, width_ok, dynamic_ok]).toHaveLength(5)
   })
 
   it('type-checks homogeneous runtime arrays as Step<T, T>', () => {
@@ -176,9 +171,7 @@ describe('sequence', () => {
     // @ts-expect-error runtime arrays must be homogeneous Step<T, T>
     sequence(hetero)
 
-    void homog_ok
-    void rejects_wrong_input
-    expect(true).toBe(true)
+    expect([homog_ok, rejects_wrong_input]).toHaveLength(2)
   })
 
   it('type-checks spread segments inside literal tuples', () => {
@@ -215,9 +208,6 @@ describe('sequence', () => {
     // @ts-expect-error a leading spread cannot end in a non-unifiable step
     sequence([...mids, to_str])
 
-    void mid_spread
-    void trailing
-    void leading
-    expect(true).toBe(true)
+    expect([mid_spread, trailing, leading]).toHaveLength(3)
   })
 })
