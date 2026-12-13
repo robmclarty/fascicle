@@ -68,8 +68,8 @@ export type EffortTranslation = {
  * the capability table it keeps (adaptive thinking or a budget for Claude,
  * `thinkingLevel` or a budget for Gemini, `reasoningEffort` for OpenAI).
  * Unset and `none` send neither, leaving the SDK's provider default in place.
- * The anthropic, bedrock, google, and openai ai_sdk adapters all translate
- * this way.
+ * The anthropic ai_sdk adapter translates this way directly. An adapter with
+ * its own off field uses this mapping for unset and for every other level.
  */
 export function translate_effort_to_sdk_reasoning(effort: EffortLevel | undefined): EffortTranslation {
   if (effort === undefined || effort === 'none') return { provider_options: {}, effort_ignored: false }

@@ -28,8 +28,8 @@ describe('anthropic ai_sdk effort translation', () => {
     },
   )
 
-  it('sends neither a reasoning level nor provider options for none', () => {
-    expect(adapter.translate_effort('none')).toStrictEqual({
+  it.each([undefined, 'none'] as const)('sends neither a reasoning level nor provider options for %s', (effort) => {
+    expect(adapter.translate_effort(effort)).toStrictEqual({
       provider_options: {},
       effort_ignored: false,
     })

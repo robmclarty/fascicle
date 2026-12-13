@@ -5,6 +5,7 @@
 ### Changed
 
 - **Effort now distinguishes an unset value from `'none'`.** Leaving `effort` unset keeps the provider's own default instead of being resolved to `'none'`, while an explicit `'none'` asks for thinking off. An app that sets `effort: 'none'` or `default_effort: 'none'` on OpenAI, Gemini, Bedrock, OpenRouter, or Ollama now turns thinking off where it used to get the provider default. A custom native adapter now reads `TurnRequest.effort` as optional, and a custom ai_sdk adapter's `translate_effort` must accept `undefined`. A capture made with no effort records none and lets the replaying engine's defaults apply, while a capture that recorded `'none'` replays that value, which now means off.
+- **Explicit `'none'` reaches the AI SDK providers' own off switches.** Anthropic sends no reasoning field, OpenAI sends `reasoningEffort: 'none'`, Gemini sends a zero thinking budget, and Bedrock sends disabled reasoning. These fields sit below caller `provider_options`, which still win. A model that cannot turn reasoning off can refuse the request with a 400 on OpenAI, Gemini, Bedrock, or OpenRouter; leave effort unset to keep the model's default.
 
 ## v0.20.4 — 2026-12-12
 

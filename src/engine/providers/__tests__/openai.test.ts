@@ -6,8 +6,8 @@ import {
 import { engine_config_error } from '../../errors.js'
 import { resolve_transport } from '../types.js'
 
-// The level goes to the AI SDK's own `reasoning`
-// option, which @ai-sdk/openai maps per model, and no provider options are built.
+// Levels go to the AI SDK's own `reasoning` option. Explicit none uses
+// OpenAI's own off field because the peer would downgrade portable none.
 describe('openai ai_sdk effort translation', () => {
   const adapter = create_openai_adapter({ api_key: 'secret' })
   if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
@@ -23,9 +23,16 @@ describe('openai ai_sdk effort translation', () => {
     },
   )
 
-  it('sends neither a reasoning level nor provider options for none', () => {
-    expect(adapter.translate_effort('none')).toStrictEqual({
+  it('sends neither a reasoning level nor provider options for unset', () => {
+    expect(adapter.translate_effort(undefined)).toStrictEqual({
       provider_options: {},
+      effort_ignored: false,
+    })
+  })
+
+  it("derives OpenAI's own off field for none", () => {
+    expect(adapter.translate_effort('none')).toStrictEqual({
+      provider_options: { openai: { reasoningEffort: 'none' } },
       effort_ignored: false,
     })
   })

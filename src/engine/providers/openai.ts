@@ -5,14 +5,15 @@
  * @ai-sdk/openai as an optional peer; 'native' builds the openai dialect of
  * the shared OpenAI-compatible core, with Bearer auth, an
  * OpenAI-Organization header, `max_completion_tokens`, and
- * `reasoning_effort` (clamped to `high`). On the AI SDK, effort goes through
+ * `reasoning_effort` (clamped to `high`). On the AI SDK, levels go through
  * the SDK's own `reasoning` option, which @ai-sdk/openai passes on as
- * `reasoningEffort`. Non-reasoning models silently ignore the effort field
- * (providers without reasoning support drop it; signaling is model-specific
- * and handled by the orchestrator via the `effort_ignored` flag).
+ * `reasoningEffort`. Explicit `'none'` derives that field directly because the
+ * peer would downgrade portable `none`. Non-reasoning models silently ignore
+ * the effort field (providers without reasoning support drop it; signaling is
+ * model-specific and handled by the orchestrator via the `effort_ignored` flag).
  */
 
-import type { ProviderInit, UsageTotals } from '../types.js'
+import type { EffortLevel, ProviderInit, UsageTotals } from '../types.js'
 import {
   default_normalize_usage,
   load_optional_peer,
@@ -46,6 +47,18 @@ type OpenaiSdk = {
  */
 export function normalize_openai_usage(raw: RawProviderUsage | undefined): UsageTotals {
   return default_normalize_usage(raw)
+}
+
+/**
+ * Translate an effort for OpenAI's ai_sdk peer. Portable `none` becomes the
+ * lowest level on this peer, so an explicit off request instead derives
+ * `reasoningEffort: 'none'` beneath the caller's provider options.
+ */
+function translate_openai_effort(effort: EffortLevel | undefined) {
+  if (effort === 'none') {
+    return { provider_options: { openai: { reasoningEffort: 'none' } }, effort_ignored: false }
+  }
+  return translate_effort_to_sdk_reasoning(effort)
 }
 
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
@@ -131,7 +144,7 @@ const create_openai_ai_sdk_adapter = (init: ProviderInit): AiSdkProviderAdapter 
       const provider = sdk.createOpenAI(config)
       return provider(model_id)
     },
-    translate_effort: translate_effort_to_sdk_reasoning,
+    translate_effort: translate_openai_effort,
     normalize_usage: normalize_openai_usage,
     supports: (capability) => SUPPORTED.has(capability),
     prompt_cache: 'automatic',

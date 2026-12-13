@@ -1,12 +1,13 @@
 /**
  * Google Gemini provider adapter.
  *
- * Wraps @ai-sdk/google as an optional peer. Effort goes through the AI SDK's
+ * Wraps @ai-sdk/google as an optional peer. Levels go through the AI SDK's
  * own `reasoning` option, which @ai-sdk/google maps per model: `thinkingLevel`
- * on Gemini 3 and a `thinkingBudget` on Gemini 2.5.
+ * on Gemini 3 and a `thinkingBudget` on Gemini 2.5. Explicit `'none'` derives
+ * a zero budget directly because the peer would downgrade portable `none`.
  */
 
-import type { ProviderInit, UsageTotals } from '../types.js'
+import type { EffortLevel, ProviderInit, UsageTotals } from '../types.js'
 import {
   default_normalize_usage,
   load_optional_peer,
@@ -31,6 +32,21 @@ export function normalize_google_usage(raw: RawProviderUsage | undefined): Usage
   // Google never reports cache-write tokens, and `default_normalize_usage` only
   // sets that field when the raw payload carries it, so the default is exact.
   return default_normalize_usage(raw)
+}
+
+/**
+ * Translate an effort for Google's ai_sdk peer. Portable `none` becomes the
+ * lowest level on this peer, so an explicit off request instead derives a zero
+ * thinking budget beneath the caller's provider options.
+ */
+function translate_google_effort(effort: EffortLevel | undefined) {
+  if (effort === 'none') {
+    return {
+      provider_options: { google: { thinkingConfig: { thinkingBudget: 0 } } },
+      effort_ignored: false,
+    }
+  }
+  return translate_effort_to_sdk_reasoning(effort)
 }
 
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
@@ -63,7 +79,7 @@ export const create_google_adapter = (init: ProviderInit): AiSdkProviderAdapter 
       const provider = sdk.createGoogleGenerativeAI(config)
       return provider(model_id)
     },
-    translate_effort: translate_effort_to_sdk_reasoning,
+    translate_effort: translate_google_effort,
     normalize_usage: normalize_google_usage,
     supports: (capability) => SUPPORTED.has(capability),
     prompt_cache: 'automatic',

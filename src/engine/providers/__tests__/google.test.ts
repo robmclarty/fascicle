@@ -5,8 +5,8 @@ import {
 } from '../google.js'
 import { engine_config_error } from '../../errors.js'
 
-// The level goes to the AI SDK's own `reasoning`
-// option, which @ai-sdk/google maps per model, and no provider options are built.
+// Levels go to the AI SDK's own `reasoning` option. Explicit none uses a zero
+// thinking budget because the peer would downgrade portable none.
 describe('google ai_sdk effort translation', () => {
   const adapter = create_google_adapter({ api_key: 'secret' })
   if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
@@ -22,9 +22,16 @@ describe('google ai_sdk effort translation', () => {
     },
   )
 
-  it('sends neither a reasoning level nor provider options for none', () => {
-    expect(adapter.translate_effort('none')).toStrictEqual({
+  it('sends neither a reasoning level nor provider options for unset', () => {
+    expect(adapter.translate_effort(undefined)).toStrictEqual({
       provider_options: {},
+      effort_ignored: false,
+    })
+  })
+
+  it('derives a zero thinking budget for none', () => {
+    expect(adapter.translate_effort('none')).toStrictEqual({
+      provider_options: { google: { thinkingConfig: { thinkingBudget: 0 } } },
       effort_ignored: false,
     })
   })

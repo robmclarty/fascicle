@@ -6,8 +6,8 @@ import {
 } from '../bedrock.js'
 import { engine_config_error } from '../../errors.js'
 
-// The level goes to the AI SDK's own `reasoning`
-// option, which @ai-sdk/amazon-bedrock maps per model, and no provider options are built.
+// Levels go to the AI SDK's own `reasoning` option. Explicit none uses
+// Bedrock's disabled reasoning config, beneath any caller-provided value.
 describe('bedrock ai_sdk effort translation', () => {
   const adapter = create_bedrock_adapter({ region: 'us-east-1' })
   if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
@@ -23,9 +23,16 @@ describe('bedrock ai_sdk effort translation', () => {
     },
   )
 
-  it('sends neither a reasoning level nor provider options for none', () => {
-    expect(adapter.translate_effort('none')).toStrictEqual({
+  it('sends neither a reasoning level nor provider options for unset', () => {
+    expect(adapter.translate_effort(undefined)).toStrictEqual({
       provider_options: {},
+      effort_ignored: false,
+    })
+  })
+
+  it('derives disabled reasoning for none', () => {
+    expect(adapter.translate_effort('none')).toStrictEqual({
+      provider_options: { bedrock: { reasoningConfig: { type: 'disabled' } } },
       effort_ignored: false,
     })
   })

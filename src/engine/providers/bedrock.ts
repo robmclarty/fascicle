@@ -19,10 +19,11 @@
  *    credential chain: the SDK never reads `~/.aws/credentials`, so a profile
  *    without exported env vars needs mode 3.
  *
- * Effort goes through the AI SDK's own `reasoning` option, which
+ * Levels go through the AI SDK's own `reasoning` option, which
  * @ai-sdk/amazon-bedrock maps per model into its `reasoningConfig`: adaptive
  * thinking or a budget for Claude, the level itself for the models that take
- * one.
+ * one. Explicit `'none'` derives the disabled config beneath caller options,
+ * so it neither replaces a caller's config nor depends on portable `none`.
  *
  * Guardrails ride `provider_options.bedrock.guardrailConfig`, which the peer
  * rest-spreads into the top level of the Converse command (an undocumented seam,
@@ -40,7 +41,7 @@
  * sent unless the call or the engine asks.
  */
 
-import type { BedrockCredentialProvider, CacheSetting, ProviderInit, UsageTotals } from '../types.js'
+import type { BedrockCredentialProvider, CacheSetting, EffortLevel, ProviderInit, UsageTotals } from '../types.js'
 import {
   default_normalize_usage,
   load_optional_peer,
@@ -140,6 +141,21 @@ export function translate_bedrock_cache(
   if (!is_plain_object(fields) || 'cache_control' in fields) return {}
   const cache_control = cache === '1h' ? { type: 'ephemeral', ttl: '1h' } : { type: 'ephemeral' }
   return { [key]: { additionalModelRequestFields: { ...fields, cache_control } } }
+}
+
+/**
+ * Translate an effort for Bedrock's ai_sdk peer. Portable `none` would replace
+ * a caller's own reasoning config, so an explicit off request instead derives
+ * the disabled shape beneath the caller's provider options.
+ */
+function translate_bedrock_effort(effort: EffortLevel | undefined) {
+  if (effort === 'none') {
+    return {
+      provider_options: { bedrock: { reasoningConfig: { type: 'disabled' } } },
+      effort_ignored: false,
+    }
+  }
+  return translate_effort_to_sdk_reasoning(effort)
 }
 
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
@@ -276,7 +292,7 @@ export const create_bedrock_adapter = (init: ProviderInit): AiSdkProviderAdapter
       )
       return provider(model_id)
     },
-    translate_effort: translate_effort_to_sdk_reasoning,
+    translate_effort: translate_bedrock_effort,
     normalize_usage: normalize_bedrock_usage,
     supports: (capability) => SUPPORTED.has(capability),
     prompt_cache: 'opt_in',
