@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.20.4 — 2026-12-12
 
 ### Added
 
@@ -19,6 +19,7 @@
 ### Internal
 
 - **The docs and the site match the code again, in plainer words.** A sweep against the barrels found pages that still said a paused run can't outlive its process, module lists without `a2a`, a vision error the engine no longer throws, a roadmap that stopped at v0.20.1, and a course pinned to 0.18.0. Those are fixed, along with gaps such as A2A in `SECURITY.md`, setup steps in `CONTRIBUTING.md`, and troubleshooting entries for `provider_capability_error`, `turn_timeout_error`, and durable runs. Dense passages are rewritten so that jargon is explained where it first appears, every example README has the same shape, and the stale screenshots are re-shot.
+- **`pnpm render:svg` draws a docs picture the way resvg does.** [docs/images/README.md](./docs/images/README.md) asks for every picture to be checked in a browser and in resvg, the renderer behind Zed's markdown preview, because resvg ignores some CSS selectors, thins a non-scaling stroke inside a scaled group, and drops a text element that mixes font stacks around an ff, fi, or fl pair. The script renders one picture, or every picture in `docs/images/` when given no path, to a PNG under `.check/svg/`, with `@resvg/resvg-js` as a dev dependency.
 
 ## v0.20.3 — 2026-12-12
 
