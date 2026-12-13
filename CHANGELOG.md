@@ -6,6 +6,7 @@
 
 - **Native Ollama maps `effort` onto its `think` field.** Leaving `effort` unset omits `think` and keeps the model's default, `'none'` sends `think: false`, and `low` through `high` send their level. `xhigh` and `max` send `'high'`, since gpt-oss has no higher level. An explicit `provider_options.ollama.think` still replaces the derived value.
 - **Ollama thinking works on the ai_sdk transport too.** `effort` now reaches the peer's reasoning option instead of being dropped, with `max` normalized to `xhigh` so the peer sends `think: 'high'`. `provider_options.ollama.think` wins over neutral effort: `false` turns thinking off, `true` keeps the model's default, and a level selects that level. Other keys under `provider_options.ollama` still cannot reach the peer, so one `option_ignored` event names them and points raw wire fields at the native transport.
+- **`define_agent` takes `provider_options` in code.** The agent forwards them as its per-call layer, so the engine's `defaults.provider_options` merge beneath them as they do for a direct `generate` call. Frontmatter stays flat, and a `provider_options` line there is still ignored.
 
 ### Changed
 

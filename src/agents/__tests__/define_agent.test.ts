@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { aborted_error, run } from '#core'
 import type { RunContext } from '#core'
+import { create_engine } from '#engine'
 import type { Engine, GenerateOptions, GenerateResult } from '#engine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -982,6 +983,75 @@ describe('define_agent', () => {
         expect(opts?.temperature).toBe(0.2)
         expect(opts?.max_tokens).toBe(512)
         expect(opts?.top_p).toBe(0.7)
+      })
+    })
+
+    it('forwards provider_options from code and ignores a frontmatter provider_options line', async () => {
+      const md = [
+        '---',
+        'name: knobs',
+        'provider_options: frontmatter-stays-flat',
+        '---',
+        '',
+        'body',
+      ].join('\n')
+      await with_tmp_md(md, async (path) => {
+        const { engine, calls } = make_mock_engine({ ok: true })
+        const with_options = define_agent({
+          md_path: path,
+          schema: z.object({ ok: z.boolean() }),
+          engine,
+          provider_options: { ollama: { think: 'high' } },
+        })
+        await run(with_options, {}, { install_signal_handlers: false })
+        expect(calls[0]?.opts.provider_options).toStrictEqual({ ollama: { think: 'high' } })
+
+        const without_options = define_agent({
+          md_path: path,
+          schema: z.object({ ok: z.boolean() }),
+          engine,
+        })
+        await run(without_options, {}, { install_signal_handlers: false })
+        expect(calls[1]?.opts.provider_options).toBeUndefined()
+      })
+    })
+
+    it('merges engine defaults.provider_options beneath the agent call layer', async () => {
+      let seen: unknown
+      const engine = create_engine({
+        providers: { native_mock: {} },
+        defaults: {
+          provider_options: { native_mock: { from_default: true, shared: 'default' } },
+        },
+        custom_providers: {
+          native_mock: () => ({
+            kind: 'native',
+            name: 'native_mock',
+            invoke_turn: async (req) => {
+              seen = req.provider_options
+              return {
+                text: '{"ok":true}',
+                tool_calls: [],
+                finish_reason: 'stop',
+                usage: { input_tokens: 1, output_tokens: 1 },
+              }
+            },
+            supports: () => true,
+          }),
+        },
+      })
+      await with_tmp_md(md_bare, async (path) => {
+        const agent = define_agent({
+          md_path: path,
+          schema: z.object({ ok: z.boolean() }),
+          engine,
+          model: 'test-model',
+          provider_options: { native_mock: { from_agent: true, shared: 'agent' } },
+        })
+        await run(agent, {}, { install_signal_handlers: false })
+      })
+      expect(seen).toStrictEqual({
+        native_mock: { from_default: true, from_agent: true, shared: 'agent' },
       })
     })
 

@@ -16,8 +16,9 @@
  * - With `build_prompt`, the body is the system prompt and `build_prompt(input)`
  *   produces the user message (string, or `{ user, system? }` to override).
  * - `config.model`, `config.provider`, `config.effort`, `config.temperature`,
- *   `config.max_tokens`, `config.top_p`, and `config.schema_repair_attempts`
- *   shape the call from code. Code wins over frontmatter (frontmatter stays
+ *   `config.max_tokens`, `config.top_p`, `config.provider_options`, and
+ *   `config.schema_repair_attempts` shape the call from code. Provider options
+ *   are code-only, since frontmatter stays flat. Code wins over frontmatter (frontmatter stays
  *   the role default when the app threads nothing; the engine default is the
  *   last resort), so a resolved role-to-model table and env overrides actually
  *   reach the call.
@@ -77,6 +78,11 @@ export type DefineAgentConfig<i, o> = {
   readonly provider?: string
   /** Reasoning effort for the call. Wins over frontmatter `effort`. */
   readonly effort?: EffortLevel
+  /**
+   * Provider-specific options for the call, merged over the engine's
+   * defaults.provider_options. Code-only: frontmatter has no nested objects.
+   */
+  readonly provider_options?: Record<string, unknown>
   /** Sampling temperature. Wins over frontmatter `temperature`. */
   readonly temperature?: number
   /** Output token cap. Wins over frontmatter `max_tokens`. */
@@ -290,6 +296,7 @@ function apply_call_knobs<i, o>(
   if (max_tokens !== undefined) opts.max_tokens = max_tokens
   const top_p = config.top_p ?? frontmatter.top_p
   if (top_p !== undefined) opts.top_p = top_p
+  if (config.provider_options !== undefined) opts.provider_options = config.provider_options
 }
 
 /**
