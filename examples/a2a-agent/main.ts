@@ -116,6 +116,9 @@ async function serve_notes(flow: Step<string, string>, port: number, path: strin
     port,
     runs: durable({ store: runs }),
     task_store: tasks,
+    // The answer is what `publish` returns, so the draft a model writes
+    // stays out of the artifact rather than arriving ahead of it.
+    stream: (step_id) => (step_id === 'draft' ? 'none' : 'artifact'),
   })
   return {
     url: server.url,

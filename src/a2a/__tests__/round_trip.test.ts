@@ -353,6 +353,26 @@ describe('a2a_step against a served agent', () => {
 
     expect((await asking).text).toBe('published: notes on v1.2 [approved]')
   })
+
+  it('puts a blank line between the text of separate artifacts, and joins the chunks of one', async () => {
+    const server = await serve(sequence([speaker('lead', ['L1 ', 'L2']), approval(), speaker('tail', ['F1 ', 'F2'])]), {
+      gates: () => 'external',
+    })
+    const { events, logger } = recorder()
+    const asking = run(a2a_step({ id: 'ask', url: server.url }), 'v1.2', logger)
+    const at_the_gate = (event: TrajectoryEvent): boolean =>
+      (event['a2a_status'] as { text?: string } | undefined)?.text?.startsWith('Waiting on "approve"') === true
+    await vi.waitFor(() => {
+      expect(events.some(at_the_gate)).toBe(true)
+    })
+    const emitted = events.find(at_the_gate) as unknown as { a2a_status: { task_id: string } }
+
+    await server.resume(emitted.a2a_status.task_id, { approve: { approved: true } })
+
+    const result = await asking
+    expect(result.artifacts).toHaveLength(2)
+    expect(result.text).toBe('L1 L2\n\nF1 F2')
+  })
 })
 
 describe('a remote question', () => {

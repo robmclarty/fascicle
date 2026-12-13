@@ -264,7 +264,7 @@ export type A2aRequest =
 export type A2aResult = {
   readonly task_id: string
   readonly context_id: string
-  /** The artifacts' text parts, joined. */
+  /** Each artifact's text, with a blank line between one artifact and the next. */
   readonly text: string
   /** Their data parts, in order. */
   readonly data: ReadonlyArray<unknown>

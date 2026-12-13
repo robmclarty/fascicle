@@ -12,6 +12,10 @@
 
 - **`acp.md` is four pages.** At 70 KB it did four jobs. [acp.md](./docs/acp.md) now says what ACP is in plain words and gets an agent running, with a table of error codes and one of every `serve_acp` option, and [acp-sessions.md](./docs/acp-sessions.md), [acp-coding.md](./docs/acp-coding.md), and [acp-relay.md](./docs/acp-relay.md) hold the rest.
 
+### Fixed
+
+- **`a2a_step` keeps separate artifacts apart in `text`.** It joined the text parts of every artifact with nothing between them, so a Fascicle agent that streamed a draft before a question and published an answer after it came back as one run-on line, the draft's last word against the answer's first. The chunks of one artifact still join as they arrived, and a blank line now sits between one artifact and the next. `examples/a2a-agent` routes its draft to `'none'`, so a run with `--model` returns only the published notes.
+
 ### Internal
 
 - **The docs and the site match the code again, in plainer words.** A sweep against the barrels found pages that still said a paused run can't outlive its process, module lists without `a2a`, a vision error the engine no longer throws, a roadmap that stopped at v0.20.1, and a course pinned to 0.18.0. Those are fixed, along with gaps such as A2A in `SECURITY.md`, setup steps in `CONTRIBUTING.md`, and troubleshooting entries for `provider_capability_error`, `turn_timeout_error`, and durable runs. Dense passages are rewritten so that jargon is explained where it first appears, every example README has the same shape, and the stale screenshots are re-shot.

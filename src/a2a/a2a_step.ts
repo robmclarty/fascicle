@@ -81,16 +81,22 @@ function round_key(step_id: string, outgoing: Outgoing): string {
 
 /**
  * What the step resolves for a completed round.
+ *
+ * The text parts of one artifact are chunks of one stream, so they join as
+ * they are. Separate artifacts are separate pieces of work, such as what a
+ * Fascicle agent streamed before a question and its answer after it, so a
+ * blank line keeps them from running together.
  */
 function result_of(round: Extract<Round, { readonly kind: 'completed' }>): A2aResult {
   // `send_round` wrote these artifacts through `to_plain`.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const artifacts = from_plain(round.artifacts) as Artifact[]
   const parts = artifacts.flatMap((artifact) => artifact.parts)
+  const texts = artifacts.map((artifact) => text_of(artifact.parts)).filter((text) => text !== '')
   return {
     task_id: round.task_id,
     context_id: round.context_id,
-    text: text_of(parts),
+    text: texts.join('\n\n'),
     data: data_of(parts),
     artifacts,
   }
