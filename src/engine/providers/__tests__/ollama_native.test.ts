@@ -1,7 +1,7 @@
 /**
  * Ollama native adapter: the daemon's own /api/chat wire.
  * Covers the request mapping (messages, tools, `options` sampling bag, the
- * always-explicit stream flag, effort ignored, provider_options.ollama
+ * always-explicit stream flag, effort mapped onto think, provider_options.ollama
  * passthrough), the NDJSON stream aggregation feeding the one shared
  * parser (streamed equals non-streamed on shared fixtures), the daemon's
  * thinking streamed as reasoning, done_reason / eval-count mapping with
@@ -52,7 +52,6 @@ function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
     abort: new AbortController().signal,
     stream: false,
     model_id: 'llama3.2',
-    effort: 'none',
     ...overrides,
   }
 }
@@ -285,12 +284,12 @@ describe('transport dispatch', () => {
     )
   })
 
-  it('claims text, tools, schema, and streaming; not structured_output, reasoning, or image_input', () => {
+  it('claims text, tools, schema, streaming, and reasoning; not structured_output or image_input', () => {
     const adapter = create_ollama_native_adapter({ base_url: BASE_URL })
-    for (const cap of ['text', 'tools', 'schema', 'streaming'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    for (const cap of ['structured_output', 'reasoning', 'image_input'] as const) {
+    for (const cap of ['structured_output', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(false)
     }
   })
@@ -423,18 +422,34 @@ describe('build_ollama_chat_body', () => {
     expect(build_ollama_chat_body(make_req())).not.toHaveProperty('options')
   })
 
-  it('ignores effort entirely: no reasoning or think field at any level', () => {
-    const body = build_ollama_chat_body(make_req({ effort: 'high' }))
-    expect(body).not.toHaveProperty('reasoning_effort')
+  it('omits think for an unset effort, keeping the model default', () => {
+    const body = build_ollama_chat_body(make_req())
     expect(body).not.toHaveProperty('think')
     expect(body).not.toHaveProperty('options')
+  })
+
+  it('sends think: false for effort none', () => {
+    expect(build_ollama_chat_body(make_req({ effort: 'none' }))['think']).toBe(false)
+  })
+
+  it.each([
+    ['low', 'low'],
+    ['medium', 'medium'],
+    ['high', 'high'],
+    ['xhigh', 'high'],
+    ['max', 'high'],
+  ] as const)('maps effort %s to think %s', (effort, think) => {
+    expect(build_ollama_chat_body(make_req({ effort }))['think']).toBe(think)
   })
 })
 
 describe('provider_options.ollama passthrough', () => {
-  it('rides think and keep_alive through untouched', () => {
+  it('lets passthrough think beat the effort-derived value and rides keep_alive through untouched', () => {
     const body = build_ollama_chat_body(
-      make_req({ provider_options: { ollama: { think: true, keep_alive: '10m' } } }),
+      make_req({
+        effort: 'high',
+        provider_options: { ollama: { think: true, keep_alive: '10m' } },
+      }),
     )
     expect(body['think']).toBe(true)
     expect(body['keep_alive']).toBe('10m')

@@ -6,8 +6,9 @@
  * already served by pointing the `openai` provider's base_url at Ollama's
  * /v1, while this endpoint exposes what that compat layer hides: `options`
  * (num_predict, temperature, top_p, and every other runtime knob),
- * `keep_alive`, and `think`, all reachable raw through
- * `provider_options.ollama`. The wire is its own dialect too:
+ * `keep_alive`, and `think`. Effort derives `think` (unset omits it, `'none'`
+ * sends false, and `xhigh` or `max` clamps to `'high'`), while an explicit
+ * `provider_options.ollama.think` wins. The wire is its own dialect too:
  * newline-delimited JSON frames rather than SSE, tool-call `arguments` as
  * objects rather than JSON strings, no tool-call ids (the adapter
  * synthesizes deterministic ones), and tool results keyed by `tool_name`
@@ -19,8 +20,9 @@
  * classify_provider_error already understands (`status` + `responseHeaders`
  * for HTTP transients, `kind: 'network'` for transport failures), never
  * retried here. Schema requests ride the engine's prompt + parse + repair
- * loop, so `TurnRequest.schema` is intentionally unread; effort is ignored
- * entirely, since thinking is opt-in via `provider_options.ollama.think`.
+ * loop, so `TurnRequest.schema` is intentionally unread. Effort maps onto
+ * `think`: an unset effort sends no field, `'none'` sends false, low through
+ * high send their level, and `xhigh` or `max` sends `'high'`.
  * What the model thinks streams as reasoning chunks and joins no content
  * part, because this wire takes no reasoning back on a later request.
  * Usage is always tolerant: a local daemon that omits eval counts zeroes the
@@ -149,9 +151,14 @@ export function build_ollama_chat_body(req: TurnRequest): Record<string, unknown
   }
   // Tool definitions use the OpenAI function shape verbatim on this endpoint.
   if (req.tools.length > 0) body['tools'] = to_chat_tools(req.tools)
+  // Effort maps onto the daemon's own think control, before passthrough so
+  // provider_options.ollama.think wins. Top levels clamp for gpt-oss.
+  if (req.effort === 'none') body['think'] = false
+  if (req.effort !== undefined && req.effort !== 'none') {
+    body['think'] = req.effort === 'xhigh' || req.effort === 'max' ? 'high' : req.effort
+  }
   // Sampling params live under the runtime's `options` bag, not at the top
-  // level. Effort is intentionally unread: there is no reasoning_effort on
-  // this wire, and `think` is opt-in via provider_options.ollama.
+  // level.
   const options: Record<string, unknown> = {}
   if (req.max_tokens !== undefined) options['num_predict'] = req.max_tokens
   if (req.temperature !== undefined) options['temperature'] = req.temperature
@@ -435,14 +442,14 @@ async function consume_ndjson_response(response: Response, req: TurnRequest): Pr
 // 'structured_output' is intentionally absent: schema rides the prompt +
 // parse + repair loop, parity with native Anthropic, though the daemon's
 // `format` field stays reachable via provider_options.ollama.format.
-// 'reasoning' is absent because effort is ignored on this wire (the daemon's
-// thinking still streams as reasoning chunks); image parts are unmapped on
-// this transport.
+// Image parts are unmapped on this transport. Reasoning is supported because
+// effort derives think, and the daemon's thinking streams as reasoning chunks.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
   'streaming',
+  'reasoning',
 ])
 
 /**
