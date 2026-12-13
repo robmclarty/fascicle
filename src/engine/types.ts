@@ -457,7 +457,7 @@ export type TurnRequest = {
   readonly model_id: string
   readonly system?: string
   readonly schema?: ToolSchema
-  readonly effort: EffortLevel
+  readonly effort?: EffortLevel
   readonly provider_options?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
   readonly temperature?: number
   readonly max_tokens?: number

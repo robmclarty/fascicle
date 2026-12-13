@@ -263,15 +263,15 @@ export function to_chat_tools(tools: ReadonlyArray<Tool>): Array<{
 }
 
 /**
- * Write effort into the body in the dialect's shape. `none` writes nothing,
- * on either shape.
+ * Write effort into the body in the dialect's shape. Unset and `none` write
+ * nothing on either shape.
  */
 function apply_effort(
   body: Record<string, unknown>,
-  effort: EffortLevel,
+  effort: EffortLevel | undefined,
   dialect: OpenAICompatibleDialect,
 ): void {
-  if (effort === 'none') return
+  if (effort === undefined || effort === 'none') return
   if (dialect.effort_shape === 'nested') {
     body['reasoning'] = { effort }
   } else {

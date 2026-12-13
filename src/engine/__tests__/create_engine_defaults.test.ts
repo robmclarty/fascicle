@@ -162,6 +162,20 @@ describe('create_engine folds request-visible defaults into the turn', () => {
     expect(log.requests[0]?.effort).toBe('high')
   })
 
+  it('leaves effort off the turn when neither default nor call sets it', async () => {
+    const log: NativeLog = { requests: [] }
+    const engine = create_engine({
+      providers: { [PROVIDER]: {} },
+      custom_providers: { [PROVIDER]: make_native_factory(log, [text_turn('ok')]) },
+    })
+
+    await engine.generate({ model: MODEL, provider: PROVIDER, prompt: 'hi' })
+
+    expect(log.requests).toHaveLength(1)
+    expect(log.requests[0]?.effort).toBeUndefined()
+    expect('effort' in (log.requests[0] ?? {})).toBe(false)
+  })
+
   it('applies defaults.temperature, max_tokens, and top_p when the call omits them', async () => {
     const log: NativeLog = { requests: [] }
     const engine = create_engine({
@@ -287,7 +301,7 @@ describe('create_engine folds the capture default into generate', () => {
     await native_engine({ requests: [] }, 'turns').generate({ model: MODEL, provider: PROVIDER, prompt: 'hi', trajectory })
     expect(requests()).toStrictEqual([
       {
-        settings: { provider: PROVIDER, model_id: MODEL, effort: 'none' },
+        settings: { provider: PROVIDER, model_id: MODEL },
         tools: [],
         messages: [{ role: 'user', content: 'hi' }],
       },

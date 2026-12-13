@@ -282,6 +282,7 @@ export function to_anthropic_tools(
  * passthrough merged last.
  */
 export function build_messages_body(req: TurnRequest): Record<string, unknown> {
+  const effort = req.effort ?? 'none'
   const { system: hoisted_system, messages } = to_anthropic_messages(req.messages)
   const system_parts = [req.system, hoisted_system].filter(
     (s): s is string => typeof s === 'string' && s.length > 0,
@@ -290,16 +291,16 @@ export function build_messages_body(req: TurnRequest): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: req.model_id,
     messages,
-    // The `none` row is 0, so effort `none` gets the bare default.
-    max_tokens: req.max_tokens ?? ANTHROPIC_THINKING_BUDGETS[req.effort] + DEFAULT_MAX_TOKENS,
+    // The `none` row is 0, so an unset effort and effort `none` get the bare default.
+    max_tokens: req.max_tokens ?? ANTHROPIC_THINKING_BUDGETS[effort] + DEFAULT_MAX_TOKENS,
   }
   if (system_parts.length > 0) body['system'] = system_parts.join('\n\n')
   if (req.tools.length > 0) body['tools'] = to_anthropic_tools(req.tools)
   if (req.stream) body['stream'] = true
-  if (req.effort === 'none') {
+  if (effort === 'none') {
     // The API rejects temperature/top_p alongside thinking, so sampling
-    // params apply only with effort `none` (parity with the @ai-sdk/anthropic
-    // backend, which strips them the same way).
+    // params apply only with effort unset or `none` (parity with the
+    // @ai-sdk/anthropic backend, which strips them the same way).
     if (req.temperature !== undefined) body['temperature'] = req.temperature
     if (req.top_p !== undefined) body['top_p'] = req.top_p
   } else {
@@ -310,7 +311,7 @@ export function build_messages_body(req: TurnRequest): Record<string, unknown> {
     // one for one. The summary is asked for only here, since a `thinking`
     // field with effort `none` would turn thinking on for 4.6 to 4.8.
     body['thinking'] = { type: 'adaptive', display: 'summarized' }
-    body['output_config'] = { effort: req.effort }
+    body['output_config'] = { effort }
   }
   // One top-level cache_control turns on Anthropic's automatic caching, which
   // puts the breakpoint on the request's last cacheable block and moves it

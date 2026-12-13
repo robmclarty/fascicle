@@ -196,7 +196,7 @@ describe('examples smoke', () => {
       await read_turn(session)
       efforts.push(requests[0]?.effort)
     }
-    expect(efforts).toEqual(['none', 'high'])
+    expect(efforts).toEqual([undefined, 'high'])
   })
 
   it('acp_coder offers its login, refuses a thread until the key is there, and builds its engine once, for the first thread', async () => {

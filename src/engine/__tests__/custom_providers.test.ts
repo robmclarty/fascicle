@@ -223,7 +223,7 @@ describe('custom_providers', () => {
     expect(result.steps).toHaveLength(1)
     const req = log.native_requests[0]
     expect(req?.model_id).toBe('nat-1')
-    expect(req?.effort).toBe('none')
+    expect(req?.effort).toBeUndefined()
     // The fake supports streaming, so it is asked for a stream with no on_chunk.
     expect(req?.stream).toBe(true)
     expect(req?.system).toBe('be brief')

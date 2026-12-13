@@ -1676,7 +1676,7 @@ describe('generate: prepare_step (ai_sdk transport)', () => {
 // translate_effort_to_sdk_reasoning gets the level onto the SDK call's own
 // `reasoning` option, and builds no provider options of its own.
 describe('generate: the AI SDK reasoning option', () => {
-  function reasoning_engine() {
+  function reasoning_engine(translate_effort = translate_effort_to_sdk_reasoning) {
     return create_engine({
       providers: { sdk_reasoning: {} },
       custom_providers: {
@@ -1684,7 +1684,7 @@ describe('generate: the AI SDK reasoning option', () => {
           kind: 'ai_sdk',
           name: 'sdk_reasoning',
           build_model: async (model_id: string) => ({ _mock: true, model_id }),
-          translate_effort: translate_effort_to_sdk_reasoning,
+          translate_effort,
           normalize_usage: default_normalize_usage,
           supports: () => true,
         }),
@@ -1718,6 +1718,27 @@ describe('generate: the AI SDK reasoning option', () => {
     await reasoning_engine().generate({ model: 'm', prompt: 'hi', effort: 'none' })
     const params = mock_state.last_generate_text_params as Record<string, unknown>
     expect('reasoning' in params).toBe(false)
+  })
+
+  it('hands an unset effort to translate_effort as undefined and leaves reasoning off', async () => {
+    enqueue_generate_text(make_text_result('ok'))
+    const translate_effort = vi.fn(translate_effort_to_sdk_reasoning)
+    await reasoning_engine(translate_effort).generate({ model: 'm', prompt: 'hi' })
+    expect(translate_effort).toHaveBeenCalledWith(undefined)
+    const params = mock_state.last_generate_text_params as Record<string, unknown>
+    expect('reasoning' in params).toBe(false)
+  })
+
+  it.each([undefined, 'none'] as const)('records no effort_ignored for effort %s', async (effort) => {
+    enqueue_generate_text(make_text_result('ok'))
+    const { logger, events } = make_recorder()
+    await reasoning_engine(() => ({ provider_options: {}, effort_ignored: true })).generate({
+      model: 'm',
+      prompt: 'hi',
+      ...(effort === undefined ? {} : { effort }),
+      trajectory: logger,
+    })
+    expect(events.find((event) => event.kind === 'effort_ignored')).toBeUndefined()
   })
 
   it("keeps a caller's provider_options beside the level", async () => {

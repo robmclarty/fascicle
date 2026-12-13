@@ -56,8 +56,8 @@ type OpenrouterSdk = {
  * the upstream model decides what they mean. Models that don't recognize
  * the value drop it silently.
  */
-export function translate_openrouter_effort(effort: EffortLevel): EffortTranslation {
-  if (effort === 'none') return { provider_options: {}, effort_ignored: false }
+export function translate_openrouter_effort(effort: EffortLevel | undefined): EffortTranslation {
+  if (effort === undefined || effort === 'none') return { provider_options: {}, effort_ignored: false }
   return {
     provider_options: {
       openrouter: { reasoning: { effort } },

@@ -49,8 +49,8 @@ type OpenaiCompatibleSdk = {
  * LM Studio has no reasoning-effort control, so every non-`none` level is
  * reported as ignored and no provider option is emitted.
  */
-export function translate_lmstudio_effort(effort: EffortLevel): EffortTranslation {
-  const ignored = effort !== 'none'
+export function translate_lmstudio_effort(effort: EffortLevel | undefined): EffortTranslation {
+  const ignored = effort !== undefined && effort !== 'none'
   return { provider_options: {}, effort_ignored: ignored }
 }
 

@@ -433,6 +433,16 @@ describe('build_messages_body', () => {
     expect(body['max_tokens']).toBe(4096)
   })
 
+  it('treats an unset effort exactly as effort none', () => {
+    const { effort: _effort, ...request } = make_req({ temperature: 0.2, top_p: 0.9 })
+    const unset = build_messages_body(request)
+    const none = build_messages_body(make_req({ effort: 'none', temperature: 0.2, top_p: 0.9 }))
+    expect(unset).toStrictEqual(none)
+    expect(unset['max_tokens']).toBe(4096)
+    expect(unset).not.toHaveProperty('thinking')
+    expect(unset).not.toHaveProperty('output_config')
+  })
+
   // A model older than 4.6 refuses adaptive, so its
   // caller sets effort none and passes the budget through.
   it('lets a passthrough thinking budget stand alone under effort none', () => {

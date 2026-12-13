@@ -7,7 +7,32 @@ import {
   missing_config_error,
   missing_peer_error,
   refuse_credentials_in_base_url,
+  translate_effort_to_sdk_reasoning,
+  type EffortTranslation,
 } from '../types.js'
+
+describe('translate_effort_to_sdk_reasoning', () => {
+  it('omits reasoning for an unset effort and for none', () => {
+    for (const effort of [undefined, 'none'] as const) {
+      expect(translate_effort_to_sdk_reasoning(effort)).toStrictEqual({
+        provider_options: {},
+        effort_ignored: false,
+      })
+    }
+  })
+
+  it('accepts none and provider-default as reasoning values', () => {
+    const translations: EffortTranslation[] = (['none', 'provider-default'] as const).map((reasoning) => ({
+      provider_options: {},
+      effort_ignored: false,
+      reasoning,
+    }))
+    expect(translations.map((translation) => translation.reasoning)).toStrictEqual([
+      'none',
+      'provider-default',
+    ])
+  })
+})
 
 describe('default_normalize_usage', () => {
   it('returns zero-only usage when raw is undefined', () => {

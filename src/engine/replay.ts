@@ -23,15 +23,15 @@ import type {
 } from './types.js'
 
 /**
- * A captured call's settings: the provider and model, the resolved effort and
- * cache, the sampling knobs it set, its provider options as the engine
- * defaults and the call merged them, before an adapter's translation, and its
- * schema as JSON Schema.
+ * A captured call's settings: the provider and model, the effort when one was
+ * resolved and the cache, the sampling knobs it set, its provider options as
+ * the engine defaults and the call merged them, before an adapter's
+ * translation, and its schema as JSON Schema.
  */
 export type CapturedSettings = {
   readonly provider: string
   readonly model_id: string
-  readonly effort: EffortLevel
+  readonly effort?: EffortLevel
   readonly cache?: Exclude<CacheSetting, 'off'>
   readonly temperature?: number
   readonly max_tokens?: number
@@ -230,8 +230,8 @@ function inert_tool(tool: CapturedTool): Tool {
  * the call listed and unexecuted (`finish_reason: 'max_steps'`). The
  * captured `provider_options` go as they were, a raw `cache_control`
  * included, and the replaying engine's defaults fill whatever the turn left
- * unset. `edit` changes the turn before it goes, and `provider` and `model`
- * send it elsewhere. A replay is inert only on the `ai_sdk` and native
+ * unset, effort included. `edit` changes the turn before it goes, and
+ * `provider` and `model` send it elsewhere. A replay is inert only on the `ai_sdk` and native
  * transports, since an external provider runs its own loop and tools.
  */
 export async function replay_turn(
@@ -256,7 +256,7 @@ export async function replay_turn(
     prompt: [...sent.messages],
     system: '',
     tools: sent.tools.map(inert_tool),
-    effort: settings.effort,
+    ...(settings.effort !== undefined ? { effort: settings.effort } : {}),
     max_steps: 1,
     cache: 'off',
     capture: 'off',

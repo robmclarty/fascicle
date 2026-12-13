@@ -10,7 +10,7 @@ import type { TrajectoryEvent, TrajectoryLogger } from '#core'
 import { to_json_schema } from '#schema'
 import { create_engine } from '../create_engine.js'
 import { captured_turns, replay_turn, type CapturedTurn } from '../replay.js'
-import type { CapturePayload, Engine, GenerateOptions, Message, Tool, TurnRequest, TurnResult } from '../types.js'
+import type { CapturePayload, EffortLevel, Engine, GenerateOptions, Message, Tool, TurnRequest, TurnResult } from '../types.js'
 // The engine zone may not import testing, since testing imports the engine;
 // a test may, since nothing in the engine imports a test.
 // fallow-ignore-next-line boundary-violation
@@ -72,7 +72,7 @@ function with_request(
 /** An engine whose one provider, 'scripted', plays `turns` and keeps each request. */
 function scripted_engine(
   turns: ReadonlyArray<TurnResult>,
-  config: { system?: string; redact_capture?: (payload: CapturePayload) => unknown } = {},
+  config: { system?: string; effort?: EffortLevel; redact_capture?: (payload: CapturePayload) => unknown } = {},
 ): { engine: Engine; requests: TurnRequest[] } {
   const requests: TurnRequest[] = []
   const engine = create_engine({
@@ -93,6 +93,7 @@ function scripted_engine(
     defaults: {
       provider: 'scripted',
       model: 'scripted',
+      ...(config.effort === undefined ? {} : { effort: config.effort }),
       ...(config.system === undefined ? {} : { system: config.system }),
     },
     ...(config.redact_capture === undefined ? {} : { redact_capture: config.redact_capture }),
@@ -127,7 +128,7 @@ describe('captured_turns', () => {
     expect(right_turns.map((t) => t.step_index)).toStrictEqual([0, 1])
     expect(left_turns.map((t) => t.messages)).toStrictEqual(left.requests.map(sent_array))
     expect(right_turns.map((t) => t.messages)).toStrictEqual(right.requests.map(sent_array))
-    expect(left_turns[0]?.settings).toStrictEqual({ provider: 'loop', model_id: 'loop', effort: 'none' })
+    expect(left_turns[0]?.settings).toStrictEqual({ provider: 'loop', model_id: 'loop' })
     expect(left_turns[0]?.tools).toStrictEqual([
       { name: 'sum', description: 'add the numbers up', input_schema: to_json_schema(sum.input_schema) },
     ])
@@ -296,7 +297,31 @@ describe('replay_turn', () => {
     expect(req?.tools.map((t) => [t.name, t.description, to_json_schema(t.input_schema)])).toStrictEqual([
       ['sum', 'add the numbers up', to_json_schema(sum.input_schema)],
     ])
-    expect(req?.effort).toBe('none')
+    expect(req?.effort).toBeUndefined()
+  })
+
+  it('lets the replaying engine fill an effort the capture left unset', async () => {
+    const [turn] = await capture(['three'])
+    if (turn === undefined) throw new Error('no turn captured')
+    expect('effort' in turn.settings).toBe(false)
+    const replaying = scripted_engine([text_turn], { effort: 'high' })
+
+    await replay_turn(replaying.engine, turn, { provider: 'scripted' })
+
+    expect(replaying.requests[0]?.effort).toBe('high')
+  })
+
+  it('replays the effort none an older capture recorded', async () => {
+    const [turn] = await capture(['three'])
+    if (turn === undefined) throw new Error('no turn captured')
+    const replaying = make_loop_engine(['three again'])
+
+    await replay_turn(replaying.engine, {
+      ...turn,
+      settings: { ...turn.settings, effort: 'none' },
+    })
+
+    expect(replaying.requests[0]?.effort).toBe('none')
   })
 
   it('never runs a tool: a call comes back listed and unexecuted', async () => {
@@ -342,7 +367,7 @@ describe('replay_turn', () => {
     if (bare === undefined) throw new Error('no turn captured')
     await replay_turn(spy, bare)
     expect(Object.keys(seen[0] ?? {}).toSorted()).toStrictEqual(
-      ['cache', 'capture', 'effort', 'max_steps', 'model', 'prompt', 'provider', 'system', 'tools'],
+      ['cache', 'capture', 'max_steps', 'model', 'prompt', 'provider', 'system', 'tools'],
     )
     expect(seen[0]).toMatchObject({ cache: 'off', capture: 'off', max_steps: 1, system: '', provider: 'loop', model: 'loop' })
     const { trajectory } = recorder()
@@ -351,7 +376,7 @@ describe('replay_turn', () => {
       settings: { ...bare.settings, temperature: 0.1, max_tokens: 9, top_p: 0.5, provider_options: { loop: { a: 1 } } },
     }, { trajectory })
     expect(Object.keys(seen[1] ?? {}).toSorted()).toStrictEqual([
-      'cache', 'capture', 'effort', 'max_steps', 'max_tokens', 'model', 'prompt', 'provider', 'provider_options',
+      'cache', 'capture', 'max_steps', 'max_tokens', 'model', 'prompt', 'provider', 'provider_options',
       'system', 'temperature', 'tools', 'top_p', 'trajectory',
     ])
   })

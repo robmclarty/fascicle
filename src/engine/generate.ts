@@ -105,7 +105,7 @@ export type EngineInternals = {
   readonly pricing: PricingTable
   readonly adapters: ReadonlyMap<string, ProviderAdapter>
   readonly default_retry: RetryPolicy
-  readonly default_effort: EffortLevel
+  readonly default_effort: EffortLevel | undefined
   readonly default_cache?: CacheSetting
   readonly default_capture?: CaptureLevel
   readonly default_max_steps: number
@@ -440,7 +440,7 @@ type NativeInvokeConfig = {
   readonly turn_timeout_ms: number | undefined
   readonly trajectory: TrajectoryLogger | undefined
   readonly dispatcher: ChunkDispatcher
-  readonly effort: EffortLevel
+  readonly effort: EffortLevel | undefined
   readonly cache: CacheSetting
   readonly schema: TurnRequest['schema']
   readonly provider_options: TurnRequest['provider_options']
@@ -700,7 +700,7 @@ function build_native_invoke(cfg: NativeInvokeConfig): InvokeOnce {
         abort: internal_controller.signal,
         stream: streams,
         model_id: cfg.model_id,
-        effort: cfg.effort,
+        ...(cfg.effort !== undefined ? { effort: cfg.effort } : {}),
         ...(cfg.cache !== 'off' ? { cache: cfg.cache } : {}),
         ...(system !== undefined ? { system } : {}),
         ...(cfg.schema !== undefined ? { schema: cfg.schema } : {}),
@@ -911,7 +911,7 @@ function assert_capabilities<T>(
 }
 
 type TurnConfig = {
-  readonly effort: EffortLevel
+  readonly effort: EffortLevel | undefined
   readonly cache: CacheSetting
   readonly capture: CaptureLevel
   readonly retry_policy: RetryPolicy
@@ -991,7 +991,7 @@ function resolve_turn_config<T>(
   engine: EngineInternals,
   call: CallShape,
 ): TurnConfig {
-  const effort: EffortLevel = opts.effort ?? engine.default_effort
+  const effort: EffortLevel | undefined = opts.effort ?? engine.default_effort
   const retry_policy = opts.retry ?? engine.default_retry
   const turn_timeout_ms = opts.turn_timeout_ms ?? engine.default_turn_timeout_ms
   if (turn_timeout_ms !== undefined && turn_timeout_ms <= 0) {
@@ -1109,7 +1109,7 @@ type AiSdkTransportConfig<T> = {
   readonly adapter: AiSdkProviderAdapter
   readonly target: ResolvedModel
   readonly opts: GenerateOptions<T>
-  readonly effort: EffortLevel
+  readonly effort: EffortLevel | undefined
   readonly cache: CacheSetting
   readonly retry_policy: RetryPolicy
   readonly turn_timeout_ms: number | undefined
@@ -1130,8 +1130,7 @@ async function build_ai_sdk_transport<T>(
 ): Promise<InvokeOnce> {
   const { adapter, opts, effort } = cfg
   const effort_translation = adapter.translate_effort(effort)
-  // Stryker disable next-line LogicalOperator,StringLiteral: no adapter reports effort_ignored for effort 'none', so && vs || and 'none' vs '' cannot change whether this records (the ConditionalExpression twins are covered by the effort tests).
-  if (effort !== 'none' && effort_translation.effort_ignored) {
+  if (effort !== undefined && effort !== 'none' && effort_translation.effort_ignored) {
     record_effort_ignored(cfg.trajectory, cfg.target.model_id)
   }
   // The effort translation is the lowest-precedence layer: engine defaults
@@ -1483,7 +1482,7 @@ function capture_settings<T>(
   return {
     provider: target.provider,
     model_id: target.model_id,
-    effort: turn.effort,
+    ...(turn.effort !== undefined ? { effort: turn.effort } : {}),
     cache: turn.cache === 'off' ? undefined : turn.cache,
     temperature: opts.temperature,
     max_tokens: opts.max_tokens,

@@ -3475,7 +3475,6 @@ describe('capture', () => {
       settings: {
         provider: 'loop',
         model_id: 'loop',
-        effort: 'none',
         temperature: 0.2,
         max_tokens: 64,
         top_p: 0.9,

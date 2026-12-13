@@ -100,12 +100,13 @@ function merge_pricing(overrides: EngineConfig['pricing']): Record<string, Prici
 }
 
 /**
- * Resolve the three always-present scalar defaults.
+ * Resolve the scalar defaults, leaving effort unset when neither layer sets it.
  *
  * `config.defaults.*` is the current nested layer; `config.default_retry`,
  * `config.default_effort`, and `config.default_max_steps` are older top-level
- * fields kept for compatibility. The nested value wins where both are set, and
- * the built-in constant is the last resort.
+ * fields kept for compatibility. The nested value wins where both are set.
+ * Retry and max steps have built-in fallbacks, while an unset effort stays
+ * undefined so an adapter can tell it apart from an explicit `none`.
  */
 function resolve_default_scalars(
   config: EngineConfig,
@@ -113,7 +114,7 @@ function resolve_default_scalars(
   const defaults: EngineDefaults = config.defaults ?? {}
   return {
     default_retry: defaults.retry_policy ?? config.default_retry ?? DEFAULT_RETRY,
-    default_effort: defaults.effort ?? config.default_effort ?? 'none',
+    default_effort: defaults.effort ?? config.default_effort,
     default_max_steps: defaults.max_steps ?? config.default_max_steps ?? 10,
   }
 }

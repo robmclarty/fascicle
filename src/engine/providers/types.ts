@@ -59,7 +59,7 @@ export type EffortTranslation = {
   effort_ignored: boolean
   // A level for the AI SDK's own `reasoning` call option, which the provider
   // package maps per model. Left out, the SDK uses the provider's default.
-  reasoning?: Exclude<EffortLevel, 'none'>
+  reasoning?: EffortLevel | 'provider-default'
 }
 
 /**
@@ -67,11 +67,12 @@ export type EffortTranslation = {
  * options of its own, so the provider package maps each level per model from
  * the capability table it keeps (adaptive thinking or a budget for Claude,
  * `thinkingLevel` or a budget for Gemini, `reasoningEffort` for OpenAI).
- * `none` sends neither, which is the SDK's provider default. The anthropic,
- * bedrock, google, and openai ai_sdk adapters all translate this way.
+ * Unset and `none` send neither, leaving the SDK's provider default in place.
+ * The anthropic, bedrock, google, and openai ai_sdk adapters all translate
+ * this way.
  */
-export function translate_effort_to_sdk_reasoning(effort: EffortLevel): EffortTranslation {
-  if (effort === 'none') return { provider_options: {}, effort_ignored: false }
+export function translate_effort_to_sdk_reasoning(effort: EffortLevel | undefined): EffortTranslation {
+  if (effort === undefined || effort === 'none') return { provider_options: {}, effort_ignored: false }
   return { provider_options: {}, effort_ignored: false, reasoning: effort }
 }
 
@@ -124,7 +125,7 @@ export type AiSdkProviderAdapter = {
   // Vertex, say) can't take the built-in name, so it sets the package's key.
   readonly metadata_key?: string
   readonly build_model: (model_id: string) => Promise<unknown>
-  readonly translate_effort: (effort: EffortLevel) => EffortTranslation
+  readonly translate_effort: (effort: EffortLevel | undefined) => EffortTranslation
   /**
    * Map the SDK's usage to UsageTotals. The engine also hands it the step's
    * `providerMetadata`, for a split that the SDK's usage object leaves out.

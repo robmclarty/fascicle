@@ -353,6 +353,19 @@ describe('build_chat_completions_body', () => {
     expect(body).not.toHaveProperty('reasoning')
   })
 
+  it.each([
+    ['flat', {}],
+    ['flat and clamped', { clamp_effort: true }],
+    ['nested', { effort_shape: 'nested' }],
+  ] as const)('treats unset effort exactly as none on the %s dialect', (_label, dialect) => {
+    const { effort: _effort, ...request } = make_req()
+    const unset = build_chat_completions_body(request, make_dialect(dialect))
+    const none = build_chat_completions_body(make_req({ effort: 'none' }), make_dialect(dialect))
+    expect(unset).toStrictEqual(none)
+    expect(unset).not.toHaveProperty('reasoning_effort')
+    expect(unset).not.toHaveProperty('reasoning')
+  })
+
   it('treats an explicit flat effort_shape as the default', () => {
     const body = build_chat_completions_body(
       make_req({ effort: 'max' }),
