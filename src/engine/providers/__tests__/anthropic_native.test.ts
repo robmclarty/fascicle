@@ -456,6 +456,17 @@ describe('build_messages_body', () => {
     expect(body).not.toHaveProperty('output_config')
   })
 
+  it('lets a passthrough disabled thinking field replace the absent one for effort none', () => {
+    const body = build_messages_body(
+      make_req({
+        effort: 'none',
+        provider_options: { anthropic: { thinking: { type: 'disabled' } } },
+      }),
+    )
+    expect(body['thinking']).toStrictEqual({ type: 'disabled' })
+    expect(body).not.toHaveProperty('output_config')
+  })
+
   it('lets a passthrough thinking beat the effort-derived one, keeping output_config', () => {
     const body = build_messages_body(
       make_req({
