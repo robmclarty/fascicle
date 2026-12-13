@@ -19,8 +19,11 @@ them to Grafana's all-in-one image.
 
 The model is a pretend provider inside the process. Every run takes two turns,
 one that calls the `fetch_forecast` tool and one that answers. The provider
-adds made-up latency and token counts, and every ninth turn fails like a real
-rate limit so the engine has something to retry. No key is needed, and a real
+adds made-up latency and token counts, reports a prompt cache the way a real
+one behaves (the first turn writes the system prompt and the tool's schema,
+later turns read them back, and every tenth turn finds the entry expired), and
+every ninth turn fails like a real rate limit so the engine has something to
+retry. No key is needed, and a real
 provider would chart the same way, because the logger watches the run rather
 than the provider.
 
@@ -66,13 +69,19 @@ walks through every step.
 ## What You'll See
 
 In the terminal, a progress line every five runs, then where the data went. In
-Grafana, the dashboard in the screenshot above: 40 model turns from the 20
-runs, the tokens and estimated cost they added up to, the retries the engine
-absorbed, and charts of tokens, turn time, tool time, and cost over time.
+Grafana, the dashboard: the model turns, the tokens and estimated cost they
+added up to, the retries the engine absorbed, and charts of tokens, turn time,
+tool time, cost, and prompt-cache reads and writes over time. One run of the
+example gives 40 model turns. The screenshot above shows what a long-lived
+agent looks like, from one process that called `run_otel_grafana` fourteen
+times over fifteen minutes.
 
 The traces land next to the metrics. Each run is one trace in Tempo, with a
 span for each step, an `engine.generate` span for the model call, and a child
-span for each of its two turns. The tool call, its result, and the cost aren't
+span for each of its two turns. The run in the screenshot below hit the
+pretend rate limit on its first turn, so that turn's span is long: it holds
+the engine's wait before it tried again, and a `turn_retry` event marks the
+retry. The tool call, its result, and the cost aren't
 spans of their own. They're events, pinned to the span that was open when
 they happened.
 

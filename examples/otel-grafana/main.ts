@@ -82,6 +82,28 @@ const fetch_forecast = define_tool({
 
 let turn_count = 0
 
+// The system prompt and the tool's schema, which every turn sends first.
+const PROMPT_PREFIX_TOKENS = 1_200
+
+/**
+ * What one pretend turn used, shaped like a provider that caches its prompt.
+ *
+ * The first turn writes the shared prefix to the cache and later turns read
+ * it back, as a real tool loop does. Every tenth turn finds the entry expired
+ * and writes it again, so the cache panel shows the odd miss. Input counts
+ * include the cached and written tokens, as Anthropic reports them.
+ */
+function demo_usage(step_index: number) {
+  const fresh = (step_index === 0 ? 40 : 160) + Math.round(Math.random() * 80)
+  const misses = turn_count === 1 || turn_count % 10 === 0
+  return {
+    input_tokens: PROMPT_PREFIX_TOKENS + fresh,
+    output_tokens: 30 + Math.round(Math.random() * 90),
+    cached_input_tokens: misses ? 0 : PROMPT_PREFIX_TOKENS,
+    cache_write_tokens: misses ? PROMPT_PREFIX_TOKENS : 0,
+  }
+}
+
 const create_demo_provider: ProviderFactory = () => ({
   kind: 'native',
   name: 'demo',
@@ -94,10 +116,7 @@ const create_demo_provider: ProviderFactory = () => ({
       throw Object.assign(new Error('demo: simulated rate limit'), { status: 429 })
     }
     await sleep(150 + Math.random() * 450)
-    const usage = {
-      input_tokens: 200 + Math.round(Math.random() * 300),
-      output_tokens: 30 + Math.round(Math.random() * 90),
-    }
+    const usage = demo_usage(req.step_index)
     if (req.step_index === 0) {
       return {
         text: '',
@@ -123,7 +142,14 @@ const engine = create_engine({
   providers: { demo: {} },
   custom_providers: { demo: create_demo_provider },
   defaults: { provider: 'demo', model: 'trip-model-1' },
-  pricing: { 'demo:trip-model-1': { input_per_million: 3, output_per_million: 15 } },
+  pricing: {
+    'demo:trip-model-1': {
+      input_per_million: 3,
+      output_per_million: 15,
+      cached_input_per_million: 0.3,
+      cache_write_per_million: 3.75,
+    },
+  },
 })
 
 const planner = model_step({
