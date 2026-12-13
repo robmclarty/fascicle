@@ -310,8 +310,8 @@ sent: Sorry for the wait. Your refund went out today.
 ```
 
 A gate doesn't read the answer. Any answer at all counts as a yes, so
-`resume(true)` would have worked as well as `resume('yes')`, and a no means
-that you never resume the run. That suits a flow where the only question is
+`resume(true)` would have worked as well as `resume('yes')`, and so would
+`resume(false)` or `resume('no')`. A no means that you never resume the run. That suits a flow where the only question is
 "may this go ahead?" When the answer has to change what the flow does, as the
 replier's `not sent` does, write a `checkpoint` and a `suspend` yourself, the
 way `pause/flow.ts` does.

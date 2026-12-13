@@ -6,7 +6,7 @@
 
 - **The course gains lesson 15, Pause and Pick Up Later.** The course never taught a run that stops for a person or survives a restart, though the agent primer sent "ask me first" and "don't redo the expensive part" there. The new lesson walks `suspend`, a `gate` with a store, `run.until_suspended`, `checkpoint`, and `durable` on `memory_store` and then `sqlite_store`, keyless, and the `learn` slot walks it with the rest.
 - **Durable runs and the three protocols each have a page of their own.** [durable-runs.md](./docs/durable-runs.md) takes the durable half of `human-in-the-loop.md`, with a table for choosing a store, and [protocols.md](./docs/protocols.md) sets ACP, MCP, and A2A side by side: who calls whom, how long the connection lasts, and which function you reach for.
-- **The docs have pictures.** Each of 25 illustrations in `docs/images/` draws one idea through an everyday scene, such as nesting dolls for wrapping a step, a padlocked relay baton for compare-and-set, and a house with three doors for the protocols. Each course lesson opens on a plate from an anatomy notebook, and seven examples have a picture of their flow. The style guide and an index sit in [docs/images/README.md](./docs/images/README.md).
+- **The docs have pictures.** Each of 26 illustrations in `docs/images/` draws one idea through an everyday scene, such as nesting dolls for wrapping a step, a padlocked relay baton for compare-and-set, and a house with three doors for the protocols. Each course lesson opens on a plate from an anatomy notebook, and eight examples have a picture of their flow. The style guide and an index sit in [docs/images/README.md](./docs/images/README.md).
 
 ### Changed
 

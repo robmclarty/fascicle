@@ -10,9 +10,9 @@
 
 ## Context
 
-The 4-stage agent pipeline is shipped and works end-to-end against real GitHub PRs under `openrouter` (the default), `anthropic`, and `claude_cli` (the developer's logged-in Claude). The portability proof is live. What's missing is a way to run it *without a developer at the keyboard*, a cloud trigger so labelling a PR with `fascicle-improve` produces an improvement PR within minutes.
+The 4-stage agent pipeline is shipped and works end-to-end against real GitHub PRs under `openrouter` (the default), `anthropic`, and `claude_cli` (the developer's logged-in Claude). The portability proof is live. What's missing is a way to run it *without a developer at the keyboard*. That means a cloud trigger, so that labelling a PR with `fascicle-improve` produces an improvement PR within minutes.
 
-This spec covers exactly that gap: the AWS-side machinery and the Terraform module that owns it. It does not modify the agent flow, the stage prompts, or the local CLI, those are stable and out of scope.
+This spec covers exactly that gap: the AWS-side machinery and the Terraform module that owns it. It does not modify the agent flow, the stage prompts, or the local CLI, which are stable and out of scope.
 
 **What "done" means here.** A reviewer adds the `fascicle-improve` label to a PR in an opted-in repo, and within ~5 min an improvement PR appears on that repo with a comment on the original linking the two. All operational signal lives in CloudWatch + S3-archived trajectories. Debugging a typical run needs no special access or tooling.
 
@@ -71,9 +71,9 @@ A thin wrapper around the existing `build_flow` for the SQS-driven path. Concret
 3. Fetch secrets from Secrets Manager (one call, batched). Set `GH_TOKEN`, `ANTHROPIC_API_KEY` in the env for the duration of the run.
 4. Set up the worktree in `/work/<run_id>` using the existing `setup_worktree` helper, but pointed at a freshly cloned shallow checkout (no preexisting cwd, unlike the local CLI which uses the dev's repo).
 5. Build the engine via `create_app_engine({ provider: 'anthropic', ... })`. Wire the trajectory: `tee_logger(filesystem_logger(local_path), stdout_logger())`.
-6. Wrap the call in a **cost guardrail**, abort if the engine's cumulative `usage` exceeds `MAX_COST_USD` (default `1.00`). Implementation: subscribe to the engine's cost trajectory events; on first event past the cap, call the run's `AbortController`.
+6. Wrap the call in a **cost guardrail** that aborts if the engine's cumulative `usage` exceeds `MAX_COST_USD` (default `1.00`). Implementation: subscribe to the engine's cost trajectory events; on first event past the cap, call the run's `AbortController`.
 7. Run `build_flow` with `FlowEnv = { worktree_root: '/work/<run_id>', provider: 'anthropic' }`.
-8. On `kind === 'improvement_ready'`: commit, push, create improvement PR, post linking comment, same `post_*` helpers `main.ts` already uses for `--pr` mode.
+8. On `kind === 'improvement_ready'`: commit, push, create improvement PR, post linking comment, with the same `post_*` helpers that `main.ts` already uses for `--pr` mode.
 9. On any other terminal kind: post the appropriate follow-up comment (no improvement PR, did-not-converge).
 10. On any uncaught error: log it via the trajectory, exit non-zero so ECS marks the task failed.
 11. **Always**, in `finally`: upload `trajectory.jsonl` (and the run's `.runs/<run_id>/` artifacts) to S3 at `s3://<bucket>/<repo>/<pr_number>/<run_id>/`. Then `cleanup_worktree`.
@@ -108,7 +108,7 @@ USER 1000:1000
 ENTRYPOINT ["node", "/app/dist/worker.js"]
 ```
 
-Built off the bundled `dist/worker.js` (tsdown output), not the source tree, the image is a deployment artifact, not a dev environment. Image is published to ECR and tagged with the git SHA. Terraform pins by tag.
+Built off the bundled `dist/worker.js` (tsdown output), not the source tree, because the image is a deployment artifact, not a dev environment. Image is published to ECR and tagged with the git SHA. Terraform pins by tag.
 
 ### `tsdown.config.ts` additions
 
@@ -121,7 +121,7 @@ A new `pnpm --filter @repo/example-pr-improve build` script runs both. CI publis
 
 ### `infra/` (Terraform module)
 
-Owned alongside the app code. Single module, no submodules, no remote module references, keep it readable and reviewable in one place. Layout:
+Owned alongside the app code. Single module, no submodules, no remote module references, to keep it readable and reviewable in one place. Layout:
 
 ```text
 examples/pr-improve/infra/
@@ -135,11 +135,11 @@ examples/pr-improve/infra/
 
 Resources in `main.tf`:
 
-1. **API Gateway HTTP API** (`aws_apigatewayv2_api` + `aws_apigatewayv2_route` for `POST /webhook`). HTTP API, not REST, cheaper, no usage plans, sub-second cold start with the Lambda integration.
+1. **API Gateway HTTP API** (`aws_apigatewayv2_api` + `aws_apigatewayv2_route` for `POST /webhook`). HTTP API, not REST, because it's cheaper, has no usage plans, and gets a sub-second cold start with the Lambda integration.
 2. **Webhook Lambda** (`aws_lambda_function`), Node 22 runtime, code from `data.archive_file.webhook_lambda_zip` pointing at `../dist/webhook_lambda.js`. Env: `WEBHOOK_SECRET_ARN`, `QUEUE_URL`, `ALLOWED_REPOS`. IAM: read the secret, `sqs:SendMessage` on the queue.
-3. **SQS FIFO queue** (`aws_sqs_queue`) with `fifo_queue = true`, `content_based_deduplication = false` (Lambda sets `MessageDeduplicationId` explicitly), `visibility_timeout_seconds = 1800` (30 min, covers worst-case build runtime), redrive policy → DLQ.
+3. **SQS FIFO queue** (`aws_sqs_queue`) with `fifo_queue = true`, `content_based_deduplication = false` (Lambda sets `MessageDeduplicationId` explicitly), `visibility_timeout_seconds = 1800` (30 min, which covers the worst-case build runtime), redrive policy → DLQ.
 4. **SQS DLQ** (`aws_sqs_queue`), also FIFO. CloudWatch alarm on `ApproximateNumberOfMessagesVisible >= 1` (so a single failed message gets attention).
-5. **EventBridge Pipes** (`aws_pipes_pipe`), source SQS, target ECS RunTask, and a transformer that passes the SQS message body through as the container's command override. This is the SQS→ECS bridge, no Lambda in the middle.
+5. **EventBridge Pipes** (`aws_pipes_pipe`), source SQS, target ECS RunTask, and a transformer that passes the SQS message body through as the container's command override. This is the SQS→ECS bridge, with no Lambda in the middle.
 6. **ECS cluster** (`aws_ecs_cluster`, Fargate-only).
 7. **ECS task definition** (`aws_ecs_task_definition`), image from `aws_ecr_repository.worker.repository_url:${var.image_tag}`, `requires_compatibilities = ["FARGATE"]`, `cpu = 1024`, `memory = 2048`, ephemeral storage 21 GiB (room for shallow clones + worktrees + node_modules if any), task role with the IAM in (8), execution role for ECR pull + log group write.
 8. **Task IAM role**: read `GH_TOKEN` and `ANTHROPIC_API_KEY` from Secrets Manager, `s3:PutObject` to the trajectory bucket prefix, `logs:CreateLogStream` + `logs:PutLogEvents` (provided by `awslogs` driver setup).
@@ -202,7 +202,7 @@ Per-PR singleton via SQS FIFO `MessageGroupId = ${repo}/${pr_number}`. A second 
 | Webhook Lambda | repo not in allowlist | 403, no SQS enqueue |
 | Worker | secrets missing | log + exit 1 + DLQ on retry |
 | Worker | engine error | log + exit 1; SQS retries up to `maxReceiveCount = 2`, then DLQ |
-| Worker | cost cap exceeded | log + abort + exit 1, trajectory uploaded, **no DLQ** (deterministic, retry won't help, set `_failure_kind: 'cost_cap'` on the message and have the redrive policy skip these via filter) |
+| Worker | cost cap exceeded | log + abort + exit 1, trajectory uploaded, **no DLQ** (deterministic, so a retry won't help; set `_failure_kind: 'cost_cap'` on the message and have the redrive policy skip these via filter) |
 | Worker | uncaught exception | trajectory captures it, exit 1, DLQ on second failure |
 | Pipes | RunTask throttled by ECS | Pipes auto-retries with backoff (built-in) |
 
@@ -210,7 +210,7 @@ DLQ has a CloudWatch alarm at depth ≥ 1, no auto-clear. Operator triages via t
 
 ### Idempotency on retry
 
-Worker is idempotent: the improvement branch is `fascicle/improve-<pr_number>` (deterministic), and `setup_worktree` already removes any pre-existing worktree pinned to that branch (`workspace.ts:60-65`). A retry replays the work; the second `gh pr create` returns the existing PR's URL rather than creating a duplicate. The follow-up comment is gated on whether one already exists (added in PR D-1, small `gh pr view --json comments` check).
+Worker is idempotent: the improvement branch is `fascicle/improve-<pr_number>` (deterministic), and `setup_worktree` already removes any pre-existing worktree pinned to that branch (`workspace.ts:60-65`). A retry replays the work; the second `gh pr create` returns the existing PR's URL rather than creating a duplicate. The follow-up comment is gated on whether one already exists (added in PR D-1 as a small `gh pr view --json comments` check).
 
 ### Trajectory persistence
 
@@ -257,7 +257,7 @@ PR D-2 ships when: the Lambda is unit-tested, `terraform validate` passes, and t
 4. Enable on the Fascicle repo: add the `fascicle-improve` label to a low-stakes PR. Watch CloudWatch + the SQS depth metric. Verify the improvement PR appears.
 5. If anything blocks for >15 min: pause by removing the label or scaling the ECS service to 0 (which prevents new task launches; in-flight runs complete).
 
-PR D-3 isn't a code change, it's a checklist + the recorded outcome. Closed when the first auto-improvement PR lands on the Fascicle repo.
+PR D-3 isn't a code change. It's a checklist + the recorded outcome. Closed when the first auto-improvement PR lands on the Fascicle repo.
 
 ## Verification
 

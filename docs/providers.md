@@ -180,7 +180,7 @@ Use this table when you are choosing a provider and want to see what each one ne
 | `bedrock` | yes | yes | yes | no | `'opt_in'` | no |
 | `ollama` | `ai_sdk` only | `ai_sdk` only (the model decides) | no | yes, budget 3 | none | no |
 | `lmstudio` | `ai_sdk` only | `ai_sdk` only (the model decides) | native only | yes, budget 3 | none | no |
-| `claude_cli` | none | no | yes | not applicable | the CLI caches itself | no |
+| `claude_cli` | none | no | yes | not applicable | the CLI caches itself | yes |
 
 "Salvage" means pulling a tool call out of the model's text when the model wrote it there instead of returning it properly (see [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability)). "Needs a peer" means an npm package you install yourself. The `claude_cli` row follows its own rules, so read [cli.md](./cli.md) before you count on it.
 
@@ -188,7 +188,7 @@ Use this table when you are choosing a provider and want to see what each one ne
 
 Sometimes you send an image to a model that cannot read one. Local runtimes are the usual case, since the model you loaded decides. The server answers with an error such as `image input is not supported` or `does not support images`, and the status may be a 500.
 
-The engine recognizes those messages on every transport. It throws `provider_capability_error` after the first attempt instead of retrying, because the same request would fail the same way. The error message reads:
+A `native` transport never gets that far, because it refuses an image with `image_input_error` before it sends the request. On the `ai_sdk` transport the engine recognizes those messages. It throws `provider_capability_error` after the first attempt instead of retrying, because the same request would fail the same way. The error message reads:
 
 ```text
 provider 'ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part

@@ -123,7 +123,7 @@ These are the seams you'll actually use:
 - `ctx.on_cleanup(fn)` registers teardown, which runs in LIFO order on success, failure, or abort.
 - `ctx.call(step, input)` runs another `Step` from inside a step body, with spans, abort, and error paths intact. It's the direct-style counterpart to composing, for control flow that's too dynamic to declare. (The `this` parameter pins it to the context it came from, so a destructured bare `call` is a compile error rather than a silently detached dispatch.)
 - `ctx.trajectory` is where structured events go, which is either the logger you injected or a noop.
-- `ctx.streaming` is `true` inside `run.stream`. `model_call` reads this to decide whether to forward provider chunks.
+- `ctx.streaming` is `true` inside `run.stream`, and in any run that sets `record_chunks: true`. `model_call` reads this to decide whether to forward provider chunks.
 
 Nothing else is shared between steps. Two siblings in a `parallel({ ... })` can't observe each other except through their outputs or via `scope` / `stash` / `use`.
 

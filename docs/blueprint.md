@@ -317,7 +317,7 @@ Match your reader's parameter type to how the state arrives, which differs by ca
 ## `main.ts`: The Shell
 
 - Parses input, resolves config, builds the engine, calls `run(flow, input, options)` once, and turns the result into artifacts, side effects, and an exit code. All external side effects (posting comments, pushing branches) happen *after* `run` returns, keyed off the typed result, so the flow stays replayable.
-- Suspend-bearing apps drive the run with `run.until_suspended` and persist what they need to resume after a restart (the original input, the suspend id). The `resume` closure on the outcome lives in memory and cannot outlive the process, so a run that has to wait across restarts wraps its flow in `durable` with a store, which keeps that state for you (see [durable-runs.md](./durable-runs.md)).
+- Suspend-bearing apps drive the run with `run.until_suspended` and persist what they need to resume after a restart (the original input, the suspend id). The `resume` closure on the outcome lives in memory and cannot outlive the process, so a run that has to wait across restarts starts its flow through `durable` with a store, which keeps that state for you (see [durable-runs.md](./durable-runs.md)).
 - Adapters are injected here and only here, as `trajectory: filesystem_logger(...)` and `checkpoint_store: filesystem_store(...)`. Steps don't construct their own logging.
 - Pass `install_signal_handlers: false` everywhere except the one top-level run that should own Ctrl-C.
 - Map Fascicle's typed errors to exit codes in one small module, discriminating on error kind, and default the unknown case explicitly.

@@ -333,7 +333,7 @@ When the list looks right:
   changed.
 
 Every model step that you've written so far has done one job and handed back
-an answer, in an order that your flow decided. The last lesson changes that.
+an answer, in an order that your flow decided. The next lesson changes that.
 You'll give a model tools of its own, and it'll decide when to call them.
 
 [← From a Thought to a Flow](./12-from-a-thought-to-a-flow.md) · [Give the Model Hands →](./14-give-the-model-hands.md)

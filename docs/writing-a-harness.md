@@ -143,7 +143,7 @@ if (outcome.kind === 'suspended') {
 }
 ```
 
-The resume closure lives in memory, so it disappears when the process exits. If your harness has to survive a restart (or wait days for a person to answer), don't hold the closure. Wrap the flow in `durable` and give it a store (a folder on disk, a database, or an object bucket). `durable` saves the input and the answer for you, so any process that can reach the store can pick the run back up. [durable-runs.md](./durable-runs.md) shows how, and [human-in-the-loop.md](./human-in-the-loop.md) walks the full HTTP version.
+The resume closure lives in memory, so it disappears when the process exits. If your harness has to survive a restart (or wait days for a person to answer), don't hold the closure. Start the run through `durable` and give it a store (a folder on disk, a database, or an object bucket). `durable` saves the input and the answer for you, so any process that can reach the store can pick the run back up. [durable-runs.md](./durable-runs.md) shows how, and [examples/hitl-http/main.ts](../examples/hitl-http/main.ts) is the full HTTP version.
 
 ## Cancellation and Cleanup
 

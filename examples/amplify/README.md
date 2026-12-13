@@ -2,7 +2,7 @@
 
 Amplify takes one starter file and makes it better, round after round, with a score that you define. Each round it asks a model for several rewrites, tests every rewrite, keeps the best one only if it beats the current file, and stops when it runs out of rounds, time, or progress.
 
-Amplify runs only on the `claude_cli` provider, which means it needs the `claude` command and a Claude subscription. If you have no subscription, start with [ollama-chat](../ollama-chat/) or [tool-loop](../tool-loop/), which run on a local Ollama model.
+Amplify runs only on the `claude_cli` provider, which means it needs the `claude` command and a Claude subscription. If you have no subscription, start with [ollama-chat](../ollama-chat/), which runs on a local Ollama model, or [tool-loop](../tool-loop/), which needs an OpenRouter key.
 
 ![fascicle-diagram output for the amplify flow](./screenshot.png)
 
@@ -176,7 +176,7 @@ The harness never inspects the score's meaning. As long as the gate keeps your l
 
 ## What You'll See
 
-The terminal prints each round as it finishes. Each run also gets its own directory under `.runs/<timestamp>/`:
+The terminal prints a header and the run's directory, then stays quiet until the summary at the end. Each run gets its own directory under `.runs/<timestamp>/`:
 
 ```text
 .runs/20260426-220500/

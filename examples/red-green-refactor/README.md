@@ -2,7 +2,7 @@
 
 This example turns Kent Beck's test-driven loop into a program. For each behavior on a list, it drives Claude Code through one **Red, Green, Refactor** cycle: write one failing test, make it pass, then tidy up. Code checks every step, so the model can't skip ahead or "fix" a failure by editing the test.
 
-It runs only on the `claude_cli` provider, so it needs the `claude` command and a Claude subscription. If you have no subscription, the same ideas work on a local model in [ollama-chat](../ollama-chat/) and [tool-loop](../tool-loop/). The tests of this example's flow use a stub engine and need no subscription at all.
+It runs only on the `claude_cli` provider, so it needs the `claude` command and a Claude subscription. If you have no subscription, the same ideas work on a local model in [ollama-chat](../ollama-chat/), and with an OpenRouter key in [tool-loop](../tool-loop/). The tests of this example's flow use a stub engine and need no subscription at all.
 
 ![The stub-engine test suite passing](./screenshot.png)
 

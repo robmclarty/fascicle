@@ -117,7 +117,8 @@ Here's what the driver takes care of so that your handlers don't have to:
   shape, meaning the kinds, the ids you chose, and how they nest. If a deploy
   changes that shape while a run waits, the next drive throws
   `flow_changed_error` rather than replay different steps against old
-  checkpoints. You can rename a step or edit a prompt without tripping it. Pass
+  checkpoints. You can edit a prompt or change what a step does without tripping it,
+  but adding, removing, moving, or renaming a step does trip it. Pass
   `on_flow_change: 'replay'` to `durable` when you mean to move the waiting
   runs onto the new shape.
 - **Deadlines start once.** A gate with `deadline_ms` reports `deadline_at` on

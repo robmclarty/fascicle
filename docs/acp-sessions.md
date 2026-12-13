@@ -170,7 +170,7 @@ await serve_acp({
 })
 ```
 
-With a store, the agent saves a session after each turn and after each mode or model switch, once the session has a turn in it. It also tells the editor that it can list, load, resume, and delete sessions:
+With a store, the agent saves a session after each turn and after each mode, model, or effort switch, once the session has a turn in it. It also tells the editor that it can list, load, resume, and delete sessions:
 
 - `session/list` lists the stored sessions, newest first, with their titles, and only those in one `cwd` when the editor asks for that. It answers 50 at a time, with a cursor for the next page, and it refuses a cursor that it never gave out.
 - `session/load` opens a stored session and shows its thread again. The agent replays each turn as the editor saw it, then sends the title and the usage, and the session's next turn starts from its history as if the agent had never stopped.
@@ -181,7 +181,7 @@ A load or a resume must send the `cwd` that the session started in. The addition
 
 A load or a resume of a session that the store doesn't hold fails with the error code -32002 ("resource not found") and the id as `data.sessionId`, a field that carries the missing session's id. A host such as kandev reads that code as a session that's gone, and offers to start the thread over, where any other error would leave its task stuck.
 
-A stored session holds plain data: its workspace, its mode, its model, its title, its usage, its history, how many turns are kept, and when it last changed. The flow is built again from your config when a session opens, so a change to the flow takes effect in old sessions too. The editor has to send the `cwd` that the session started in, and the agent refuses a load or a resume that sends another one. A stored mode that the agent no longer offers falls back to the default mode.
+A stored session holds plain data: its workspace, its mode, its model, its effort, its title, its usage, its history, how many turns are kept, and when it last changed. The flow is built again from your config when a session opens, so a change to the flow takes effect in old sessions too. The editor has to send the `cwd` that the session started in, and the agent refuses a load or a resume that sends another one. A stored mode that the agent no longer offers falls back to the default mode.
 
 Each turn is also kept as the editor saw it, in a file of its own: the prompt, then every update the turn sent, with the reply's text joined into a few messages instead of one for each token. That's what a load replays, so a thread comes back with its tool cards, an edit's diff, and a command's output where they were. A turn that was refused is kept nowhere, and a cancelled one is kept as far as it got. A session that was saved before turns were kept, or by a store that keeps none, replays its history as plain messages. Keeping a turn apart from the session means a long thread costs one small write for each turn, where rewriting the whole thread would cost more every time.
 

@@ -160,9 +160,10 @@ other files.
 on its loop and a guard on the tool that writes. *Introduces:* `define_tool`,
 `tools` and `max_steps` on a model step, `make_loop_engine` and its
 `requests`, a failed call fed back with `is_error`, `tool_error_policy`,
-`model_call`'s `finish_reason`, `needs_approval` and `on_tool_approval`, and
-`capture` with `captured_turns`. *Keep out:* live runs, which you'd need their
-yes for anyway, MCP tools, and the ACP server. *Check:* they can say why each request in `requests` is longer than the
+`model_call`'s `finish_reason`, `needs_approval` and `on_tool_approval`,
+`capture` with `captured_turns`, and the tools that come ready-made from
+`mcp_client` and `web_tools`. *Keep out:* live runs, which you'd need their
+yes for anyway, and the ACP server. *Check:* they can say why each request in `requests` is longer than the
 one before it, and why a capped call's text isn't an answer. *Stumbles:* a
 script that runs out because the loop asked for one more turn than they
 scripted, and a tool that needs approval with no handler, which throws

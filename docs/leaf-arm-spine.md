@@ -158,9 +158,9 @@ export function build_flow(engine: Engine): Step<string, string> {
 ```
 
 `describe(build_flow(engine))` prints this same structure as a tree, without
-running anything. Here's what it prints for the flow above (the step ids such as
-`chain_1` and `sequence_1` are numbered by `describe` for steps that you didn't
-name):
+running anything. Here's what it prints for the flow above (a composer that you didn't name takes a numbered id such as `chain_1` or
+`sequence_1` when it's built, so the numbers run higher in a process that has
+built other flows first):
 
 ```text
 chain(chain_1)
