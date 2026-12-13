@@ -27,7 +27,6 @@ function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
     abort: new AbortController().signal,
     stream: false,
     model_id: 'qwen2.5-coder-7b-instruct',
-    effort: 'none',
     ...overrides,
   }
 }
@@ -183,6 +182,18 @@ describe('lmstudio native dialect wiring', () => {
     const body = await streamed_body({}, {})
     expect(body['stream']).toBe(true)
     expect(body['stream_options']).toEqual({ include_usage: true })
+  })
+
+  it('sends no effort field for an unset effort', async () => {
+    const { body } = await sent_body({}, {})
+    expect(body).not.toHaveProperty('reasoning_effort')
+    expect(body).not.toHaveProperty('reasoning')
+  })
+
+  it('sends no effort field for effort none', async () => {
+    const { body } = await sent_body({}, { effort: 'none' })
+    expect(body).not.toHaveProperty('reasoning_effort')
+    expect(body).not.toHaveProperty('reasoning')
   })
 
   it('maps effort to the flat reasoning_effort field (the core does not model-sniff; the server ignores it)', async () => {

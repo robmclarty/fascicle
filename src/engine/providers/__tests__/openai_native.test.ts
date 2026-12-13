@@ -25,7 +25,6 @@ function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
     abort: new AbortController().signal,
     stream: false,
     model_id: 'gpt-test',
-    effort: 'none',
     ...overrides,
   }
 }
@@ -178,8 +177,14 @@ describe('openai native dialect wiring', () => {
     expect(body).not.toHaveProperty('max_tokens')
   })
 
+  it('sends no reasoning_effort for an unset effort', async () => {
+    const { body } = await sent_body({}, {})
+    expect(body).not.toHaveProperty('reasoning_effort')
+    expect(body).not.toHaveProperty('reasoning')
+  })
+
   it.each([
-    ['none', undefined],
+    ['none', 'none'],
     ['low', 'low'],
     ['medium', 'medium'],
     ['high', 'high'],

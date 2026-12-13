@@ -5,10 +5,11 @@
  * @ai-sdk/openai as an optional peer; 'native' builds the openai dialect of
  * the shared OpenAI-compatible core, with Bearer auth, an
  * OpenAI-Organization header, `max_completion_tokens`, and
- * `reasoning_effort` (clamped to `high`). On the AI SDK, levels go through
- * the SDK's own `reasoning` option, which @ai-sdk/openai passes on as
- * `reasoningEffort`. Explicit `'none'` derives that field directly because the
- * peer would downgrade portable `none`. Non-reasoning models silently ignore
+ * `reasoning_effort`, with explicit `'none'` sent as that field's off level.
+ * On the AI SDK, levels go through the SDK's own `reasoning` option, which
+ * @ai-sdk/openai passes on as `reasoningEffort`. Explicit `'none'` derives
+ * that field directly because the peer would downgrade portable `none`.
+ * Non-reasoning models silently ignore
  * the effort field (providers without reasoning support drop it; signaling is
  * model-specific and handled by the orchestrator via the `effort_ignored` flag).
  */

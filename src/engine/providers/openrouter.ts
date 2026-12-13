@@ -57,7 +57,7 @@ type OpenrouterSdk = {
  * the value drop it silently.
  */
 export function translate_openrouter_effort(effort: EffortLevel | undefined): EffortTranslation {
-  if (effort === undefined || effort === 'none') return { provider_options: {}, effort_ignored: false }
+  if (effort === undefined) return { provider_options: {}, effort_ignored: false }
   return {
     provider_options: {
       openrouter: { reasoning: { effort } },

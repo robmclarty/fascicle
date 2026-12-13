@@ -64,7 +64,9 @@ import {
  * `'nested'` is OpenRouter's `reasoning: { effort }`, kept apart from
  * `reasoning`, since a server's reasoning field doesn't decide its effort
  * field. `clamp_effort` marks a server whose flat field takes only `low`,
- * `medium`, and `high` (lmstudio), so `xhigh` and `max` send `high` there.
+ * `medium`, and `high` (lmstudio), so `xhigh` and `max` send `high` there and
+ * explicit `none` sends no field. OpenAI's flat field and OpenRouter's nested
+ * field both send `none` as the explicit off request.
  * `reasoning: 'reasoning_details'` reads OpenRouter's entries from a
  * response and sends a turn's own back. Every dialect streams a flat
  * `delta.reasoning` string as reasoning chunks, with or without it, since
@@ -263,21 +265,26 @@ export function to_chat_tools(tools: ReadonlyArray<Tool>): Array<{
 }
 
 /**
- * Write effort into the body in the dialect's shape. Unset and `none` write
- * nothing on either shape.
+ * Write effort into the body in the dialect's shape. Unset writes nothing.
+ * Explicit `none` writes the off switch on OpenAI and OpenRouter, and writes
+ * nothing on a clamped dialect whose wire has no off level.
  */
 function apply_effort(
   body: Record<string, unknown>,
   effort: EffortLevel | undefined,
   dialect: OpenAICompatibleDialect,
 ): void {
-  if (effort === undefined || effort === 'none') return
+  if (effort === undefined) return
   if (dialect.effort_shape === 'nested') {
     body['reasoning'] = { effort }
-  } else {
-    body['reasoning_effort'] =
-      dialect.clamp_effort === true ? CLAMPED_REASONING_EFFORT[effort] : effort
+    return
   }
+  if (effort === 'none') {
+    if (dialect.clamp_effort !== true) body['reasoning_effort'] = 'none'
+    return
+  }
+  body['reasoning_effort'] =
+    dialect.clamp_effort === true ? CLAMPED_REASONING_EFFORT[effort] : effort
 }
 
 /**

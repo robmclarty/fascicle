@@ -58,7 +58,6 @@ function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
     abort: new AbortController().signal,
     stream: false,
     model_id: 'gpt-test',
-    effort: 'none',
     ...overrides,
   }
 }
@@ -337,7 +336,7 @@ describe('build_chat_completions_body', () => {
   })
 
   it.each([
-    ['none', undefined],
+    ['none', 'none'],
     ['low', 'low'],
     ['medium', 'medium'],
     ['high', 'high'],
@@ -357,13 +356,10 @@ describe('build_chat_completions_body', () => {
     ['flat', {}],
     ['flat and clamped', { clamp_effort: true }],
     ['nested', { effort_shape: 'nested' }],
-  ] as const)('treats unset effort exactly as none on the %s dialect', (_label, dialect) => {
-    const { effort: _effort, ...request } = make_req()
-    const unset = build_chat_completions_body(request, make_dialect(dialect))
-    const none = build_chat_completions_body(make_req({ effort: 'none' }), make_dialect(dialect))
-    expect(unset).toStrictEqual(none)
-    expect(unset).not.toHaveProperty('reasoning_effort')
-    expect(unset).not.toHaveProperty('reasoning')
+  ] as const)('writes no effort field for an unset effort on the %s dialect', (_label, dialect) => {
+    const body = build_chat_completions_body(make_req(), make_dialect(dialect))
+    expect(body).not.toHaveProperty('reasoning_effort')
+    expect(body).not.toHaveProperty('reasoning')
   })
 
   it('treats an explicit flat effort_shape as the default', () => {
@@ -418,12 +414,12 @@ describe('build_chat_completions_body', () => {
     },
   )
 
-  it('writes no effort field for effort none under the nested effort_shape', () => {
+  it('writes reasoning effort none under the nested effort_shape', () => {
     const body = build_chat_completions_body(
       make_req({ effort: 'none' }),
       make_dialect({ effort_shape: 'nested' }),
     )
-    expect(body).not.toHaveProperty('reasoning')
+    expect(body['reasoning']).toStrictEqual({ effort: 'none' })
     expect(body).not.toHaveProperty('reasoning_effort')
   })
 

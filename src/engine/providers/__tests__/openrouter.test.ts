@@ -7,8 +7,15 @@ import {
 import { engine_config_error } from '../../errors.js'
 
 describe('translate_openrouter_effort', () => {
-  it('maps none to empty provider options', () => {
+  it('maps none to the explicit off switch', () => {
     expect(translate_openrouter_effort('none')).toEqual({
+      provider_options: { openrouter: { reasoning: { effort: 'none' } } },
+      effort_ignored: false,
+    })
+  })
+
+  it('maps an unset effort to empty provider options', () => {
+    expect(translate_openrouter_effort(undefined)).toEqual({
       provider_options: {},
       effort_ignored: false,
     })

@@ -29,7 +29,6 @@ function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
     abort: new AbortController().signal,
     stream: false,
     model_id: 'anthropic/claude-sonnet-4.5',
-    effort: 'none',
     ...overrides,
   }
 }
@@ -203,8 +202,8 @@ describe('openrouter native dialect wiring', () => {
     expect(body).not.toHaveProperty('max_completion_tokens')
   })
 
-  // Every level passes through unclamped.
-  it.each(['low', 'medium', 'high', 'xhigh', 'max'] as const)(
+  // Every level passes through unclamped, including the explicit off level.
+  it.each(['none', 'low', 'medium', 'high', 'xhigh', 'max'] as const)(
     'sends effort %s as reasoning: { effort }, never the flat field',
     async (effort) => {
       const { body } = await sent_body({}, { effort })
@@ -213,8 +212,8 @@ describe('openrouter native dialect wiring', () => {
     },
   )
 
-  it('sends no effort field for effort none', async () => {
-    const { body } = await sent_body({}, { effort: 'none' })
+  it('sends no effort field for an unset effort', async () => {
+    const { body } = await sent_body({}, {})
     expect(body).not.toHaveProperty('reasoning')
     expect(body).not.toHaveProperty('reasoning_effort')
   })
