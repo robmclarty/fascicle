@@ -14,35 +14,40 @@ Every composer takes one or more `Step<i, o>` values and returns a single `Step`
 - **It carries no hidden state.** The state that a deliberation needs (the prior candidate, the critique notes, the round's results) is threaded explicitly through `scope` / `stash` / `use` inside the composite's own implementation, not parked in a closure or an instance field. Two unrelated runs of the same composite share nothing. (That raw state tier is internal plumbing here; in your own flows, `chain` is the typed front door over the same idea.)
 - **It's introspectable.** A composite is a tree of plain objects. `describe(step)` walks it. Its trajectory shows the `parallel` fan-out and the `loop` rounds it is actually made of, because that is what it is actually made of.
 
-Here's the substitutability point as code. An `ensemble` is a `Step`, so `retry` wraps it with no special casing:
+Here's the substitutability point as code. An `ensemble_step` is a `Step`, so `retry` wraps it with no special casing. This is the primary pick-best arm: each member answers, a scoring step grades every answer, and the best grade wins.
 
 <!-- snippet: check -->
 ```typescript
-import { ensemble, retry, run, step } from 'fascicle';
+import { ensemble_step, retry, run, step } from 'fascicle';
 
-// Three cheap attempts at the same task; keep the longest answer.
-const guess = ensemble({
+// Two attempts at the same task. The scorer is itself a step, so in a real
+// flow it could be a model judge with its own span; here it just measures length.
+const guess = ensemble_step({
   members: {
     short: step('short', (n: number) => 'x'.repeat(n)),
     long: step('long', (n: number) => 'x'.repeat(n * 2)),
   },
-  score: (text: string) => text.length,
+  score: step('score', (text: string) => ({ length: text.length })),
+  rank_by: (scored) => scored.length,
+  project: (r) => r.winner,
 });
 
-// `guess` is a Step<number, EnsembleResult<string>>, so `retry` treats it as
-// the opaque step it is.
+// `guess` is a Step<number, string>, so `retry` treats it as the opaque step
+// it is.
 const robust = retry(guess, { max_attempts: 3 });
 
-await run(robust, 4); // { winner: 'xxxxxxxx', scores: { short: 4, long: 8 } }
+await run(robust, 4); // 'xxxxxxxx'
 ```
 
-Look at the output type. `ensemble` doesn't return the member output `o` by default. It returns a small result envelope, `EnsembleResult<o>`, that carries the winner and the score map. That envelope is the only difference between a deliberation composite and a plain step, and it changes nothing structural: the result is still a `Step`, so every composer still accepts it. When a flow wants the domain value instead of the wrapper, every deliberation composite takes a `project` option that unwraps at the source (`project: (r) => r.winner`); the un-projected form is what we'll lean on below, because it makes the nesting visible.
+Look at the `project` line. Without it, `ensemble_step` returns a small result envelope that carries the winner, its structured score, and the score of every member. That envelope is the only difference between a deliberation composite and a plain step, and it changes nothing structural: the result is still a `Step`, so every composer still accepts it. When a flow wants the domain value instead of the wrapper, every deliberation composite takes a `project` option that unwraps the envelope at the source (`project: (r) => r.winner`), so the steps downstream see a plain string. The un-projected form is what we'll lean on below, because it makes the nesting visible.
+
+Plain `ensemble` is the same idea with one change, which is that its scorer is a plain function (`score: (text) => text.length`) instead of a step. It returns `{ winner, scores }`, and it takes the same `project` option.
 
 ## The Shipped Composites
 
 All of them live in [`src/composites/`](../src/composites/) and are re-exported from `fascicle`. They aren't in `core` because they're conveniences, not architectural primitives. Their source is meant to be read; it's the canonical record of how a deliberation pattern decomposes.
 
-The four that follow split evenly, since two are a fan-out plus a reducer and two are a bounded loop. None of them is more than that, and none of them is closed to you. `ensemble_step`, the primary pick-best, is `ensemble`'s shape with one substitution — the scorer is itself a `Step` (a model judge with its own span) instead of a plain function — so everything said about `ensemble` below reads across to it.
+The four that follow split evenly, since two are a fan-out plus a reducer and two are a bounded loop. None of them is more than that, and none of them is closed to you. `ensemble_step`, the primary pick-best, is `ensemble`'s shape with one substitution. The scorer is itself a `Step` (a model judge with its own span) instead of a plain function, so everything said about `ensemble` below reads across to it.
 
 ### `ensemble`: Fan Out, Then Pick
 
@@ -160,10 +165,10 @@ So the claim is bounded. Today's composites cancel all-or-nothing on abort, and 
 
 ## Further Reading
 
-- [concepts.md](./concepts.md) — step-as-value, run context, trajectories, cancellation.
-- [leaf-arm-spine.md](./leaf-arm-spine.md) — where each deliberation composite sits in a flow (they're arms).
-- [advanced-composition.md](./advanced-composition.md) — when plain `ensemble` and `tournament` beat `ensemble_step`.
-- [composition.md](./composition.md) — the full composition surface and every primitive's signature.
-- [cookbook.md](./cookbook.md) — runnable deliberation recipes against real models.
-- [api-reference.md](./api-reference.md) — the public surface at a glance.
-- [regression-testing-model-behavior.md](./regression-testing-model-behavior.md) — the companion essay on scoring and regression-testing what these composites produce.
+- [concepts.md](./concepts.md) for step-as-value, run context, trajectories, and cancellation.
+- [leaf-arm-spine.md](./leaf-arm-spine.md) for where each deliberation composite sits in a flow (they're arms).
+- [advanced-composition.md](./advanced-composition.md) for when plain `ensemble` and `tournament` beat `ensemble_step`.
+- [composition.md](./composition.md) for the full composition surface and every primitive's signature.
+- [cookbook.md](./cookbook.md) for runnable deliberation recipes against real models.
+- [api-reference.md](./api-reference.md) for the public surface at a glance.
+- [regression-testing-model-behavior.md](./regression-testing-model-behavior.md) for the companion essay on scoring and regression-testing what these composites produce.

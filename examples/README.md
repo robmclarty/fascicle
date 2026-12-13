@@ -1,8 +1,11 @@
 # Examples
 
 Runnable reference flows. Every example lives in its own folder with a
-`README.md` and a `screenshot.png` of what running it looks like. Two kinds
-live here: single-file demos, each one a `main.ts` that is one
+`README.md`, and almost every one has a `screenshot.png` of what running it
+looks like. The two without one are [`a2a-agent/`](./a2a-agent/), which
+doesn't have a screenshot yet, and [`agents/`](./agents/), which holds the
+prompts and schemas that the reviewer, documenter, and researcher examples
+run. Two kinds live here: single-file demos, each one a `main.ts` that is one
 `pnpm exec tsx examples/<name>/main.ts` away, and seven full example apps,
 which are separate workspace members consuming the library via
 `fascicle: workspace:*`.

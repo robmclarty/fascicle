@@ -23,6 +23,17 @@ import {
 } from 'fascicle/testing';
 ```
 
+## Which Test Double?
+
+Each double answers a different question. Start with the one whose "use it when" matches what you are checking.
+
+| Double | Use it when | What it does | Does a tool loop run? |
+| --- | --- | --- | --- |
+| `make_stub_engine` | each model call in your flow has a different system prompt, and you want a fixed answer for each | picks the canned response by system-prompt prefix | no |
+| `make_script_engine` | the order of calls matters, as in a loop that must converge or a retry path | hands out a queue of responses, one per call, in order | no |
+| `make_capture_engine` | you want to check what your flow sent to the model | records every call's options and returns one canned result | no |
+| `make_loop_engine` | your flow gives the model tools, and you want those tools, approval, and the loop to run for real | keeps the real engine and swaps only the model for your script | yes |
+
 All four factories build a full `Engine` (`make_capture_engine` and
 `make_loop_engine` hand it back inside an object, beside what they record). The
 three that are built on `engine_from_generate` keep their non-`generate`
@@ -413,6 +424,10 @@ to:
   checks the version in one step and writes in another loses one of them.
 - A scope keeps both methods. A version read in one scope satisfies nothing
   in another, and a create works again after a `clear`.
+
+![Many hands reaching for one ticket](./images/one-winner-ticket.svg)
+
+*A real compare-and-set lets exactly one of eight racing writers through, which a store that checks and then writes in two separate steps cannot do.*
 
 Every one of them writes a different value from the one it's replacing, so
 you can derive your versions from the content, the way an S3 ETag does.

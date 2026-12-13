@@ -1,22 +1,18 @@
 # release-notes-direct
 
-The same agent as [release-notes](../release-notes/), written in the direct
-style. Where release-notes declares its topology as a `chain`, this version
-is one named `step` whose body is ordinary TypeScript: `const` bindings, an
-`if`, an early return, and `ctx.call(writer, ...)` at the model boundary.
-`ctx.call` keeps spans, abort, and error paths intact, so the trajectory
-still shows the writer call nested under the step. The domain helpers
-(parsing, grouping, the schema, the stub engine) are imported from the
-sibling, so this file shows only what changes between the two styles.
+**What it teaches:** how to write the same agent as one ordinary TypeScript function, where the model call happens only when the input needs one.
 
-![terminal output of the release-notes-direct example: a feature release rendered through the model path, then a maintenance release rendered with no model call](./screenshot.png)
+**Use this when** the control flow depends on the data, such as skipping the model for some inputs, and a fixed chain cannot say that clearly.
 
-The twist that earns the direct style here: the model boundary is
-conditional. A release with no user-facing commits (no feat, no fix) renders
-a maintenance note without any model call at all. A static composition cannot
-express "this stage exists only for some inputs" this plainly; a plain body
-can. When the topology is fixed, prefer the chain; when the control flow is
-data, write the body.
+![Terminal output of the release-notes-direct example](./screenshot.png)
+
+This is the same agent as [release-notes](../release-notes/), written in the direct style. Where release-notes declares its topology as a `chain`, this version is one named `step` whose body is plain TypeScript: `const` bindings, an `if`, an early return, and `ctx.call(writer, ...)` at the model boundary. `ctx.call` keeps spans, abort, and error paths intact, so the trajectory still shows the writer call nested under the step. The helpers (parsing, grouping, the schema, and the stub engine) come from the sibling file, so this file shows only what differs between the two styles.
+
+The model call here is conditional. A release with no user-facing commits (no `feat` and no `fix`) gets a maintenance note with no model call at all. A fixed composition cannot say "this stage runs only for some inputs" this plainly, but a plain function body can. When the topology is fixed, prefer the chain. When the control flow depends on the data, write the body.
+
+## What You Need
+
+Nothing. The engine is a canned stub.
 
 ## Flow
 
@@ -30,3 +26,8 @@ release_notes  parse, group, and render in one ordinary TypeScript body
 ```bash
 pnpm exec tsx examples/release-notes-direct/main.ts
 ```
+
+## Read Next
+
+- [Composition](../../docs/composition.md#two-ways-to-write-a-flow): the chain style and the direct style.
+- [Lesson 4: The Spine](../../docs/learn/04-the-spine.md).

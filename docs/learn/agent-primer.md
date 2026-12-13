@@ -62,9 +62,9 @@ The docs use these words in one sense each, and the API's names lean on them
 
 | From | What |
 | --- | --- |
-| `fascicle` | `run`, `step`, `sequence`, `parallel`, `branch`, `map`, `pipe`, `chain`, `loop`, `retry`, `fallback`, `timeout`, `compose`, `adversarial`, `ensemble_step`, `consensus`, `checkpoint`, `suspend`, `gate`, `describe`, `model_step`, `model_call`, `create_engine`, `define_tool`, `error_path`, `captured_turns`, `replay_turn`, the error classes, and the types (`Step`, `Engine`, `RunContext`, `GenerateOptions`, ...) |
+| `fascicle` | `run`, `step`, `sequence`, `parallel`, `branch`, `map`, `pipe`, `chain`, `loop`, `retry`, `fallback`, `timeout`, `compose`, `adversarial`, `ensemble_step`, `consensus`, `checkpoint`, `suspend`, `gate`, `durable`, `describe`, `model_step`, `model_call`, `create_engine`, `define_tool`, `error_path`, `captured_turns`, `replay_turn`, the error classes, and the types (`Step`, `Engine`, `RunContext`, `GenerateOptions`, ...) |
 | `fascicle/adapters` | `filesystem_logger`, `http_logger`, `stderr_logger`, `tee_logger`, `noop_logger`, `filesystem_store`, `sqlite_store`, `memory_store`, `object_store` |
-| `fascicle/testing` | `make_stub_engine`, `make_script_engine`, `make_capture_engine`, `make_loop_engine`, `assert_prefix_stable`, `text_of`, `engine_from_generate` |
+| `fascicle/testing` | `make_stub_engine`, `make_script_engine`, `make_capture_engine`, `make_loop_engine`, `assert_prefix_stable`, `text_of`, `engine_from_generate`, `checkpoint_store_conformance` |
 | `fascicle/agents` | `define_agent` |
 | `fascicle/viewer` | `start_viewer` |
 | `fascicle/mcp` | `mcp_client`, `serve_flow` |
@@ -231,6 +231,10 @@ messages are the real ones.
     tool names: search (2); give each tool its own name, or pass `name_prefix`
     to mcp_client for one server's tools``. Give each tool its own name, and
     give an MCP server's tools a prefix with `mcp_client(config, { name_prefix: 'gh_' })`.
+    The same options take `needs_approval`, which is `true` to gate every tool
+    from the server, or a function that answers for each tool by its name and
+    the hints the server advertised. A gated MCP tool asks the model step's
+    `on_tool_approval`, the same as a tool of your own.
 20. **Capture is off until a call asks for it.** Set
     `capture: 'turns'` on a model step, a `generate` call, or the engine's
     `defaults`, and each model turn's request lands on `request_sent` (the first
@@ -282,11 +286,14 @@ messages are the real ones.
 | "check its work and redo it" | a `loop` with a code guard, or `adversarial` |
 | "pick the best of" | `ensemble_step` |
 | "only if they agree" | `consensus` |
-| "ask me first," "wait for approval" | `suspend` or `gate`, with `run.until_suspended`, and a `gate` needs a `store` or a `checkpoint_store` to resume |
+| "ask me first," "wait for approval" | `suspend` or `gate`, with `run.until_suspended`, and a `gate` needs a `store` or a `checkpoint_store` to resume ([lesson 15](./15-pause-and-pick-up-later.md)) |
 | "let it look things up," "give it a tool" | `define_tool`, and `tools` with `max_steps` on the `model_step` |
 | "read this page," "look it up on the web" | `web_tools()` from `fascicle/web` as the model step's `tools`, with a `search` backend when it should search too, in place of a fetch tool of your own |
 | "ask me before it runs that tool" | `needs_approval` on the tool, and `on_tool_approval` on the model step |
-| "don't redo the expensive part" | `checkpoint`, with a `checkpoint_store` |
+| "use that MCP server, but ask before it writes" | `mcp_client` with `needs_approval` (`true`, or a function of each tool), its `tools` on the model step, and `on_tool_approval` there |
+| "don't redo the expensive part" | `checkpoint`, with a `checkpoint_store`, and `describe.replays(flow)` to find what a resume would run again ([lesson 15](./15-pause-and-pick-up-later.md)) |
+| "survive a restart," "wait days for an answer" | `durable({ store })` with `filesystem_store` or `sqlite_store`, then `runs.start(run_id, flow, input)` and `runs.resume(run_id, flow, { [gate_id]: data })` ([lesson 15](./15-pause-and-pick-up-later.md)) |
+| "more than one server," "any worker can pick it up" | `durable` on `object_store`, over an `ObjectClient` for their bucket, checked once with `checkpoint_store_conformance` |
 
 ## Check Your Own Work
 
@@ -391,6 +398,15 @@ from `StubContentFn`, which `fascicle/testing` exports.
 - [composition.md](../composition.md) for one line on every composer.
 - [cookbook.md](../cookbook.md) for worked patterns, including tool loops with
   `define_tool`.
+- [human-in-the-loop.md](../human-in-the-loop.md) for `suspend`, `gate`, and
+  tool approval.
+- [durable-runs.md](../durable-runs.md) for `durable`, choosing a store, and
+  runs that live on many hosts.
+- [mcp.md](../mcp.md) for `mcp_client` and `serve_flow`, with `name_prefix` and
+  `needs_approval`.
+- [protocols.md](../protocols.md) for which of ACP, MCP, and A2A fits a job.
+- [acp.md](../acp.md) for serving a flow as the agent in an editor.
+- [a2a.md](../a2a.md) for serving a flow to other agents, and calling theirs.
 - [web.md](../web.md) for `web_tools`, which you should
   read before you give the web to an agent that holds private data.
 - [testing.md](../testing.md) for the stand-in engines.

@@ -193,10 +193,10 @@ describe('object_store against the store conformance suite', () => {
   }, 30_000)
 })
 
-describe('the S3 client in docs/human-in-the-loop.md', () => {
+describe('the S3 client in docs/durable-runs.md', () => {
   it('is the client the live suite takes to a real bucket, but for its semicolons', () => {
     const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
-    const doc = read('../../docs/human-in-the-loop.md')
+    const doc = read('../../docs/durable-runs.md')
     const fixture = read('../fixtures/s3_object_client.ts')
     const printed = /```ts\n(import \{\n {2}DeleteObjectCommand[\s\S]*?)\n```/.exec(doc)?.[1] ?? ''
     expect(printed).toContain('export function s3_object_client')

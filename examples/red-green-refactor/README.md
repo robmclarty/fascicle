@@ -1,16 +1,48 @@
-# Red-Green-Refactor harness
+# Red-Green-Refactor Harness
 
-A Fascicle example that codifies Kent Beck's TDD loop as a runnable agent harness. It drives Claude Code (via the `claude_cli` provider) through one full **Red → Green → Refactor** cycle per behavior, with structural backstops that prevent the model from splatting tests or "fixing" failures by editing the test.
+This example turns Kent Beck's test-driven loop into a program. For each behavior on a list, it drives Claude Code through one **Red, Green, Refactor** cycle: write one failing test, make it pass, then tidy up. Code checks every step, so the model can't skip ahead or "fix" a failure by editing the test.
 
-![the stub-engine test suite: seven tests covering the RED, GREEN, and REFACTOR transitions, all passing](./screenshot.png)
+It runs only on the `claude_cli` provider, so it needs the `claude` command and a Claude subscription. If you have no subscription, the same ideas work on a local model in [ollama-chat](../ollama-chat/) and [tool-loop](../tool-loop/). The tests of this example's flow use a stub engine and need no subscription at all.
 
-## Why
+![The stub-engine test suite passing](./screenshot.png)
 
-LLMs love to splat 90 tests in a single edit and one-shot an implementation that passes all of them. That produces a lot of weak tests. The fix is to force one test → implementation → next test, and to verify each transition with an oracle the model can't fake. This harness wires up exactly that:
+## What It Teaches
 
-- **Oracle** — a real `vitest run` against the toy module. Exit code is the only signal each phase trusts.
-- **Backstop** — `*.test.ts` files are snapshotted before RED and frozen during GREEN/REFACTOR. RED is gated on "exactly one new `it(...)` was added"; GREEN/REFACTOR are gated on "no test file changed."
-- **Loop bound** — GREEN is an `adversarial` loop with `max_rounds: 4`; the whole cycle is wrapped in a 10-minute `timeout` per behavior.
+LLMs love to write 90 tests in one edit and then write an implementation that passes all of them, which produces a pile of weak tests. The fix is to force one test, then its implementation, then the next test, and to verify each step with a check that the model can't fake. This harness wires that up with three guards:
+
+- **The oracle** is a real `vitest run` against the toy module. The exit code is the only signal that each phase trusts.
+- **The backstop** snapshots the `*.test.ts` files before RED and freezes them during GREEN and REFACTOR. RED passes only if exactly one new `it(...)` was added, and GREEN and REFACTOR pass only if no test file changed.
+- **The loop bound** is an `adversarial` loop with `max_rounds: 4` for GREEN, inside a 10 minute `timeout` around the whole cycle for each behavior.
+
+![A traffic light for red, green, and refactor](../../docs/images/examples/red-green-refactor.svg)
+
+*Each stage of the chain runs in order and must satisfy vitest, and the one test that red adds stays locked under glass through green and refactor.*
+
+Use this when you want to see how a model's work can be fenced in by code: ports for the outside world, a flow that only composes, and tests that script the whole cycle with no subprocess.
+
+## What You Need
+
+- The `claude` command on your PATH, signed in (run `claude` and use `/login`, or run `claude setup-token`). The harness drives Claude Code as a subprocess through the `claude_cli` adapter.
+- pnpm and Node 24 or newer.
+
+## How to Run
+
+From the repo root:
+
+```bash
+pnpm install                                        # picks up the example workspace package
+pnpm --filter @repo/example-red-green-refactor rgr  # runs main.ts
+```
+
+To run just the toy's vitest by hand and see the oracle on its own:
+
+```bash
+pnpm --filter @repo/example-red-green-refactor test:toy
+```
+
+## What You'll See
+
+The harness takes each behavior from `src/behaviors.ts` in turn and runs one cycle on it. Trajectory logs land in `examples/red-green-refactor/.trajectory/<behavior_id>.jsonl`, one file per behavior. The toy calculator in `toy/src/` grows one test and one implementation at a time. To see the same transitions without spending anything, run the example's own tests from the repo root with `pnpm exec vitest run examples/red-green-refactor`. They script a stub engine through RED, GREEN, and REFACTOR, and the screenshot above shows that run.
 
 ## Layout
 
@@ -22,7 +54,7 @@ examples/red-green-refactor/
 ├── vitest.config.ts        runs the toy's tests only
 ├── rules/                  the blueprint's ast-grep rules (pnpm check:rules)
 ├── src/
-│   ├── main.ts             the shell — iterates SEED_BEHAVIORS one at a time
+│   ├── main.ts             the shell, iterates SEED_BEHAVIORS one at a time
 │   ├── flow.ts             THE composition layer: the RGR cycle as one Step
 │   ├── engine.ts           the only create_engine call site
 │   ├── types.ts            Behavior, TestVerdict, Snapshot, FlowModels
@@ -95,7 +127,7 @@ timeout                                 give up on the behavior after 10 minutes
 
 The rows under `adversarial` that show no description are the composite's own machinery. The first `scope` builds a candidate through `green_round`, and the `guard` scope critiques it through `green_verdict` and ends the loop once vitest passes.
 
-## How the flow is built
+## How the Flow Is Built
 
 The cycle is a single `chain` whose stage barriers mark the three phases; the behavior and both snapshots thread through typed bindings, so each phase reads exactly what it names:
 
@@ -124,36 +156,23 @@ adversarial<Behavior, TestVerdict>({
 
 The whole cycle is wrapped in `timeout(cycle, 10 * 60 * 1000)` so a stuck behavior cannot burn the whole budget.
 
-## Running it
+## Tuning the Loop
 
-This example needs `claude` on PATH and an authenticated session (run `claude` and use `/login`, or `claude setup-token`). The harness drives Claude Code as a subprocess via the `claude_cli` adapter.
-
-From the repo root:
-
-```bash
-pnpm install                                        # picks up the example workspace package
-pnpm --filter @repo/example-red-green-refactor rgr  # runs main.ts
-```
-
-Trajectory logs are written to `examples/red-green-refactor/.trajectory/<behavior_id>.jsonl`, one file per behavior.
-
-To run just the toy's vitest manually (to see the oracle in isolation):
-
-```bash
-pnpm --filter @repo/example-red-green-refactor test:toy
-```
-
-## Tuning the loop
-
-- **Behaviors.** Edit `src/behaviors.ts`. Each entry is one slice of intent — the prompt + backstop force the agent to add one test for it before any implementation appears.
+- **Behaviors.** Edit `src/behaviors.ts`. Each entry is one slice of intent, the prompt + backstop force the agent to add one test for it before any implementation appears.
 - **GREEN budget.** `GREEN_MAX_ROUNDS` in `src/flow.ts`. Each round is one full prompt + vitest run; raise it for harder behaviors, lower it to fail faster on stuck ones.
 - **Per-behavior timeout.** `PER_BEHAVIOR_TIMEOUT_MS` in `src/flow.ts`.
 - **Backstop strictness.** `assert_one_test_added` and `assert_tests_unchanged` in `src/backstop.ts`. The current rule is "+1 net test definitions in RED; zero byte changes to test files in GREEN/REFACTOR." Loosen if your domain genuinely needs paired tests per slice.
 
-## Final gate
+## Final Gate
 
 The harness's per-phase oracle is `vitest`. It is the inner-loop signal, not the project "done" signal. After a full run, run the project gate as the contract requires:
 
 ```bash
 pnpm check:all
 ```
+
+## Read Next
+
+- [docs/advanced-composition.md](../../docs/advanced-composition.md) covers `adversarial`, the loop that GREEN uses.
+- [docs/testing.md](../../docs/testing.md) explains the stub engine that the flow test relies on, and [lesson 10, Test without a Network](../../docs/learn/10-test-without-a-network.md) teaches it step by step.
+- [docs/blueprint.md](../../docs/blueprint.md) describes the layout above.

@@ -4,7 +4,7 @@ The errors you're most likely to hit on your first run, and what each one means.
 Fascicle fails loudly with named error types instead of silent fallbacks, so the
 error name usually points you straight at the cause.
 
-## `Cannot find package '@ai-sdk/...'` — Peer Not Installed
+## `Cannot find package '@ai-sdk/...'`: Peer Not Installed
 
 Provider SDKs are optional peers that load on the first `generate` against that
 provider. The error is descriptive and arrives at call time, not construction:
@@ -53,7 +53,7 @@ carries the configured provider names on `.configured`.
 
 No `model` was passed on the call and no `defaults.model` is set. Pass a model id,
 or set `defaults: { model: '...' }`. Remember model ids are opaque and sent
-verbatim, so use the provider's real id (`claude-sonnet-4-6`, `gpt-4o`, a Bedrock
+verbatim, so use the provider's real id (`claude-sonnet-5-5`, `gpt-6.1-sol`, a Bedrock
 inference profile, an Ollama tag). The one exception is `claude_cli`, where the
 bare tokens `opus`/`sonnet`/`haiku` are resolved by the CLI itself. See
 [configuration.md](./configuration.md#model-and-provider-two-axes).
@@ -76,9 +76,9 @@ Two MCP servers that advertise the same tool are the usual cause, and
 tools, exactly as you write it, so the model sees `gh_search` while the server
 is still called with `search`. In an ACP session, a tool of your own under a
 workspace tool's name throws the same way when both sit in one call (see
-[acp.md](./acp.md#the-workspace-tools)).
+[acp-coding.md](./acp-coding.md#the-workspace-tools)).
 
-## `ERR_PACKAGE_PATH_NOT_EXPORTED` — `require()` from CommonJS
+## `ERR_PACKAGE_PATH_NOT_EXPORTED`: `require()` from CommonJS
 
 Fascicle ships ESM only, but its `exports` map carries a `default` condition,
 so a CommonJS consumer on Node >= 24 (the supported floor) can
@@ -166,6 +166,33 @@ instead, since the request reached the server. Releases through 0.17.4 say
 only `ollama native: network failure: fetch failed` on the native transport,
 and `fetch failed` on the `ai_sdk` one, without a retry.
 
+## `provider_capability_error`: The Model Refused an Image
+
+You sent an image part and the call failed on its first attempt with a message like this one:
+
+```text
+provider 'ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part
+```
+
+The server told the engine that the model cannot read images. Retrying would only get the same answer, so the engine stops after one attempt. This is common on a local runtime, where the model that you loaded decides whether it can read an image. It is not a problem with your image.
+
+Two things cause it:
+
+- **The model has no vision.** Pick a model that takes images (for Ollama, one whose `ollama show` output lists `vision`), or drop the image part.
+- **The transport has no vision.** No `native` transport claims `image_input`, and an image part sent on one throws `provider_capability_error` before any request goes out. Set `transport: 'ai_sdk'` on that provider, which forwards the part, where the provider has an `ai_sdk` transport.
+
+See [Refused Images](./providers.md#refused-images) and the [Capability Matrix](./providers.md#capability-matrix).
+
+## `turn_timeout_error`
+
+A single model turn took longer than `turn_timeout_ms` and the engine gave up on it. The message names the budget and the fix:
+
+```text
+turn exceeded turn_timeout_ms budget of 60000ms: raise turn_timeout_ms on the call or in the engine's defaults if the model needs longer
+```
+
+Set `turn_timeout_ms` on the call, or in `defaults` when you create the engine. A slow local model, or a long answer from a large model, is the usual cause. The engine treats an expiry as a `timeout` failure, so it retries the turn while `'timeout'` is in the retry policy's `retry_on` and attempts remain. If you narrowed `retry_on`, add `'timeout'` to it (see [Retry Policy](./configuration.md#retry-policy)). A turn that has already sent a chunk to your `on_chunk` does not retry. It fails as a `stream interrupted` `provider_error` instead.
+
 ## `claude_cli` Problems
 
 | Symptom                                            | Cause and fix                                                                 |
@@ -196,8 +223,8 @@ The full guide is [cli.md](./cli.md).
 Cancellation is cooperative and not preemptive, so `timeout(inner, ms)` and a SIGINT/SIGTERM
 abort both signal `ctx.abort`, but neither can force a step that ignores that signal to
 stop. `run(...)` returns (or throws `timeout_error`/`aborted_error`) on schedule, while
-the abandoned step — a `model_call` whose transport never saw the signal, a tight loop
-that never checks `ctx.abort.aborted`, a subprocess started without it — keeps running in
+the abandoned step (a `model_call` whose transport never saw the signal, a tight loop
+that never checks `ctx.abort.aborted`, a subprocess started without it) keeps running in
 the background. For a model call this means the provider keeps generating, and billing,
 tokens for a response nothing will read.
 
@@ -481,9 +508,9 @@ repair budget, or pick a more capable model.
 
 ## `incomplete_generation_error`
 
-A call with a `schema` finished for a reason other than `stop` — a content
+A call with a `schema` finished for a reason other than `stop` (a content
 filter fired, the token limit truncated the response, or the step cap ended the
-loop — so no schema-valid value exists. No repair is attempted, because re-prompting a
+loop), so no schema-valid value exists. No repair is attempted, because re-prompting a
 model that was blocked or cut off doesn't produce the missing value.
 
 Read `finish_reason` to tell the cases apart, `raw_text` for whatever text did
@@ -494,7 +521,7 @@ including a Bedrock guardrail trace. Raise `max_tokens` for `length`, raise
 report rather than a failure to retry.
 
 Without a `schema`, these finish reasons still return normally with the partial
-text as `content` — the throw exists because the alternative is returning an
+text as `content`. The throw exists because the alternative is returning an
 unvalidated string typed as your schema, which reads downstream as a valid
 low-risk answer.
 
@@ -565,6 +592,32 @@ this error says that your flow asks it for two. Its `reason` says how:
   `map` with `settle: true` settles the second item as this error instead of
   failing the run.
 
+## Durable Run Problems
+
+These three come from `durable({ store })`. See [Durable Runs](./durable-runs.md) for the full guide.
+
+### `flow_changed_error`
+
+You resumed a run on a flow that does not have the shape the run started with. The message carries both fingerprints and the three ways out:
+
+```text
+durable run <run_id> started on a flow of another shape (<started_on>, now <continued_on>): finish it on the flow it started with, delete it, or drive it with on_flow_change: 'replay'
+```
+
+Someone changed the flow between the first `start` and a later `resume`. The run's saved steps no longer line up with the code. Finish the run on the old code, call `delete(run_id)` and start again, or pass `on_flow_change: 'replay'` to `durable` so it takes the new shape, records a `flow_changed` event, and drives on. Replay is safe only when you know the old and new flows agree about the steps that already ran.
+
+### `run_not_found_error`
+
+```text
+no durable run <run_id>: start it before resuming it
+```
+
+You called `resume` with a `run_id` that the store has never seen, or one that `delete` removed. Call `start(run_id, flow, input)` first. A run id that differs by one character, or a store pointed at a different directory, bucket, or `prefix`, produces the same error.
+
+### A Custom Store Fails Under `durable`
+
+Since 0.19.0, `durable` needs a store whose scopes have `claim`, `release`, `get_versioned`, and `set_if`, because every write to a run's record is a compare-and-set. A store that only has `get`, `set`, and `delete` works with `checkpoint` and not with `durable`. TypeScript rejects it at `durable({ store })`, and in plain JavaScript the first `start` throws a `TypeError` that names the missing method. Add the methods, then prove the store keeps the contract with `checkpoint_store_conformance` from `fascicle/testing`. The table in [Checkpoint Store Capabilities](./api-reference.md#checkpoint-store-capabilities) lists what each method must do.
+
 ## A `sequence` Type Error Disappeared after a Refactor
 
 Literal `sequence` tuples are joint-checked at compile time, so each child must
@@ -580,7 +633,7 @@ restore the check at the flow's boundary.
 `pipe(inner, fn)` takes exactly one Step and one plain mapping function. Passing
 a Step where `fn` belongs (for example, `pipe(a, b, c)`) throws this `TypeError`
 at flow construction. To chain Steps, use `sequence([a, b, c])`. `sequence` likewise
-rejects non-Step children at construction — wrap plain functions with `step(fn)`.
+rejects non-Step children at construction, so wrap plain functions with `step(fn)`.
 
 ## `TypeError: ... is not a valid identifier`
 
@@ -643,6 +696,6 @@ when a flow holds several model calls; set `id:` on each `model_call` /
 
 ## Still Stuck
 
-Attach a `trajectory` logger and re-run — the event stream usually shows exactly
+Attach a `trajectory` logger and re-run. The event stream usually shows exactly
 where a flow diverged. Then open a bug report with the trajectory excerpt and your
 Node and Fascicle versions.

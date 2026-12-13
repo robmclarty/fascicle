@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="baton-title baton-desc">
+  <title id="baton-title">Two runners and one padlocked relay baton</title>
+  <desc id="baton-desc">A relay baton stands for a durable run's record in the store, and a paper tag tied to it shows the record's version, v7, which get_versioned reads along with the value. A padlock holds the baton. Two runners, two hosts driving the same run, each carry a key cut from the version they last read. The first runner's key was cut from v7, so it turns the lock: set_if resolves true and that runner's write lands. The second runner read v6 before it stalled, so its key no longer fits: set_if resolves false, nothing changes, and that runner comes away empty-handed. The first runner's other hand grips the baton, which is the lease that claim takes and renews, a hold that lapses after lease_ms unless it is renewed.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 17px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="600" y="74" font-size="25" font-style="italic" fill="#2c1d10">One baton, one runner</text>
+    <path d="M 602 86 C 670 80 760 89 850 83" fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="602" y="110" font-size="14.5" fill="#5a3f22">The lock opens only for a key cut</text>
+    <text x="602" y="129" font-size="14.5" fill="#5a3f22">from the tag that is on it now.</text>
+  </g>
+
+  <g filter="url(#wobble)">
+    <!-- Track: lane lines and the handoff marks -->
+    <g fill="none" stroke="#b89668" stroke-linecap="round">
+      <path stroke-width="1.4" d="M 330 488 C 500 485 700 490 890 487"/>
+    </g>
+    <g fill="#b89668" opacity="0.8">
+      <path d="M 440 468 l 12 6 l -12 6 Z"/>
+      <path d="M 560 468 l -12 6 l 12 6 Z"/>
+    </g>
+
+    <!-- Runner A, upper arm: the lease, a hand on the baton -->
+    <path class="ink" fill="#9aac63" d="M 17 150 C 120 160 230 196 330 214 L 344 262 C 240 248 120 222 17 214 Z"/>
+    <path fill="url(#hatch)" d="M 17 196 C 120 206 240 236 340 250 L 344 262 C 240 248 120 222 17 214 Z"/>
+    <path class="fine" d="M 60 170 C 120 182 180 196 230 206 M 90 196 C 150 206 200 216 250 226" opacity="0.5"/>
+    <!-- cuff with an hourglass sewn on -->
+    <path class="ink" fill="#fbf0d8" d="M 318 208 L 338 212 L 352 266 L 332 262 Z"/>
+    <g transform="translate(282 230)">
+      <path class="ink" fill="#efe0bd" d="M -9 -16 L 9 -16 L 9 -13 C 9 -5 2 -2 2 0 C 2 2 9 5 9 13 L 9 16 L -9 16 L -9 13 C -9 5 -2 2 -2 0 C -2 -2 -9 -5 -9 -13 Z"/>
+      <path fill="#9a5f1f" d="M -6 12 C -4 7 4 7 6 12 L 6 14 L -6 14 Z M -4 -10 L 4 -10 L 0 -3 Z"/>
+      <path class="fine" d="M -12 -16 L 12 -16 M -12 16 L 12 16"/>
+    </g>
+
+    <!-- Baton: the run's record -->
+    <rect class="ink" x="340" y="232" width="262" height="36" rx="17" fill="#daa05a"/>
+    <path fill="url(#hatch)" d="M 352 256 L 590 256 C 600 256 602 262 596 266 L 356 266 C 346 264 346 258 352 256 Z"/>
+    <path fill="#9a5f1f" d="M 372 233 L 386 233 L 386 267 L 372 267 Z M 556 233 L 570 233 L 570 267 L 556 267 Z"/>
+    <path class="fine" d="M 372 233 L 372 267 M 386 233 L 386 267 M 556 233 L 556 267 M 570 233 L 570 267"/>
+    <path fill="none" stroke="#fbf0d8" stroke-width="2" stroke-linecap="round" opacity="0.8" d="M 400 241 L 540 241"/>
+
+    <!-- Runner A's fist around the left end -->
+    <path class="ink" fill="#fbf0d8" d="M 336 224 C 346 214 372 214 392 222 L 400 230 L 340 232 Z"/>
+    <g class="ink" fill="#fbf0d8">
+      <rect x="344" y="226" width="13" height="48" rx="6.5"/>
+      <rect x="356" y="228" width="13" height="48" rx="6.5"/>
+      <rect x="368" y="228" width="13" height="47" rx="6.5"/>
+      <rect x="380" y="229" width="12" height="44" rx="6"/>
+    </g>
+    <path class="fine" d="M 348 262 q 3 2 6 0 M 360 264 q 3 2 6 0 M 372 263 q 3 2 6 0 M 383 261 q 3 2 6 0" opacity="0.7"/>
+
+    <!-- Padlock: shackle sprung open around the baton -->
+    <path fill="none" stroke="#2c1d10" stroke-width="10" stroke-linecap="round" d="M 446 300 L 446 226 A 18 18 0 0 1 482 226 L 482 284"/>
+    <path fill="none" stroke="#b89668" stroke-width="6.6" stroke-linecap="round" d="M 446 300 L 446 226 A 18 18 0 0 1 482 226 L 482 284"/>
+    <rect class="ink" x="428" y="296" width="72" height="58" rx="9" fill="#8d6c40"/>
+    <path fill="url(#hatch)" d="M 482 298 L 496 298 C 499 298 500 300 500 304 L 500 346 C 500 351 497 354 492 354 L 478 354 Z"/>
+    <path class="fine" d="M 434 304 L 494 304" stroke="#efe0bd" opacity="0.6"/>
+    <circle cx="464" cy="322" r="6" fill="#2c1d10"/>
+    <path d="M 461 324 L 467 324 L 466 338 L 462 338 Z" fill="#2c1d10"/>
+
+    <!-- Version tag tied to the baton -->
+    <path class="fine" d="M 574 266 C 580 282 588 292 596 300"/>
+    <g transform="rotate(8 620 318)">
+      <path class="ink" fill="#fbf0d8" d="M 592 300 L 648 300 L 648 336 L 592 336 L 582 318 Z"/>
+      <circle class="fine" cx="594" cy="318" r="3" fill="#efe0bd"/>
+    </g>
+
+    <!-- Runner A, lower arm: the key cut from v7, turned -->
+    <path class="ink" fill="#9aac63" d="M 17 438 C 120 420 240 384 334 352 L 350 382 C 250 410 130 450 17 486 Z"/>
+    <path fill="url(#hatch)" d="M 17 470 C 130 438 250 400 346 372 L 350 382 C 250 410 130 450 17 486 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 328 350 L 346 346 L 360 380 L 344 386 Z"/>
+    <circle class="ink" cx="396" cy="338" r="15" fill="#daa05a"/>
+    <circle class="ink" cx="396" cy="338" r="6" fill="#fbf5e2"/>
+    <path class="ink" fill="#daa05a" d="M 410 334 L 458 334 L 458 342 L 410 342 Z"/>
+    <path class="fine" fill="#daa05a" d="M 436 342 l 0 6 l 5 0 l 0 -3 l 5 0 l 0 5 l 5 0 l 0 -8"/>
+    <path class="ink" fill="#fbf0d8" d="M 356 348 C 364 336 384 334 392 342 C 396 352 388 366 374 370 C 362 372 352 362 356 348 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 376 336 C 386 326 402 326 404 334 C 404 340 394 342 384 342 Z"/>
+
+    <!-- Runner B: stale key, bounced -->
+    <path class="ink" fill="#a4492e" d="M 903 360 C 820 362 720 366 640 372 L 634 404 C 720 402 820 402 903 408 Z"/>
+    <path fill="url(#hatch)" d="M 903 398 C 820 394 720 394 636 396 L 634 404 C 720 402 820 402 903 408 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 640 366 L 624 368 L 618 404 L 636 406 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 620 376 C 610 366 590 368 584 378 C 580 390 590 404 604 406 C 614 406 624 398 620 376 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 596 372 C 588 362 572 362 568 370 C 568 376 578 378 590 378 Z"/>
+    <g transform="rotate(-14 560 372)">
+      <circle class="ink" cx="572" cy="372" r="14" fill="#c98a74"/>
+      <circle class="ink" cx="572" cy="372" r="5.5" fill="#fbf5e2"/>
+      <path class="ink" fill="#c98a74" d="M 512 368 L 559 368 L 559 376 L 512 376 Z"/>
+      <path class="fine" fill="#c98a74" d="M 518 376 l 0 4 l 5 0 l 0 4 l 5 0 l 0 -3 l 5 0 l 0 6 l 5 0 l 0 -11"/>
+    </g>
+    <!-- spark where it was refused -->
+    <g fill="none" stroke="#6a2517" stroke-width="1.8" stroke-linecap="round">
+      <path d="M 506 352 l -9 -6 M 510 346 l -2 -11 M 514 352 l 9 -7 M 508 360 l -8 6"/>
+    </g>
+  </g>
+
+  <!-- Words on the drawing, kept crisp -->
+  <g transform="rotate(8 620 318)">
+    <text class="mono" x="620" y="324" text-anchor="middle" font-size="18" font-weight="700" fill="#9a5f1f">v7</text>
+  </g>
+  <text class="mono" x="418" y="364" font-size="13" font-weight="700" fill="#566532">v7</text>
+  <g transform="rotate(-14 560 372)">
+    <text class="mono" x="526" y="404" font-size="13" font-weight="700" fill="#6a2517">v6</text>
+  </g>
+
+  <!-- Labels -->
+  <g class="serif">
+    <text class="mono name" x="40" y="118" fill="#566532">claim</text>
+    <text class="note" x="100" y="118">the lease: a hand on the baton</text>
+    <text class="note" x="40" y="138">that lets go unless it keeps renewing</text>
+    <text class="mono" x="300" y="196" font-size="14" font-weight="700" fill="#9a5f1f">lease_ms</text>
+
+    <text class="note" x="508" y="222">the run's record</text>
+
+    <text class="mono name" x="664" y="314" fill="#9a5f1f">get_versioned</text>
+    <text class="note" x="664" y="333">reads the record and its tag</text>
+
+    <text class="mono name" x="40" y="300" fill="#566532">set_if</text>
+    <text class="mono" x="108" y="300" font-size="15" fill="#2c1d10">→ <tspan font-weight="700" fill="#566532">true</tspan></text>
+    <text class="note" x="40" y="320">its key was cut from v7,</text>
+    <text class="note" x="40" y="338">so the lock turns and the write lands</text>
+
+    <text class="mono name" x="640" y="436" fill="#6a2517">set_if</text>
+    <text class="mono" x="708" y="436" font-size="15" fill="#2c1d10">→ <tspan font-weight="700" fill="#6a2517">false</tspan></text>
+    <text class="note" x="640" y="456">it read v6, then stalled past its lease,</text>
+    <text class="note" x="640" y="474">so it comes away with nothing changed</text>
+  </g>
+
+  <text class="mono" x="460" y="516" text-anchor="middle" font-size="16" font-weight="700" fill="#2c1d10"><tspan fill="#566532">set_if</tspan>(key, value, <tspan fill="#9a5f1f">expected</tspan>)<tspan class="serif" font-weight="400" font-style="italic" font-size="15" fill="#5a3f22">  resolves true for exactly one runner</tspan></text>
+</svg>

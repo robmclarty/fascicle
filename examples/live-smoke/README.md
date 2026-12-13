@@ -1,23 +1,24 @@
 # live-smoke
 
-The manual release gate against real provider wires. It runs one tool-loop
-flow, streamed and non-streamed, across three native transports: `openrouter`
-(hosted OpenAI-compatible chat/completions), `ollama` (the daemon's own
-`/api/chat` NDJSON endpoint, not the `/v1` compat tail), and `lmstudio`
-(LM Studio's OpenAI-compatible server on the raw-HTTP transport).
+**What it teaches:** how to check a provider's real wire, meaning the requests, the tool calls, the streamed chunks, and the usage and cost numbers, by running one flow against each live backend.
 
-![terminal output of the live-smoke example: a matrix of backends and modes, with unavailable backends reported as skipped](./screenshot.png)
+**Use this when** you change a provider adapter, or before a release. It is a manual check, so it is not part of the test suite.
 
-The tool itself is a deterministic in-memory lookup, so the only network
-under test is the provider wire: request mapping, the tool-call round trip,
-stream chunk shapes, and usage and cost accounting. Live network keeps this
-out of the test suite; re-run it manually after any provider-seam change.
+![Terminal output of the live-smoke example](./screenshot.png)
 
-Each backend is availability-gated. A backend whose key is absent or whose
-daemon is unreachable is skipped and reported not-run, never failed, because
-the gate is "green where backends are available". The process exits non-zero
-if a backend that actually ran had a failing cell, or if no backend was
-available at all, because a gate that ran nothing has proved nothing.
+The example runs one tool-loop flow, streamed and not streamed, against three backends: `openrouter` (a hosted OpenAI-compatible chat endpoint), `ollama` (the daemon's own `/api/chat` endpoint, not the `/v1` compatibility route), and `lmstudio` (LM Studio's OpenAI-compatible server, over raw HTTP). The tool is a deterministic lookup held in memory, so the only network under test is the provider wire itself.
+
+Each backend is gated on availability. A backend whose key is missing, or whose daemon does not answer, is skipped and reported as not run. It is never reported as failed, because the gate is "green where backends are available." The process exits with a non-zero status if a backend that ran had a failing cell. It also exits non-zero if no backend was available at all, because a gate that ran nothing has proved nothing.
+
+## What You Need
+
+Any subset of these. Missing backends are skipped.
+
+- `OPENROUTER_API_KEY`, exported or set in the root `.env`.
+- An Ollama daemon with a tool-capable model pulled. The default is `qwen3.6:latest`.
+- An LM Studio server with a tool-capable model loaded.
+
+`SMOKE_ONLY` narrows the run to named backends. The `SMOKE_*_MODEL`, `SMOKE_*_BASE_URL`, and `SMOKE_*_TRANSPORT` variables override the defaults. The header comment in [main.ts](./main.ts) lists them all.
 
 ## Flow
 
@@ -36,9 +37,7 @@ live-smoke            openrouter, ollama, and lmstudio, narrowed by SMOKE_ONLY
 pnpm exec tsx --env-file=.env examples/live-smoke/main.ts
 ```
 
-Prereqs, any subset (missing backends are skipped): `OPENROUTER_API_KEY`
-exported or set in the root `.env`, an Ollama daemon with a tool-capable
-model pulled, an LM Studio server with a tool-capable model loaded.
-`SMOKE_ONLY` narrows the run to named backends, and the `SMOKE_*_MODEL`,
-`SMOKE_*_BASE_URL`, and `SMOKE_*_TRANSPORT` variables override the defaults;
-the header comment in [main.ts](./main.ts) lists them all.
+## Read Next
+
+- [Providers](../../docs/providers.md): each backend and its settings.
+- [Lesson 6: Going Live](../../docs/learn/06-going-live.md).

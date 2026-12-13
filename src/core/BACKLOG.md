@@ -1,4 +1,4 @@
-# Core — Backlog
+# Core Backlog
 
 Deferred composition primitives tracked here. Nothing on this list is scoped
 into v1. This file is the library-design parking lot for composers only; the
@@ -47,8 +47,9 @@ Rate-limit a step invocation. Useful at external-API boundaries.
 A shorter-lived counterpart to `checkpoint` that never touches disk.
 
 - **Why someday:** hot-path memoization within a single run.
-- **User-land form today:** use `checkpoint` with a swap-in
-  `checkpoint_store` backed by `new Map()`.
+- **User-land form today:** use `checkpoint` and pass the run a
+  `memory_store()` from `fascicle/adapters` as its `checkpoint_store`, which
+  holds every value in the process and writes nothing to disk.
 
 ### `circuit_breaker`
 
@@ -85,7 +86,7 @@ re-proposed without new evidence.
 ### `forkjoin`
 
 Run `a` and `b` from the same input, pass both outputs to a `join(a_out,
-b_out)` reducer — a two-child special case of `parallel` + `pipe`. The
+b_out)` reducer, which is a two-child special case of `parallel` + `pipe`. The
 user-land form, `pipe(parallel({ a, b }), ({ a, b }) => join(a, b))`, is three
 lines and not awkward enough to justify a dedicated composer.
 

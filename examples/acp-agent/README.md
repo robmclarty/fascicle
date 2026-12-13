@@ -5,13 +5,24 @@ agent in Zed's agent panel. [main.ts](./main.ts) hands a flow to `serve_acp`
 from `fascicle/acp`, and Zed launches the file, opens a session, and sends
 each prompt as a turn that runs the flow.
 
-![Zed's agent panel talking to the keyless acp-agent: hello answered on Swift at medium effort, then again answered on Steady at high, with the effort, mode, and model pickers in the toolbar](./screenshot.png)
+![Zed's agent panel talking to acp-agent](./screenshot.png)
 
 It's keyless by default. A plain step echoes each prompt with its turn
 number, which is enough to check the wiring between Zed and the agent before
 you spend a token. `--model` switches it to a real model, on OpenRouter unless
 `--provider` names another one. [engines.ts](./engines.ts) holds that switch
 and the key each provider reads from the environment.
+
+## What It Teaches
+
+Use this when you want to see a Fascicle flow answer in an editor with the smallest possible setup. The keyless echo agent needs no account, so you can check that Zed and the agent are talking before you spend anything, and the same file turns into a real model agent with one flag. It is also the example that shows the model picker and the effort picker, which [acp-coder](../acp-coder/) doesn't have.
+
+## What You Need
+
+- Zed, with a custom agent server entry (shown below).
+- For the echo agent, nothing else.
+- For a model, a key for the provider that you pick with `--provider` (OpenRouter by default, so `OPENROUTER_API_KEY`), or a local Ollama with a model pulled. [engines.ts](./engines.ts) lists the providers and their keys.
+- pnpm and Node 24 or newer.
 
 ## Pickers
 
@@ -20,6 +31,10 @@ toolbar. The mode picker comes with every Fascicle agent. The model picker
 lists the agent's `models`, and the effort picker lists its `efforts` (low,
 medium and high, starting on medium). Zed lists the effort picker only when
 its build shows a `thought_level` option.
+
+![An operator's desk with mode, model, and effort dials](../../docs/images/examples/acp-agent.svg)
+
+*The mode, model, and effort pickers are three dials that Zed turns, and the keyless echo reports the model and effort it read in its next reply.*
 
 With no key there's nothing for a model picker to choose between, so the
 keyless agent lists two stand-ins, Swift and Steady, and the echo reports back
@@ -49,13 +64,14 @@ sequence        with --model
 ## Run in Zed
 
 Add a custom agent server to Zed's `settings.json` (Agent Settings, then
-External Agents, then Add Custom Agent opens the same entry). Zed doesn't
-launch the agent from the Fascicle repo, so tsx won't find the root
-`tsconfig.json` on its own. Without its `paths`, `fascicle/acp` resolves
-through the package's own exports to `dist/acp.js`, which is missing or stale
-until the next build. `--tsconfig` points tsx at the source instead, and the
-absolute paths keep the entry independent of the directory Zed launches it
-from.
+External Agents, then Add Custom Agent opens the same entry). Pass
+`--tsconfig` so that tsx reads the source, and give every path as an absolute
+path. Zed doesn't launch the agent from the Fascicle repo, so tsx won't find
+the root `tsconfig.json` on its own. Without that file's `paths`,
+`fascicle/acp` resolves through the package's own exports to `dist/acp.js`,
+which is missing or stale until the next build. The flag points tsx at the
+source instead, and the absolute paths keep the entry independent of the
+directory Zed launches it from.
 
 ```json
 {
@@ -96,7 +112,7 @@ from.
 5. Run `dev: open acp logs` from the command palette and read the traffic. A
    line that isn't JSON-RPC means something wrote to stdout.
 
-## Run directly
+## How to Run Directly
 
 The agent waits for an ACP client on stdin and serves until stdin closes, so
 one `initialize` request piped in is a quick check that it starts and answers
@@ -106,3 +122,14 @@ in JSON-RPC:
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1}}' \
   | pnpm exec tsx examples/acp-agent/main.ts
 ```
+
+## What You'll See
+
+In Zed, the numbered steps above are the tour. The echo agent answers with the turn number, the model, and the effort that you picked, and a real model's reply streams in as it arrives. Run directly, the agent answers the `initialize` request with one line of JSON.
+
+## Read Next
+
+- [docs/acp.md](../../docs/acp.md) covers what a turn carries, where credentials come from, and every `serve_acp` option.
+- [docs/acp-sessions.md](../../docs/acp-sessions.md) covers the model and effort pickers, and keeping threads.
+- [acp-coder](../acp-coder/) is the next step: an agent that reads, edits, and runs commands in your workspace.
+- [Lesson 6, Going Live](../../docs/learn/06-going-live.md) teaches how to point a flow at a real provider.

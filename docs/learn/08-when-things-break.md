@@ -6,6 +6,10 @@ was never built for. This lesson is about two skills: finding where a flow
 broke, and shaping it so that the next breakage does less damage. About
 twenty-five minutes.
 
+![Scar tissue healing around a failed step](../images/learn/plate-08-scar-tissue.svg)
+
+*Hardening is arms wrapped around a leaf (`retry`, `timeout`, `fallback`, and a `branch` guard), and `error_path` follows the scar from the outside in.*
+
 ## Three Times Things Break
 
 A flow can fail at three different moments, and the earlier the moment, the
@@ -33,10 +37,11 @@ pnpm exec tsx solver/main.ts "Share 5 cookies among 0 friends."
 You'll get `Error: cannot divide by zero`, with a stack trace under it. That
 tells you *what* happened. Back in [lesson 1](./01-a-step.md), dividing by zero
 quietly gave you `Infinity`. `calculate` throws instead, so a bad reading fails
-loudly rather than handing the explainer a nonsense number. To learn *where*, ask the error. Every error that's
-thrown inside a run carries a path, the ids of the steps that led to it, from
-the outside in, and `error_path` reads it. Update `solver/main.ts` to catch the
-failure and say where it happened:
+loudly rather than handing the explainer a nonsense number. To learn *where*,
+ask the error. Every error that's thrown inside a run carries a path, which is
+the list of ids of the steps that led to it, from the outside in, and
+`error_path` reads it. Update `solver/main.ts` to catch the failure and say
+where it happened:
 
 ```ts
 // solver/main.ts
@@ -78,10 +83,10 @@ counts one. Put the stub back to `{ a: 3, b: 4, op: 'add' }` before you go on.
 
 In [lesson 6](./06-going-live.md) you asked a real model "What is the capital of
 France?" When this course was being checked, the solver answered `0`, and the
-explanation underneath it apologized for an answer that didn't fit the
-question. Yours may say something else, but it won't have refused. Nothing threw, so nothing pointed
-at the problem. The model had to return two numbers and an operation, so it
-made some up.
+explanation underneath it apologized for an answer that didn't fit the question.
+Yours may say something else, but it won't have refused. Nothing threw, so
+nothing pointed at the problem. The model had to return two numbers and an
+operation, so it made some up.
 
 That's the worst kind of failure, a confident answer that's wrong, and no
 amount of retrying fixes it, because nothing failed. The fix is a check in
@@ -266,11 +271,11 @@ try {
 }
 ```
 
-A stub's `content` can be a function. Its first argument, a `GenerateOptions`,
-holds what the engine was asked to do on that call (the prompt, the system
-prompt, and the schema), and the second is how many times this answer has been
-asked for already. Here the first ask throws,
-the way a struggling provider would.
+A stub's `content` can be a function. Its first argument is an object that
+describes the call: what the engine was asked to do (the prompt, the system
+prompt, and the schema). The second is how many times this answer has been
+asked for already. Here the first ask throws, the way a struggling provider
+would.
 
 ```bash
 rm -f .trajectory.jsonl
@@ -295,18 +300,9 @@ raw reply on `raw_text`, and its complaints on `schema_issues`. Then copy the
 reply that caused the trouble into a stub, and you can reproduce the failure as
 many times as you like, for free, while you fix it.
 
-You can ask for them, though. Give a model step `capture: 'turns'`, or
-set it in an engine's `defaults`, and the trajectory holds each model turn's
-request and reply as well. A model turn is one request to the provider and the
-reply that comes back, so each of the solver's model calls takes one, or two
-when the first answer fails the schema and the engine asks the model to fix it.
-The first request of a call goes in whole and each later one as the messages
-that it added, and `captured_turns` reads them back into whole requests. That
-puts a reply that failed the schema right beside the one that fixed it, and
-[What a Harness Does](../what-a-harness-does.md#what-the-model-saw) shows how
-to read a turn back and send it again. Capture stays off until you turn it on,
-because a captured request holds everything that your user typed, so a
-trajectory that captures needs even more care than one that doesn't.
+You can ask for them, though, with the `capture` option, and
+[lesson 14](./14-give-the-model-hands.md#read-back-what-the-model-saw) shows
+you how to turn it on and read what it recorded.
 
 ## A Debugging Checklist
 

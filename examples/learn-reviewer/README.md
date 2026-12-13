@@ -1,19 +1,18 @@
 # learn-reviewer
 
-An end-to-end demo that combines the `reviewer` agent with `learn`. First it
-runs the markdown-defined `reviewer` agent on three hand-crafted diffs and
-writes each run's trajectory to its own JSONL file via `filesystem_logger`.
-Then it runs the `learn` composer over the directory of trajectories with a
-pure-TypeScript analyzer that aggregates `agent.call` token usage and
-proposes prompt-tightening improvements.
+**What it teaches:** how to record an agent's runs to files, then analyze those files with `learn` to find ways to make the prompt shorter.
 
-![terminal output of the learn-reviewer example: per-agent token usage aggregated across three runs and a prompt-tightening proposal](./screenshot.png)
+**Use this when** you want to see where an agent spends its tokens across several runs.
 
-The engine is a stub that returns canned, schema-conforming findings, so the
-demo proves the wiring without any API keys. Swap `make_stub_engine` for
-`create_engine({...})` to drive the same flow against a real provider. The
-agent definition itself is demo code in [`../agents/`](../agents/); copy it
-alongside this example when porting it into your own project.
+![Terminal output of the learn-reviewer example](./screenshot.png)
+
+The example runs the [reviewer](../agents/reviewer/) agent on three hand-written diffs. `filesystem_logger` writes each run's trajectory to its own JSONL file. Then `learn` reads the folder of files. A pure TypeScript analyzer adds up the token usage from each `agent.call` event and proposes edits that tighten the prompt.
+
+The engine is a stub that returns canned findings, so there is no key and no network. To run against a real provider, swap `make_stub_engine` for `create_engine({...})`. The agent definition is demo code in [`../agents/`](../agents/). Copy it next to this example when you port it into your own project.
+
+## What You Need
+
+Nothing. The engine is a stub.
 
 ## Flow
 
@@ -34,3 +33,8 @@ learn                          compose: recorded runs only, off the request path
 ```bash
 pnpm exec tsx examples/learn-reviewer/main.ts
 ```
+
+## Read Next
+
+- [Concepts](../../docs/concepts.md#trajectories): what a trajectory records.
+- [Advanced composition](../../docs/advanced-composition.md): `learn` and `improve`.

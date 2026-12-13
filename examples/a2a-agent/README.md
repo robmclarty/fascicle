@@ -1,30 +1,23 @@
 # a2a-agent
 
-One flow served as an [Agent2Agent](https://a2a-protocol.org) (A2A) agent, and
-a second flow that calls it, with a restart in the middle. Every A2A task is a
-durable run, so the task that waits for its answer outlives the server that
-opened it.
+**What it teaches:** how one flow serves as an agent for another flow over the [Agent2Agent (A2A)](https://a2a-protocol.org) protocol, and how a task that is waiting for an answer survives a server restart.
 
-The served agent writes release notes. It drafts them, stops at a gate to ask
-whether to publish, and publishes once someone says yes:
+**Use this when** two agents or services must talk to each other, and the work can sit and wait for an answer that arrives later.
 
-1. `serve_a2a` serves the notes flow on a free local port. Its runs and its
-   task records share one SQLite file in a temporary directory.
-2. A second flow, driven by its own `durable` over `memory_store`, asks the
-   agent for notes on v1.2 through an `a2a_step`. The agent's question comes
-   back as a gate on the caller's own run, so both sides are now waiting.
-3. The example closes the server and serves the same flow again over the same
-   file. The new server reads the task back, still waiting for its answer.
-4. The caller's run resumes with `{ approved: true }`. The answer goes to the
-   task that the first server opened, and the second server finishes it.
+The served agent writes release notes. It drafts them, stops at a gate to ask whether to publish, and publishes once someone says yes:
 
-The draft sits inside a `checkpoint`, so the answer in step 4 doesn't pay for
-it a second time.
+1. `serve_a2a` serves the notes flow on a free local port. Its runs and its task records share one SQLite file in a temporary directory.
+2. A second flow, driven by its own `durable` over `memory_store`, asks the agent for notes on v1.2 through an `a2a_step`. The agent's question comes back as a gate on the caller's own run, so both sides are now waiting.
+3. The example closes the server and serves the same flow again over the same file. The new server reads the task back, still waiting for its answer.
+4. The caller's run resumes with `{ approved: true }`. The answer goes to the task that the first server opened, and the second server finishes it.
 
-Every step is a deterministic stub, and the only network is localhost. Pass
-`--model` to have a model draft the notes instead, on OpenRouter unless
-`--provider` names another. [`../acp-agent/engines.ts`](../acp-agent/engines.ts)
-lists the providers, along with the key that each one reads.
+The draft sits inside a `checkpoint`, so the answer in step 4 does not pay for it a second time.
+
+Every step is a deterministic stub, and the only network is localhost. Pass `--model` to have a model draft the notes instead. It uses OpenRouter unless `--provider` names another provider. [`../acp-agent/engines.ts`](../acp-agent/engines.ts) lists the providers and the key each one reads.
+
+## What You Need
+
+Nothing for the default run. The `--model` option needs the key for its provider, such as `OPENROUTER_API_KEY` for OpenRouter.
 
 ## Flow
 
@@ -43,8 +36,7 @@ pnpm exec tsx examples/a2a-agent/main.ts
 pnpm exec tsx examples/a2a-agent/main.ts --model anthropic/claude-sonnet-5.5
 ```
 
-The output shows each state the task passes through, as the caller hears of
-it:
+The output shows each state the task passes through, as the caller hears of it:
 
 ```text
 serving release-notes at http://127.0.0.1:64841
@@ -60,5 +52,8 @@ answering: approved
 done: Published. v1.2: faster cold starts, and the export bug is fixed.
 ```
 
-[docs/a2a.md](../../docs/a2a.md) covers the rest: gates that something other
-than the client answers, streaming, authentication, and the stores.
+## Read Next
+
+- [A2A](../../docs/a2a.md): gates that something other than the client answers, streaming, authentication, and the stores.
+- [Protocols](../../docs/protocols.md): how A2A compares with ACP and MCP.
+- [Durable runs](../../docs/durable-runs.md): runs that outlive a process.

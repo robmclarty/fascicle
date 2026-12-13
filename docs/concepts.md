@@ -9,7 +9,11 @@ Fascicle ships two independently useful layers, re-exported from one package.
 - **Composition layer** (the `core` + `composites` modules, surfaced via `fascicle`). 23 primitives for composing work out of plain values. No network, no LLM calls, no ambient state.
 - **Engine layer** (the `engine` module, surfaced via `fascicle`). `create_engine(config)` returns a unified `generate` surface over eight provider adapters. No composition, no step plumbing.
 
-They are glued by exactly one value, `model_call`, at the umbrella `src/` root. That's the only file that's allowed to import values from both layers — an ast-grep rule in `rules/` enforces it. Everything else either composes or generates, never both.
+They are glued by exactly one value, `model_call`, at the umbrella `src/` root. That's the only file that's allowed to import values from both layers, and an ast-grep rule in `rules/` enforces it. Everything else either composes or generates, never both.
+
+![Two towns joined by one bridge named model_call](./images/two-towns-one-bridge.svg)
+
+*The composition and engine layers are separate towns, and `model_call` is the one bridge between them. It's the only file that's allowed to import values from both.*
 
 ## Step-as-Value
 
@@ -27,13 +31,9 @@ type Step<i, o> = {
 };
 ```
 
-`run` is a function property rather than a method, which makes a step's input
-contravariant, so wiring a step to an input its `run` can't accept is a compile
-error, and `sequence` builds its per-joint checking on exactly that. The
-supertype of every step is `AnyStep` (`Step<never, unknown>`, exported next to
-`Step`); it's what type-erased collections like `children` hold, and it can't
-be run directly, because pairing an erased step with an input it accepts is the
-runner's job.
+TypeScript catches a step that you wire to the wrong input. If `sequence` hands a step a value that its `run` can't accept, your code won't compile, so the mistake shows up in your editor instead of halfway through a run.[^variance] The supertype of every step is `AnyStep` (`Step<never, unknown>`, exported next to `Step`). It's the type that collections like `children` hold when they don't care what each step takes in. You can't run an `AnyStep` directly, because the runner is the one that pairs a step with an input that it accepts.
+
+[^variance]: The reason is that `run` is a function property rather than a method. Under strict mode, TypeScript checks a function property's parameters contravariantly (a step that accepts a wider input can stand in for one that accepts a narrower input, and never the other way round), and `sequence` builds its check at each joint on exactly that.
 
 Every composer (`sequence`, `parallel`, `retry`, `adversarial`, and so on) takes one or more `Step<i, o>` values and returns a single `Step<i, o>`. The return type is identical to the input type.
 
@@ -43,39 +43,21 @@ That one invariant buys you three things:
 - **Introspectability.** A flow is a tree of plain objects. Walk it with `describe(step)`, or with your own code, to render, validate, or transform it.
 - **No hidden state.** Steps are values, not instances. Two unrelated flows share nothing unless you inject it.
 
+![Nesting dolls that are all the same Step shape](./images/nesting-dolls.svg)
+
+*Every composer returns the same `Step<i, o>` shape it takes in, so `retry(adversarial(ensemble(step)))` nests like dolls and any composite fits wherever a step fits.*
+
 A flow with nothing in it is still a step. A flow with a thousand nested composers is still a step. The surface stays the same size either way.
 
 ## The Primitives
 
-```text
-step        lift a plain function into Step<i, o>
-sequence    run A then B then C, thread output into input
-parallel    run a named map of steps concurrently
-branch      pick then/otherwise by a predicate on input
-map         run a step per item, optional concurrency cap
-pipe        post-process an inner step's output with a plain function
-retry       re-run on failure with exponential backoff
-fallback    run a backup if the primary throws
-timeout     cancel an inner step after N ms
-loop        bounded iteration with carry-state and optional convergence guard
-compose     label a composite step for trajectory output
-adversarial build, critique, loop until accept or max_rounds
-ensemble    run N members, pick highest by score
-ensemble_step  pick-best where the scorer is itself a Step
-tournament  single-elimination bracket
-consensus   run all members each round; accept once agree(results) holds
-checkpoint  memoize a named inner step by key
-suspend     pause for external input; resume with resume_data
-gate        persist a step's paid work, then pause for approval
-chain       named steps over a growing typed record; one per flow, the spine
-scope       stash named values and use them later without rewiring
-improve     bounded online propose → score → accept/reject loop
-learn       offline reflection over recorded trajectories
-```
+A primitive is one of the building blocks that you compose steps with. The composition layer has 23 of them, and [composition.md](./composition.md#the-23-primitives) keeps the one full list, with a signature and a note on each.
+
+Most flows start from a few of them. `step` turns a plain function into a step, `sequence` runs steps in order, `parallel` runs them at the same time, and `chain` runs named steps over a growing record, so a later step can read any earlier result by name.
 
 Two more belong in the everyday vocabulary although they aren't composition primitives. They are `model_step`, the default model leaf (the model's answer as a `Step`, built on `model_call`), and `ctx.call(step, input)`, the direct-style way to run another step from inside a step body with spans, abort, and error paths intact.
 
-Each primitive is described in full with signatures at [`docs/composition.md`](./composition.md). They aren't all peers. [leaf-arm-spine.md](./leaf-arm-spine.md) names the primary vocabulary and the decision rules for picking at each layer, and [advanced-composition.md](./advanced-composition.md) covers the tier you should reach for last (`scope`/`stash`/`use`, plain `ensemble`, `tournament`, `improve`/`learn`).
+The primitives aren't all peers. [leaf-arm-spine.md](./leaf-arm-spine.md) names the primary vocabulary and the decision rules for picking at each layer, and [advanced-composition.md](./advanced-composition.md) covers the tier you should reach for last (`scope`/`stash`/`use`, plain `ensemble`, `tournament`, `improve`/`learn`).
 
 ## Running a Flow
 
@@ -87,7 +69,7 @@ import { run } from 'fascicle';
 const output = await run(flow, input);
 ```
 
-`run.stream(flow, input, options?)` is the streaming variant. It returns `{ events, result }`, so you iterate the event stream while awaiting the final result. The underlying step graph is identical to `run(...)` — streaming is purely observational.
+`run.stream(flow, input, options?)` is the streaming variant. It returns `{ events, result }`, so you iterate the event stream while awaiting the final result. The underlying step graph is identical to `run(...)`, because streaming only watches the run and changes nothing about it.
 
 `run.until_suspended(flow, input, options?)` is the third entry point, for flows that contain a `suspend` gate, and it surfaces the suspension as a typed outcome instead of a thrown error (see [Suspend and resume](#suspend-and-resume)).
 
@@ -108,8 +90,11 @@ type RunOptions = {
   checkpoint_store?: CheckpointStore;  // checkpoint memoizes here (uncached without one)
   resume_data?: Record<string, unknown>;
   abort?: AbortSignal;                 // caller-owned cancellation
+  record_chunks?: boolean;             // default false; model_chunk events without run.stream
 };
 ```
+
+`record_chunks` writes each chunk of a model's streamed reply to the trajectory as a `model_chunk` event, the same way `run.stream` does, without opening a stream. The chunks reach your logger in order, as they arrive. `durable` passes it through, which is how a durable run streams.
 
 ## The Run Context
 
@@ -133,12 +118,12 @@ type RunContext = {
 
 These are the seams you'll actually use:
 
-- `ctx.abort` — the current run's abort signal. Pass it to `fetch`, `child_process`, or any abortable API. Check `ctx.abort.aborted` at loop boundaries.
-- `ctx.emit(event)` — record a streaming event. Your steps call this freely. Every entry point writes it to the run's trajectory logger as an `emit` event, and only `run.stream` also hands it to you as it happens.
-- `ctx.on_cleanup(fn)` — register teardown. Runs in LIFO order on success, failure, or abort.
-- `ctx.call(step, input)` — run another `Step` from inside a step body, with spans, abort, and error paths intact. The direct-style counterpart to composing, for control flow too dynamic to declare. (The `this` parameter pins it to the context it came from, so a destructured bare `call` is a compile error rather than a silently detached dispatch.)
-- `ctx.trajectory` — the structured-event sink. Either the logger you injected or a noop.
-- `ctx.streaming` — `true` inside `run.stream`. `model_call` reads this to decide whether to forward provider chunks.
+- `ctx.abort` is the current run's abort signal. Pass it to `fetch`, `child_process`, or any abortable API. Check `ctx.abort.aborted` at loop boundaries.
+- `ctx.emit(event)` records an event of your own. Your steps can call it as often as they like. Every entry point writes it to the run's trajectory logger as an `emit` event, and only `run.stream` also hands it to you as it happens.
+- `ctx.on_cleanup(fn)` registers teardown, which runs in LIFO order on success, failure, or abort.
+- `ctx.call(step, input)` runs another `Step` from inside a step body, with spans, abort, and error paths intact. It's the direct-style counterpart to composing, for control flow that's too dynamic to declare. (The `this` parameter pins it to the context it came from, so a destructured bare `call` is a compile error rather than a silently detached dispatch.)
+- `ctx.trajectory` is where structured events go, which is either the logger you injected or a noop.
+- `ctx.streaming` is `true` inside `run.stream`. `model_call` reads this to decide whether to forward provider chunks.
 
 Nothing else is shared between steps. Two siblings in a `parallel({ ... })` can't observe each other except through their outputs or via `scope` / `stash` / `use`.
 
@@ -163,11 +148,11 @@ type TrajectoryLogger = {
 
 The `fascicle/adapters` subpath ships five trajectory loggers:
 
-- `noop_logger` — drops everything, which is also what `run` does on its own when no `trajectory` is passed.
-- `filesystem_logger({ output_path })` — appends JSON lines to a file.
-- `http_logger({ url })` — POSTs each event as NDJSON, and pairs with the viewer's `/api/ingest`.
-- `stderr_logger()` — JSONL to stderr, which keeps stdout clean when your process is somebody's child.
-- `tee_logger(a, b, ...)` — fans one logger contract out to many sinks.
+- `noop_logger` drops everything, which is also what `run` does on its own when no `trajectory` is passed.
+- `filesystem_logger({ output_path })` appends JSON lines to a file.
+- `http_logger({ url })` POSTs each event as NDJSON, and pairs with the viewer's `/api/ingest`.
+- `stderr_logger()` writes JSONL to stderr, which keeps stdout clean when your process is somebody's child.
+- `tee_logger(a, b, ...)` fans one logger contract out to many sinks.
 
 Once you outgrow the defaults, writing your own is the expected path, whether you push to Honeycomb, DynamoDB, a TUI, or whatever else you run.
 
@@ -181,6 +166,17 @@ The bundled loggers have two limits you should know about before you wire them i
 `http_logger` also swallows transport errors by default, so pass `on_error` if you want to see them. Trajectory writes are never load-bearing, and a logger that throws doesn't fail your run.
 
 ### What Gets Recorded
+
+Once you hand a run a logger, it records three kinds of thing:
+
+- **The shape of your flow.** The first event is `flow_structure`, the tree of steps that `describe.json(flow)` returns, written once before anything runs.
+- **A span around each piece of work.** Every composer and step opens a span (a named stretch of the record with a start, an end, and a parent), so the record nests the way your flow does. Your own `ctx.emit(event)` calls land inside them as `emit` events.
+- **What each model call did.** Each call records every request that it sent to the model and every reply that came back, with how many tokens each one used and what it cost. A token is the small piece of text, often part of a word, that a model reads and writes, and that a provider counts and bills you by.
+
+The full list below names every event and its fields. You'll need it when you write a logger, a dashboard, or a test that reads a trajectory, and until then you can skip it.
+
+<details>
+<summary>Every recorded event, field by field</summary>
 
 - The first event of an observed run is `flow_structure`, `{ kind: 'flow_structure', structure }`, where `structure` is `describe.json(flow)` verbatim in loose mode (cycles render as `<cycle>` nodes). Recorded once, before dispatch, only when a `trajectory` logger is configured or the run is observed via `run.stream`, so an unobserved run pays nothing for it.
 - Every composer records entry and exit spans around its children.
@@ -210,6 +206,8 @@ Under `capture: 'wire'`, each attempt that a native transport sends records `{ k
 
 An engine's `redact_capture` (see [configuration.md](./configuration.md#the-config-shape)) sees each payload before the trajectory does, and records what it returns. When a payload can't be built, or the redactor throws or returns a promise, nothing is recorded for it, and the turn records `{ kind: 'capture_redaction_failed', step_index, span_id, payload_kind }` instead, where `payload_kind` is `'request'`, `'response'`, or `'wire'` and `span_id` is the turn's `engine.generate.step` span. A `'wire'` payload fails the same way when the redactor returns something other than an object.
 
+</details>
+
 Trajectory writes are never load-bearing, and a logger that throws doesn't fail the run. Keep your own loggers equally forgiving.
 
 ## Cancellation
@@ -224,21 +222,28 @@ Your steps cooperate by:
 
 For embedded runtimes (tests, Lambda, worker threads, anything that owns its own signal stack), opt out with `install_signal_handlers: false` and forward cancellation yourself through `abort`. A run that opts out keeps going through a signal, even while another run's handlers are installed.
 
-**Abort reasons take one of two shapes, by layer.** Composition (`retry`, `timeout`, `parallel`, `map`, `bench`) propagates an `Error` abort reason verbatim and wraps anything else in `aborted_error`, so the cause you aborted with is the error you catch. A SIGINT surfaces as the runner's own `aborted_error('received SIGINT')`, and a `timeout` firing inside a retry still surfaces as `timeout_error`. The engine (`generate` and everything under it) always wraps, so a cancelled model call throws `aborted_error` with your reason on `.reason` and the engine's `step_index` attached. The split is deliberate: `abort()` with no reason sets `signal.reason` to a `DOMException`, and the engine's contract is that only Fascicle errors cross its boundary.
+When a run is aborted, the error that you catch depends on which layer the abort reached:
+
+| Layer | What you catch |
+| --- | --- |
+| Composition (`retry`, `timeout`, `parallel`, `map`, `bench`) | The reason you aborted with, when it's an `Error`. Any other reason arrives wrapped in `aborted_error`. |
+| Engine (`generate`, and every model call under it) | Always an `aborted_error`, with your reason on `.reason` and the engine's `step_index` attached. |
+
+A SIGINT surfaces as the runner's own `aborted_error('received SIGINT')`, and a `timeout` that fires inside a `retry` still surfaces as `timeout_error`. The engine wraps every reason because it promises that only Fascicle errors cross its boundary, and `abort()` with no reason sets `signal.reason` to a `DOMException`, which isn't one.
 
 `timeout(inner, ms)` builds on the same mechanism. It aborts the inner step's signal after the deadline and throws `timeout_error`.
 
 ### Cancellation Is Cooperative
 
-`timeout` and abort only *signal* intent — they can't kill work that ignores `ctx.abort`. `timeout(inner, ms)` races the inner step against a deadline: when the deadline wins, `timeout_error` throws and `run(...)` returns control to the caller, but the inner step's promise isn't cancelled. If that step never checks `ctx.abort` (a tight CPU-bound loop, a `fetch` call that wasn't given the signal, a tool's `execute` that awaits an unrelated promise), it keeps running in the background after Fascicle has already moved on. The same is true of a SIGINT/SIGTERM abort, and of a `ctx.on_cleanup` handler that outlives its own timeout — it's abandoned, not killed, and the remaining handlers run without waiting for it.
+`timeout` and abort only *signal* intent. They can't kill work that ignores `ctx.abort`. `timeout(inner, ms)` races the inner step against a deadline: when the deadline wins, `timeout_error` throws and `run(...)` returns control to the caller, but the inner step's promise isn't cancelled. If that step never checks `ctx.abort` (a tight CPU-bound loop, a `fetch` call that wasn't given the signal, a tool's `execute` that awaits an unrelated promise), it keeps running in the background after Fascicle has already moved on. The same is true of a SIGINT/SIGTERM abort, and of a `ctx.on_cleanup` handler that outlives its own timeout. That handler is abandoned, not killed, and the remaining handlers run without waiting for it.
 
-Abandoned work isn't free. A `model_call` step that outlives its `timeout` keeps the underlying HTTP request open and the provider keeps generating (and billing) tokens for a response nothing will read; a subprocess or socket that was never wired to `ctx.abort` keeps holding its resource. Fascicle has no scheduler that can preempt a promise it doesn't control — that would require the language-level cancellation that Node/JS doesn't offer.
+Abandoned work isn't free. A `model_call` step that outlives its `timeout` keeps the underlying HTTP request open and the provider keeps generating (and billing) tokens for a response nothing will read; a subprocess or socket that was never wired to `ctx.abort` keeps holding its resource. Fascicle has no scheduler that can preempt a promise it doesn't control, because that would require the language-level cancellation that Node/JS doesn't offer.
 
-The fix is yours as the step author. Thread `ctx.abort` into every long-running operation that a step performs, not just the outermost one. Pass it to `fetch`'s `signal` option, to `child_process` spawn options, and check `ctx.abort.aborted` between iterations of any loop that doesn't otherwise await an abortable call. A step that never touches `ctx.abort` isn't wrong, but it isn't cancellable — treat that as a property to design for, not an edge case to patch later. See [troubleshooting.md](./troubleshooting.md#a-cancelled-run-keeps-consuming-tokens-or-holding-resources) for how to spot this in practice.
+The fix is yours as the step author. Thread `ctx.abort` into every long-running operation that a step performs, not just the outermost one. Pass it to `fetch`'s `signal` option, to `child_process` spawn options, and check `ctx.abort.aborted` between iterations of any loop that doesn't otherwise await an abortable call. A step that never touches `ctx.abort` isn't wrong, but it isn't cancellable, so treat that as a property to design for, not an edge case to patch later. See [troubleshooting.md](./troubleshooting.md#a-cancelled-run-keeps-consuming-tokens-or-holding-resources) for how to spot this in practice.
 
 ## Named State: Chain First
 
-`sequence` and `parallel` thread values implicitly. The moment a step needs a value that isn't its immediate predecessor's output (the brief three steps back, two arms' results combined), reach for `chain`: each `.step(name, fn)` merges its result into a growing typed record, later bindings destructure whatever earlier names they need (checked at compile time), `.stage` marks phase barriers, and `.output` projects the final result into an ordinary `Step`.
+`sequence` and `parallel` pass values along without naming them. Sometimes a step needs a value that isn't the output of the step just before it, such as the brief from three steps back, or the results of two arms together. That's when you reach for `chain`. Each `.step(name, fn)` merges its result into a growing typed record, and later bindings destructure whatever earlier names they need, checked at compile time. `.stage` marks the end of a phase, and `.output` projects the final result into an ordinary `Step`.
 
 ```ts
 import { chain } from 'fascicle';
@@ -266,6 +271,17 @@ const flow = checkpoint(
 
 await run(flow, spec, { checkpoint_store: filesystem_store({ root_dir: '.checkpoints' }) });
 ```
+
+`fascicle/adapters` ships four stores, and each one suits a different reach:
+
+| Store | Results last | Fits |
+| --- | --- | --- |
+| `memory_store()` | until the process ends | tests, and a server whose runs may end when it does |
+| `filesystem_store({ root_dir })` | in files on disk | the processes of one machine |
+| `sqlite_store({ path })` | in one SQLite file, on Node's built-in `node:sqlite` | the processes of one machine, in one file |
+| `object_store({ client, prefix? })` | in a bucket, through a client that you pass in | runs whose events land on several hosts |
+
+All four offer every optional capability of `CheckpointStore`, so any of them can also hold a [durable run](#durable-runs).
 
 Key rules:
 
@@ -298,7 +314,23 @@ if (outcome.kind === 'suspended') {
 }
 ```
 
-Underneath, the mechanism is unchanged. A gate signals by throwing `suspended_error`, and a plain `run(...)` surfaces that throw directly; the caller can also re-run with `resume_data` by hand (`resume_data` is keyed by `suspend.id` so multiple suspends in the same flow resume independently). That key is also why two suspends can't share an id, since one datum would answer both. A run refuses a flow that holds one id in two places with `duplicate_suspend_id_error`, and fails the same way when it reaches one `suspend` again on another input. Mismatched resume shapes throw `resume_validation_error`. The resume closure can't outlive the process. For durable approval flows, persist the original input and rebuild the outcome after a restart ([human-in-the-loop.md](./human-in-the-loop.md)).
+Underneath, the mechanism is unchanged. A gate signals by throwing `suspended_error`, and a plain `run(...)` surfaces that throw directly. You can also re-run with `resume_data` by hand, and because `resume_data` is keyed by `suspend.id`, several suspends in the same flow resume independently. That key is also why two suspends can't share an id, since one datum would answer both. A run refuses a flow that holds one id in two places with `duplicate_suspend_id_error`, and fails the same way when it reaches one `suspend` again on another input. Mismatched resume shapes throw `resume_validation_error`.
+
+The `resume` closure lives in the process that suspended the run, so it's gone once that process exits. When the answer may come after a restart, or reach a different machine, keep the run in a store with `durable` instead (see the next section).
+
+## Durable Runs
+
+A durable run is a run that Fascicle keeps in a store, so it can stop at a gate, outlive the process that started it, and carry on wherever the answer lands. That answer can be a person's decision, a webhook, or a deadline timer, and it can arrive in a fresh process on another host. `durable({ store, lease_ms?, on_flow_change? })` returns `start`, `resume`, `get`, and `delete`. `start` and `resume` each drive the run until it finishes, stops at a gate, or finds another drive at work on it.
+
+Each event drives the flow again from the original input, the same way `resume` does, so replay and checkpoints behave as they always do. The driver takes care of the parts that an event-driven app would otherwise write for itself:
+
+- **A lease.** A drive holds a claim on its run (a lease) and renews it while it works, so two events that land together can't both drive the same run. `lease_ms` sets how long a drive owns the run before another one may take it over (60 seconds unless you say otherwise).
+- **An inbox.** An event that arrives while another drive holds the lease gets `busy` back, and its data waits in the run's inbox under its gate's id. The drive that holds the run takes it up when the run reaches that gate, so the event is queued rather than dropped.
+- **A fingerprint of the flow.** The run records the shape of its flow, and a deploy that changes that shape while a run waits throws `flow_changed_error` rather than replay different steps against old checkpoints. Pass `on_flow_change: 'replay'` when you mean to move waiting runs onto the new shape. Resuming a run that never started throws `run_not_found_error`.
+
+The store has to be a `DurableStore`. That's a store that scopes, and whose scopes can claim a lease and offer `get_versioned` and `set_if`. Those two are a compare-and-set: `get_versioned` reads a value with its version, and `set_if` writes only while the key is still at that version. Every write to a run's record goes through them, and that's what settles a race between two drives. All four stores in `fascicle/adapters` qualify. A drive also takes the usual `RunOptions` apart from `checkpoint_store` and `resume_data`, which the driver owns, so a run that sets `record_chunks: true` streams its model calls into the trajectory as it goes.
+
+[durable-runs.md](./durable-runs.md) walks through a whole durable run, the stores, and streaming one to a UI.
 
 ## Errors
 
@@ -333,13 +365,7 @@ Typed errors live in `fascicle`:
 | `turn_timeout_error`             | a model turn that outran `turn_timeout_ms`, when `retry_on` leaves out `'timeout'` |
 | `claude_cli_error`               | subprocess failure in the `claude_cli` provider       |
 
-Every error bubbles out of `run(...)` as a normal promise rejection. Composition-layer errors carry a `.path` array of the step ids that led to the failure — surface it in logs to make failures locatable.
-
-## The Check Contract
-
-Not a runtime concept, but a project one. `pnpm check:all` is the single source of truth for "is this done". The pipeline runs types, lint, structural rules, dead-code analysis, tests, coverage, spelling, markdown, and mutation. Exit 0 means done. Exit non-zero means read `.check/summary.json` for which step failed and the per-tool JSON for diagnostics.
-
-`pnpm check` runs the default set, every slot except the opt-in ones. `pnpm check:all` adds the opt-in slots (Stryker `mutation`, the Playwright `e2e`, the `learn` walk through the course, and the `build` and packaging gate slots: `publint`, `attw`, `pack`, `smoke`, `snippets`) and is the gate before declaring done. Use `pnpm check` during iteration. See [AGENTS.md](../AGENTS.md) for the full contract.
+Every error bubbles out of `run(...)` as a normal promise rejection. Composition-layer errors carry a `.path` array of the step ids that led to the failure, so log it and you can see where the failure happened.
 
 ## Glossary
 
@@ -352,6 +378,7 @@ A few words carry more than one meaning across the field, and some of them carry
 - **Turn (in ACP).** One prompt that your user sends in an ACP session, and everything that the agent does to answer it. A turn runs the flow once, which can make many model calls, each with its own model turns (see [acp.md](./acp.md#what-a-turn-carries)).
 - **Tool loop.** The loop inside a model call that has tools. It sends the conversation, runs the calls that the reply makes, appends the reply and the results, and sends again, until the model answers without a call, a tool flagged `ends_turn` succeeds, or `max_steps` runs out.
 - **Transcript.** The array of messages that a tool loop keeps and appends to across its model turns. A `prepare_step` hook lets you change what one model turn sends, and the transcript stays as it was.
+- **Token.** The small piece of text, often part of a word, that a model reads and writes. Providers count a request and its reply in tokens, and bill by them.
 - **Context window.** The most that a model can read in one request, counted in tokens, with its reply drawn from the same budget. Every model turn sends the whole transcript, so a long loop spends the window as it goes.
 - **Prompt cache.** A provider's short-lived store of a request's processed prefix, which a later request that starts the same way reads back at a fraction of the input price. You ask for one with the `cache` option, and each model turn's `cache_hit_ratio` tells you how much of its input came from it (see [providers.md](./providers.md#prompt-caching)).
 - **Trajectory.** The structured record of a run, the events and spans that the `TrajectoryLogger` you hand a run receives (see [Trajectories](#trajectories)).
@@ -361,12 +388,14 @@ A few words carry more than one meaning across the field, and some of them carry
 ## Further Reading
 
 - [what-a-harness-does.md](./what-a-harness-does.md) explains what the program around a model does, from the request on the wire to the guards on its tools.
-- [getting-started.md](./getting-started.md) — install and run your first flow.
-- [writing-a-harness.md](./writing-a-harness.md) — build a runner around Fascicle.
-- [blueprint.md](./blueprint.md) — the standard app architecture for building on Fascicle.
-- [embedding-under-a-harness.md](./embedding-under-a-harness.md) — run a Fascicle agent as somebody's child process.
-- [configuration.md](./configuration.md) — engine config, provider setup, defaults.
-- [providers.md](./providers.md) — per-provider adapter notes.
-- [cli.md](./cli.md) — the `claude_cli` subprocess provider.
-- [cookbook.md](./cookbook.md) — worked patterns (retries, fan-out, judges, HITL).
-- [`docs/composition.md`](./composition.md) — full composition surface.
+- [getting-started.md](./getting-started.md) shows you how to install Fascicle and run your first flow.
+- [composition.md](./composition.md) lists the full composition surface, every primitive with its signature.
+- [durable-runs.md](./durable-runs.md) shows how a run waits in a store, across restarts and hosts.
+- [human-in-the-loop.md](./human-in-the-loop.md) shows how a flow stops to ask a person.
+- [cookbook.md](./cookbook.md) has worked patterns (retries, fan-out, judges, human approval).
+- [writing-a-harness.md](./writing-a-harness.md) shows how to build a runner around Fascicle.
+- [blueprint.md](./blueprint.md) is the standard app architecture for building on Fascicle.
+- [embedding-under-a-harness.md](./embedding-under-a-harness.md) shows how to run a Fascicle agent as another program's child process.
+- [configuration.md](./configuration.md) covers engine config, provider setup, and defaults.
+- [providers.md](./providers.md) has notes on each provider.
+- [cli.md](./cli.md) covers the `claude_cli` subprocess provider.

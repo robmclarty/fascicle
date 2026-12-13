@@ -99,9 +99,14 @@ and therefore a vector, lives in [SECURITY.md](./SECURITY.md).
 ## Interoperability
 
 Inputs and outputs are plain values in standard shapes, so Fascicle plays well with
-code it did not write. Tools are plain functions, the Model Context Protocol is bridged
-both ways, and the trajectory is an event stream any tracing tool can consume. A
-substrate you plant an app into has to connect cleanly to whatever is already growing
+code it did not write. Tools are plain functions, and the trajectory is an event stream
+that any tracing tool can consume, with `fascicle/otel` to turn it into OpenTelemetry
+spans for the tracing backend you already run. Fascicle speaks the open protocols that
+agents use to reach each other, rather than one of its own. The Model Context Protocol
+is bridged both ways, so a flow can use an MCP server's tools and offer itself as one.
+The Agent Client Protocol lets an editor like Zed run a flow as its assistant, and
+Agent2Agent lets a flow take work from agents built on other frameworks, or hand work
+to them. A substrate you plant an app into has to connect cleanly to whatever is already growing
 in your stack, not demand that the rest of the stack be rewritten in its terms.
 
 ## No commercial capture

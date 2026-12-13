@@ -1,8 +1,8 @@
 # Serving a Flow over A2A
 
-`serve_flow` lets an MCP client call a flow as a tool, and [`serve_acp`](./acp.md) makes a flow the agent in an editor. This guide covers the third shape, which is a flow as a network agent that other agents hand work to, whatever framework they're built on. [Agent2Agent](https://a2a-protocol.org) (A2A) is the protocol for that. An agent publishes a card that says what it does, a client sends it a message, and the work that follows is a task with a lifecycle of its own. `serve_a2a` from `fascicle/a2a` serves your flow as an A2A v1.0 agent over HTTP, and `a2a_step` calls a remote agent from inside a flow.
+`serve_flow` lets an MCP client call a flow as a tool, and [`serve_acp`](./acp.md) makes a flow the agent in an editor. This guide covers the third shape, which is a flow as a network agent that other agents hand work to, whatever framework they're built on. [Agent2Agent](https://a2a-protocol.org) (A2A) is the protocol for that. An agent publishes a card that says what it does, a client sends it a message, and the work that follows is a task with a lifecycle of its own. `serve_a2a` from `fascicle/a2a` serves your flow as an A2A v1.0 agent over HTTP, and `a2a_step` calls a remote agent from inside a flow. [Protocols](./protocols.md) lays A2A beside ACP and MCP.
 
-A2A's task lifecycle is why this is more than a wrapper. A task can stop and wait for the client's answer, and a Fascicle flow already stops at a `suspend` gate and waits for its resume data. [`durable`](./human-in-the-loop.md#durable-runs) already keeps a suspended run in a store across processes. So every A2A task here is a durable run, and a task that waits for an answer can outlive the process that opened it.
+A2A's task lifecycle is why this is more than a wrapper. A task can stop and wait for the client's answer, and a Fascicle flow already stops at a `suspend` gate and waits for its resume data. [`durable`](./durable-runs.md) already keeps a suspended run in a store across processes. So every A2A task here is a durable run, and a task that waits for an answer can outlive the process that opened it.
 
 `fascicle/a2a` needs the A2A SDK, which is an optional peer:
 
@@ -10,7 +10,18 @@ A2A's task lifecycle is why this is more than a wrapper. A task can stop and wai
 pnpm add @a2a-js/sdk
 ```
 
-Without it, `serve_a2a` and `a2a_step` reject with an `a2a_sdk_missing_error` that names the install. The stores run on `node:sqlite`, which is built into Node, so they need nothing more.
+Without it, `serve_a2a` and `a2a_step` reject with an `a2a_sdk_missing_error` that names the install. Any 1.x release of the SDK from 1.3.0 works (the peer range is `^1.3.0`). The stores run on `node:sqlite`, which is built into Node, so they need nothing more.
+
+## A2A in One Breath
+
+Four words carry most of the protocol.
+
+- **Agent card.** A small JSON file that an agent serves at a known address. It names the agent, says what it can do, and says where to send messages. A client reads the card first, the way you read a menu before you order.
+- **Message.** One turn of talk between the client and the agent. It holds parts: text, data, or a file.
+- **Task.** The unit of work that a first message opens. A task has an id and a state, and it can run for a long time, so the client can come back and ask how it's going.
+- **Task state.** Where the task is right now. The ones you'll meet are `WORKING` (the agent is busy), `INPUT_REQUIRED` (the agent has asked a question and is waiting for the client's answer), `COMPLETED`, `FAILED`, and `CANCELED`. The last three are final.
+
+A client keeps a conversation together with a `contextId`, which several tasks can share. It checks on a task with `GetTask`, and it watches one live with `SubscribeToTask`. Both appear below, each where it matters.
 
 ## `serve_a2a`
 
@@ -53,6 +64,10 @@ The flow takes the message's text, since `to_input` defaults to `turn.text`. A f
 ## A Task Is a Durable Run
 
 The task id is the run id. The agent drives its runs through the `runs` you hand it, or through `durable` over `memory_store` when you hand it none, so a task that survives a restart is a choice of store and not a second code path.
+
+![A dry cleaner holding a task on its claim ticket](./images/dry-cleaning-ticket.svg)
+
+*A task is a durable run: the client holds the task id, the run store holds the work, and with both stores on disk the shop can close overnight and lose nothing.*
 
 | What arrives | What the agent does |
 | --- | --- |
@@ -147,7 +162,7 @@ A `ListTasks` that filters by state is answered from the states that are stored,
 
 ## Streaming
 
-A client that calls `SendStreamingMessage` reads the task as server-sent events. Every drive records model chunks (see [Streaming a Durable Run](./human-in-the-loop.md#streaming-a-durable-run)), and the agent turns each `model_call`'s text into artifact updates as the model writes it.
+A client that calls `SendStreamingMessage` reads the task as server-sent events. Every drive records model chunks (see [Streaming a Durable Run](./durable-runs.md#streaming-a-durable-run)), and the agent turns each `model_call`'s text into artifact updates as the model writes it.
 
 - **Text** goes into an artifact in chunks, with `append` on every chunk after the first and `lastChunk` on the last. Each drive streams into an artifact of its own, so the work that leads up to a question stays apart from the final answer.
 - **`stream(step_id)`** routes each model call's text to `'artifact'` or `'none'`. A call with a `schema` streams raw JSON, and a flow with several calls would stream every draft, so route those away by their `step_id`.
@@ -155,7 +170,7 @@ A client that calls `SendStreamingMessage` reads the task as server-sent events.
 - **The output.** When a drive finishes without streaming any text, the output becomes its artifact, a string as a text part and anything else as a data part. When text did stream and the output isn't a string, the output's data part closes the same artifact, so an agent client gets the structured result as well as the prose. `to_parts` replaces the mapping.
 - **Replays stay quiet.** A resumed drive runs the flow again from its input, and a `model_call` before the gate that no `checkpoint` holds would stream the same text twice. The agent drops the chunks of every step that's replaying. A step speaks again once the drive is past the gate that was answered, which is how the text an `a2a_step` receives after a remote question still streams.
 
-A quiet replay still bills. `a2a_agent` writes a warning to stderr when the flow has such a step, and wrapping the step in a `checkpoint` is the fix, as it is for any flow that suspends (see [Durable Runs](./human-in-the-loop.md#durable-runs)).
+A quiet replay still bills. `a2a_agent` writes a warning to stderr when the flow has such a step, and wrapping the step in a `checkpoint` is the fix, as it is for any flow that suspends (see [Durable Runs](./durable-runs.md)).
 
 A stream ends when the task does, and also when the task stops to ask a question, in which case the client's answer opens a new one. A task that comes to rest `WORKING` at an external gate ends its stream too, and the client polls `GetTask` or calls `SubscribeToTask`. A client that disconnects stops the stream it was reading and nothing else, since A2A keeps a dropped connection apart from a cancel.
 
@@ -188,6 +203,8 @@ await serve_a2a({
 })
 ```
 
+`sqlite_task_store` takes a `path` (a file, or `':memory:'`) and an optional `timeout_ms`, which is how long a write waits for another connection's lock before it gives up. It defaults to 5000 milliseconds, and a busy file that several agents share may want more.
+
 Keep both or neither. A durable run store beside a task store in memory answers `TaskNotFoundError` after a restart, for runs that still exist.
 
 The two stores can't share a transaction, so the runs are the source of truth. Whenever the agent loads a task that hasn't ended, it reads the task's run and brings the record up to date. That keeps `GetTask` honest when something else drove the run, and it repairs a record that a crash left behind between the two writes.
@@ -215,7 +232,7 @@ authenticate: (request) => {
 
 The caller's name scopes their task records, so one caller can't read, list, or cancel another's tasks, and it reaches the flow as `turn.user`. The card advertises `security_schemes` and `security_requirements` as you give them, and Fascicle checks nothing that the hook doesn't. With no hook, every caller is anonymous and they all share one set of tasks. Keep such an agent on localhost, or behind something that authenticates. The card itself is always public, since reading it is how a client finds out what to send.
 
-Don't serve [`workspace_tools`](./acp.md#coding-sessions), or any tool that touches the machine, without an `authenticate` hook. Anyone who can reach the port can otherwise run the tool.
+Don't serve [`workspace_tools`](./acp-coding.md), or any tool that touches the machine, without an `authenticate` hook. Anyone who can reach the port can otherwise run the tool.
 
 | Limit | Default | What happens past it |
 | --- | --- | --- |
@@ -269,6 +286,7 @@ console.log(await run(flow, 'v1.2'))
 The step reads the agent's card from `/.well-known/agent-card.json` under `url`, once for each step value. A string input is the message's text. An object's `text` and `data` become a text part and a data part, and its `context_id` continues a conversation with the agent. The result holds the task's artifacts, with their text parts joined as `text` and their data parts as `data`.
 
 - **Streaming.** The step reads the reply as a stream when the card says the agent can stream. Under `run.stream` or `record_chunks`, each chunk of the remote agent's text becomes a `model_chunk` event under the step's id, so everything that already shows a model call's text (`fascicle/ui`, an ACP thread, an A2A artifact) shows the remote agent's text too. Each change of the task's state becomes an `emit` event that carries `a2a_status` (the `task_id`, the `state`, and the status `text`), and the task a round opens is named once in an `emit` event that carries `a2a_task` (the `task_id` and the `context_id`).
+- **Choosing for yourself.** `stream: true` reads the reply as a stream and `stream: false` sends a blocking request, whatever the card says. Leave it out to follow the card.
 - **Without streaming**, the step sends a blocking `SendMessage`. Either way, while the task is still working it polls `GetTask`, on a backoff that starts at half a second and stops growing at five.
 - **Failures.** A task that ends `FAILED`, `REJECTED`, or `CANCELED`, or that wants credentials partway through, throws `a2a_error`, which carries the state and the status text.
 - **Abort** stops the stream and asks the remote agent to cancel the task before the step throws.

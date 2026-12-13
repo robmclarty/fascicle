@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="pt-title pt-desc">
+  <title id="pt-title">run_stdio as a pneumatic tube post office</title>
+  <desc id="pt-desc">A parent program's office on the left is joined to your agent's booth on the right, whose brass plate reads run_stdio. A stdin tube carries the JSON input from the parent to the agent. A wider stdout tube carries back one sealed envelope, exactly one JSON document and nothing else. Below them, an open side chute labelled stderr carries the chatter away into a basket: trajectory, progress, and errors as JSONL, along with a console.log slip that run_stdio diverts there so it cannot spoil stdout. On top of the parent's cabinet a signal lamp shows the exit code: 0, lit green, means the result on stdout is authoritative, 1 is a flow failure, and 2 is a contract violation.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]), .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.4"/>
+    </pattern>
+
+    <!-- A brass collar where a tube meets a wall. -->
+    <g id="collar">
+      <rect class="ink" x="-7" y="-1" width="14" height="2" fill="#daa05a"/>
+    </g>
+    <!-- A loose paper slip. -->
+    <g id="slip">
+      <path class="fine" fill="#fbf5e2" d="M -12 -7 L 12 -8 L 13 7 L -11 8 Z"/>
+      <path fill="none" stroke="#8d6c40" stroke-width="0.8" d="M -8 -3 h 15 M -8 1 h 12 M -8 5 h 16"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif" text-anchor="middle" transform="translate(28 0)">
+    <text x="486" y="66" font-size="25" font-style="italic" fill="#2c1d10">One envelope, one tube</text>
+    <path d="M 370 78 C 430 72 520 80 604 74" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="486" y="102" font-size="14.5" fill="#5a3f22">When you are the child, <tspan class="mono" font-size="14" font-weight="700" fill="#6a2517">stdout</tspan> belongs to your caller.</text>
+  </g>
+
+  <g filter="url(#wobble)">
+    <!-- Floor -->
+    <path class="fine" opacity="0.7" d="M 30 442 C 250 439 520 444 890 441"/>
+
+    <!-- Parent's cabinet -->
+    <rect class="ink" x="44" y="160" width="186" height="282" rx="4" fill="#b89668"/>
+    <path fill="url(#hatch)" d="M 200 162 L 228 162 L 228 440 L 200 440 Z"/>
+    <rect class="ink" x="36" y="152" width="202" height="12" rx="3" fill="#8d6c40"/>
+    <g fill="#d5b27a">
+      <rect class="ink" x="58" y="330" width="130" height="44" rx="3"/>
+      <rect class="ink" x="58" y="382" width="130" height="44" rx="3"/>
+    </g>
+    <path class="ink" d="M 112 352 h 22 M 112 404 h 22"/>
+    <!-- the receiving tray where the envelope lands -->
+    <path class="ink" fill="#d5b27a" d="M 64 280 L 196 280 L 190 314 L 70 314 Z"/>
+    <path class="fine" fill="#fbf0d8" d="M 98 284 L 158 284 L 158 306 L 98 306 Z"/>
+    <path class="fine" d="M 98 284 L 128 298 L 158 284"/>
+    <circle cx="128" cy="298" r="4" fill="#a4492e"/>
+    <path class="fine" fill="none" opacity="0.6" d="M 64 236 h 130 M 64 244 h 100"/>
+
+    <!-- Signal lamp: the exit code -->
+    <rect class="ink" x="120" y="138" width="14" height="16" fill="#5e4424"/>
+    <rect class="ink" x="104" y="62" width="46" height="80" rx="8" fill="#5e4424"/>
+    <circle r="22" cx="127" cy="80" fill="#9aac63" opacity="0.18"/>
+    <circle r="15" cx="127" cy="80" fill="#9aac63" opacity="0.35"/>
+    <circle class="ink" cx="127" cy="80" r="10" fill="#9aac63"/>
+    <circle class="ink" cx="127" cy="102" r="10" fill="#7a5a2c"/>
+    <circle class="ink" cx="127" cy="124" r="10" fill="#6a3a26"/>
+    <path fill="none" stroke="#9aac63" stroke-width="1.4" stroke-linecap="round" d="M 94 68 l -8 -4 M 92 82 l -9 1 M 160 68 l 8 -4 M 162 82 l 8 1"/>
+
+    <!-- Your agent's booth -->
+    <path class="ink" fill="#a4492e" d="M 676 132 L 782 92 L 888 132 Z"/>
+    <rect class="ink" x="686" y="132" width="192" height="310" rx="3" fill="#efe0bd"/>
+    <path fill="url(#hatch)" d="M 848 134 L 876 134 L 876 440 L 848 440 Z"/>
+    <rect class="ink" x="722" y="144" width="120" height="30" rx="4" fill="#daa05a"/>
+    <rect class="ink" x="752" y="196" width="60" height="58" rx="3" fill="#5e4424"/>
+    <rect class="fine" x="757" y="201" width="50" height="48" fill="#f3d9a0"/>
+    <path class="fine" d="M 782 201 v 48 M 757 225 h 50"/>
+    <rect class="ink" x="754" y="340" width="56" height="102" rx="2" fill="#8d6c40"/>
+    <circle cx="800" cy="392" r="2.4" fill="#2c1d10"/>
+
+    <!-- stdin tube: parent to child -->
+    <rect class="ink" x="230" y="188" width="456" height="24" rx="4" fill="#f6efd9"/>
+    <path fill="none" stroke="#fbf5e2" stroke-width="3" stroke-linecap="round" d="M 240 194 L 676 194"/>
+    <path fill="url(#hatch)" opacity="0.6" d="M 231 206 L 685 206 L 685 211 L 231 211 Z"/>
+    <rect class="ink" x="226" y="182" width="14" height="36" rx="2" fill="#daa05a"/>
+    <rect class="ink" x="676" y="182" width="14" height="36" rx="2" fill="#daa05a"/>
+    <rect class="ink" x="430" y="191" width="64" height="18" rx="9" fill="#d5b27a"/>
+    <rect class="fine" x="444" y="193" width="36" height="14" fill="#fbf5e2"/>
+    <path fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 540 194 l 8 6 l -8 6 M 556 194 l 8 6 l -8 6 M 360 194 l 8 6 l -8 6"/>
+
+    <!-- stdout tube: child to parent, one sealed envelope -->
+    <rect class="ink" x="196" y="278" width="490" height="38" rx="6" fill="#f6efd9"/>
+    <path fill="none" stroke="#fbf5e2" stroke-width="3.5" stroke-linecap="round" d="M 206 286 L 676 286"/>
+    <path fill="url(#hatch)" opacity="0.6" d="M 197 306 L 685 306 L 685 315 L 197 315 Z"/>
+    <rect class="ink" x="676" y="270" width="16" height="54" rx="2" fill="#daa05a"/>
+    <rect class="ink" x="190" y="270" width="16" height="54" rx="2" fill="#daa05a"/>
+    <rect class="ink" x="392" y="281" width="132" height="32" rx="16" fill="#d5b27a"/>
+    <rect class="ink" x="392" y="281" width="20" height="32" rx="8" fill="#9a5f1f"/>
+    <rect class="ink" x="504" y="281" width="20" height="32" rx="8" fill="#9a5f1f"/>
+    <rect class="ink" x="424" y="285" width="68" height="24" fill="#fbf0d8"/>
+    <path class="fine" d="M 424 285 L 458 300 L 492 285"/>
+    <circle class="fine" cx="458" cy="300" r="5.5" fill="#a4492e"/>
+    <path fill="none" stroke="#6a2517" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M 350 290 l -9 7 l 9 7 M 334 290 l -9 7 l 9 7 M 594 290 l -9 7 l 9 7"/>
+
+    <!-- stderr: the open side chute down to the basket -->
+    <path class="ink" fill="#d5b27a" d="M 686 372 L 600 372 C 580 372 570 380 564 392 L 548 418 L 566 418 L 580 396 C 586 388 594 386 604 386 L 686 386 Z"/>
+    <path fill="url(#hatch)" d="M 686 380 L 602 380 C 588 380 580 386 574 396 L 560 418 L 566 418 L 580 396 C 586 388 594 386 604 386 L 686 386 Z"/>
+    <rect class="ink" x="676" y="366" width="14" height="26" rx="2" fill="#daa05a"/>
+    <!-- basket -->
+    <path class="ink" fill="#b89668" d="M 486 420 L 600 420 L 590 442 L 496 442 Z"/>
+    <path class="fine" d="M 500 424 L 504 440 M 516 424 L 518 440 M 532 424 L 532 440 M 548 424 L 546 440 M 564 424 L 560 440 M 580 424 L 576 440 M 490 430 L 596 430"/>
+    <use href="#slip" transform="translate(512 416) rotate(-8)"/>
+    <use href="#slip" transform="translate(540 412) rotate(10)"/>
+    <use href="#slip" transform="translate(568 415) rotate(-4)"/>
+    <use href="#slip" transform="translate(598 380) rotate(14)"/>
+    <use href="#slip" transform="translate(640 370) rotate(-10)"/>
+  </g>
+
+  <!-- The console.log slip, diverted into the side chute -->
+  <g transform="translate(626 346) rotate(-6)">
+    <path class="fine" fill="#fbf5e2" d="M -52 -12 L 52 -13 L 53 10 L -51 11 Z"/>
+    <text class="mono" x="0" y="4" text-anchor="middle" font-size="13" font-weight="700" fill="#2c1d10">console.log</text>
+  </g>
+
+  <!-- Labels -->
+  <text class="mono" x="127" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#2c1d10">exit code</text>
+  <g class="mono" font-size="15" font-weight="700" text-anchor="middle">
+    <text x="190" y="85" fill="#566532">0</text>
+    <text x="190" y="107" fill="#9a5f1f">1</text>
+    <text x="190" y="129" fill="#6a2517">2</text>
+  </g>
+  <g class="serif" font-size="14" font-style="italic">
+    <text x="204" y="85" fill="#566532">the result is authoritative</text>
+    <text x="204" y="107" fill="#9a5f1f">flow failure</text>
+    <text x="204" y="129" fill="#6a2517">contract violation</text>
+  </g>
+
+  <text class="mono" x="782" y="164" text-anchor="middle" font-size="16" font-weight="700" fill="#2c1d10">run_stdio</text>
+
+  <text class="mono name" x="252" y="174" fill="#9a5f1f">stdin</text>
+  <text class="serif note" x="306" y="174">the input, JSON, read to the end</text>
+
+  <text class="mono name" x="252" y="264" fill="#6a2517">stdout</text>
+  <text class="serif note" x="316" y="264">exactly one JSON document, nothing else</text>
+
+  <text class="mono name" x="300" y="398" fill="#5e4424">stderr</text>
+  <text class="serif note" x="300" y="417">chatter on the side channel:</text>
+  <text class="serif note" x="300" y="434">trajectory, progress, errors</text>
+  <text class="serif note" x="562" y="345" text-anchor="end">run_stdio diverts</text>
+  <text class="serif note" x="562" y="362" text-anchor="end">the console here</text>
+
+  <text class="serif note" x="137" y="466" text-anchor="middle">the parent</text>
+  <text class="serif note" x="782" y="466" text-anchor="middle">your agent, the child</text>
+
+  <path d="M 120 484 L 800 484" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="511" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10"><tspan class="mono" font-style="normal" font-weight="700" fill="#566532">exit 0</tspan> if and only if <tspan class="mono" font-style="normal" font-weight="700" fill="#6a2517">stdout</tspan> carries an authoritative result.</text>
+</svg>

@@ -13,6 +13,10 @@ this one with two changes. It has a name, and it takes exactly one input. That's
 all of it, and everything else in these lessons is a way of combining steps.
 About ten minutes.
 
+![A single fiber with one inlet and one outlet](../images/learn/plate-01-a-fiber.svg)
+
+*A step is one fiber with one way in and one way out, so a function with two inputs has nothing to screw onto.*
+
 ## One Way In, One Way Out
 
 Why only one input? Because steps snap together. When every step takes one

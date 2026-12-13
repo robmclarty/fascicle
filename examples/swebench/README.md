@@ -1,12 +1,21 @@
-# SWE-bench smoke harness
+# SWE-bench Smoke Harness
 
-A 5-instance smoke harness against SWE-bench Verified. Exercises the sandbox
-and judge seams so the full 500-instance benchmark is a scale change, not a
-shape change.
+This example runs a model against 5 real bug reports from SWE-bench Verified
+and records the patch it writes for each. It exercises the sandbox and judge
+seams, so that moving to the full 500-instance benchmark is a change in scale
+and not a change in shape.
 
-![terminal output of a single-instance smoke run: flow completion, patch-shape score, and total cost](./screenshot.png)
+![Terminal output of the swebench example](./screenshot.png)
 
-## What it does
+## What It Teaches
+
+A benchmark run is a flow like any other: one step per case, a sandbox that
+each case gets for itself, structured results, and a report that you can
+compare run to run. Use this when you need to measure an agent against a fixed
+set of problems, or when you want to see the blueprint's escape hatch (a flow
+that is one named `step`) used on purpose.
+
+## What It Does
 
 1. Loads 5 vendored instances from `src/instances.ts` (real `instance_id`s
    pulled from the SWE-bench Verified set).
@@ -99,15 +108,17 @@ Pick one via `SWEBENCH_PROVIDER`:
   binary. No API key, billed against your Claude account. Each case spins
   up a fresh per-instance engine with `default_cwd` pointed at the sandbox
   workdir, so the CLI's built-in Read/Write/Edit/Bash tools operate inside
-  the sandbox. Our Sandbox-bound tools are skipped because `execute`
-  closures can't cross the subprocess boundary anyway. Override the model
-  with `SWEBENCH_MODEL=opus` (default `sonnet`) and the effort
-  with `SWEBENCH_EFFORT=high` (default `medium`).
-- **`anthropic`**: requires `ANTHROPIC_API_KEY`. One shared engine; the
-  flow injects our Sandbox-bound tools on every model call. Override the
-  model with `SWEBENCH_MODEL=opus` (default `sonnet`).
+  the sandbox. The example's own Sandbox-bound tools are skipped, because
+  `execute` closures can't cross the subprocess boundary anyway. Override
+  the model with `SWEBENCH_MODEL=opus` (default `sonnet`, both names that
+  only the CLI resolves) and the effort with `SWEBENCH_EFFORT=high`
+  (default `medium`).
+- **`anthropic`**: requires `ANTHROPIC_API_KEY`. One shared engine, and the
+  flow adds the example's Sandbox-bound tools to every model call. The API
+  needs a full model id and not a CLI alias, so the default is a concrete
+  Sonnet id from `src/engine.ts`. Override it with `SWEBENCH_MODEL=<model id>`.
 
-## Prereqs
+## What You Need
 
 - For `claude_cli`: `claude` on PATH and authenticated (`claude auth login`).
 - For `anthropic`: `ANTHROPIC_API_KEY` in your environment.
@@ -115,7 +126,7 @@ Pick one via `SWEBENCH_PROVIDER`:
 - For real eval: `sb-cli` installed and configured (or the local
   `swebench.harness.run_evaluation` Python harness with Docker).
 
-## Run
+## How to Run
 
 ```bash
 # Default smoke: flow wiring only, no repo clones (still invokes the model).
@@ -137,7 +148,7 @@ SWEBENCH_SANDBOX=local SWEBENCH_RUN_EVAL=1 \
   pnpm --filter @repo/example-swebench swebench
 ```
 
-## Output
+## What You'll See
 
 Each run writes to `examples/swebench/.runs/<run_id>/`:
 
@@ -148,7 +159,7 @@ trajectories/*.jsonl  # one filesystem_logger output per case
 eval.json             # the sb-cli report (when SWEBENCH_RUN_EVAL=1)
 ```
 
-## Scaling beyond 5
+## Scaling beyond Five Instances
 
 Swap `SMOKE_INSTANCES` for a HuggingFace dataset loader:
 
@@ -162,7 +173,7 @@ or git clone) is amortized. SWE-bench Verified leaderboard runs typically
 use 4-8 concurrent workers; cranking higher tends to flake tests under
 container memory pressure.
 
-## What this does NOT prove
+## What This Does Not Prove
 
 - Resolution rate on 5 instances is noise. Don't compare numbers under
   ~50 cases.
@@ -176,3 +187,9 @@ When you're ready to commit a baseline, run on the full Verified set with
 the Docker sandbox, write the resulting `report.json` to
 `bench/swebench/baseline.json`, and gate future runs against it via
 `regression_compare`.
+
+## Read Next
+
+- [docs/regression-testing-model-behavior.md](../../docs/regression-testing-model-behavior.md) covers `regression_compare`, which gates future runs against a baseline, and [docs/api-reference.md](../../docs/api-reference.md) lists `bench`, which runs the cases.
+- [docs/blueprint.md](../../docs/blueprint.md) explains the layer split above, including the escape hatch that `flow.ts` uses.
+- [Lesson 14, Give the Model Hands](../../docs/learn/14-give-the-model-hands.md) teaches the tool surface that each case gets.

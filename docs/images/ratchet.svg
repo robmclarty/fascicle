@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 584" role="img" aria-labelledby="ratchet-title ratchet-desc">
+  <title id="ratchet-title">The baseline as a ratchet and pawl</title>
+  <desc id="ratchet-desc">A brass ratchet wheel on a wooden mount, held by a pawl. The pawl is the gate, pnpm check:all. A tag tied to it names where it rests now, the baseline: checkride.baseline.json and .prose-health.json. The wheel turns freely one way: fix a finding and it clicks on to the next tooth. Turned the other way, by a new finding, it catches on the pawl and the gate fails, so existing debt is frozen and new debt is blocked. Only a deliberate hand lifts the pawl. That is re-baselining, with checkride baseline or with the prose-health script, done in its own commit with the reason stated, never to make a failure go away.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 15px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.4"/>
+    </pattern>
+    <pattern id="cross" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <path d="M 0 0 L 0 4.5 M 0 0 L 4.5 0" stroke="#2c1d10" stroke-width="0.8" opacity="0.4"/>
+    </pattern>
+    <g id="bolt">
+      <circle class="fine" r="6" fill="#8d6c40"/>
+      <path class="fine" d="M -3.5 -3.5 L 3.5 3.5"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="568" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="568" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="568" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="550" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <g filter="url(#wobble)" transform="translate(0 24)">
+    <!-- the wooden mount -->
+    <path class="ink" fill="#b89668" d="M 112 112 L 468 112 C 474 112 478 116 478 122 L 478 458 C 478 464 474 468 468 468 L 112 468 C 106 468 102 464 102 458 L 102 122 C 102 116 106 112 112 112 Z"/>
+    <path fill="url(#hatch)" d="M 478 122 L 478 458 C 478 464 474 468 468 468 L 112 468 L 120 460 L 470 460 L 470 120 Z"/>
+    <path class="fine" opacity="0.55" d="M 116 150 C 150 146 180 152 214 148 M 120 420 C 160 424 190 418 232 422 M 370 444 C 400 440 430 446 462 442 M 380 130 C 410 134 440 128 462 132 M 112 300 C 116 330 114 360 118 390"/>
+    <use href="#bolt" x="124" y="134"/><use href="#bolt" x="456" y="134"/><use href="#bolt" x="124" y="446"/><use href="#bolt" x="456" y="446"/>
+
+    <!-- the wheel -->
+    <path fill="#5e4424" opacity="0.35" d="M 303.4 162.7 L 305.7 140.8 Q 321.8 149.6 335.9 170.5 L 335.9 170.5 L 343.8 150.0 Q 357.0 162.6 365.2 186.4 L 365.2 186.4 L 378.2 168.6 Q 387.7 184.3 389.5 209.4 L 389.5 209.4 L 406.6 195.6 Q 411.8 213.2 406.9 237.9 L 406.9 237.9 L 427.0 229.0 Q 427.5 247.3 416.4 270.0 L 416.4 270.0 L 438.2 266.5 Q 433.9 284.3 417.3 303.4 L 417.3 303.4 L 439.2 305.7 Q 430.4 321.8 409.5 335.9 L 409.5 335.9 L 430.0 343.8 Q 417.4 357.0 393.6 365.2 L 393.6 365.2 L 411.4 378.2 Q 395.7 387.7 370.6 389.5 L 370.6 389.5 L 384.4 406.6 Q 366.8 411.8 342.1 406.9 L 342.1 406.9 L 351.0 427.0 Q 332.7 427.5 310.0 416.4 L 310.0 416.4 L 313.5 438.2 Q 295.7 433.9 276.6 417.3 L 276.6 417.3 L 274.3 439.2 Q 258.2 430.4 244.1 409.5 L 244.1 409.5 L 236.2 430.0 Q 223.0 417.4 214.8 393.6 L 214.8 393.6 L 201.8 411.4 Q 192.3 395.7 190.5 370.6 L 190.5 370.6 L 173.4 384.4 Q 168.2 366.8 173.1 342.1 L 173.1 342.1 L 153.0 351.0 Q 152.5 332.7 163.6 310.0 L 163.6 310.0 L 141.8 313.5 Q 146.1 295.7 162.7 276.6 L 162.7 276.6 L 140.8 274.3 Q 149.6 258.2 170.5 244.1 L 170.5 244.1 L 150.0 236.2 Q 162.6 223.0 186.4 214.8 L 186.4 214.8 L 168.6 201.8 Q 184.3 192.3 209.4 190.5 L 209.4 190.5 L 195.6 173.4 Q 213.2 168.2 237.9 173.1 L 237.9 173.1 L 229.0 153.0 Q 247.3 152.5 270.0 163.6 L 270.0 163.6 L 266.5 141.8 Q 284.3 146.1 303.4 162.7 Z" transform="translate(5 6)"/>
+    <path class="ink" fill="#daa05a" d="M 303.4 162.7 L 305.7 140.8 Q 321.8 149.6 335.9 170.5 L 335.9 170.5 L 343.8 150.0 Q 357.0 162.6 365.2 186.4 L 365.2 186.4 L 378.2 168.6 Q 387.7 184.3 389.5 209.4 L 389.5 209.4 L 406.6 195.6 Q 411.8 213.2 406.9 237.9 L 406.9 237.9 L 427.0 229.0 Q 427.5 247.3 416.4 270.0 L 416.4 270.0 L 438.2 266.5 Q 433.9 284.3 417.3 303.4 L 417.3 303.4 L 439.2 305.7 Q 430.4 321.8 409.5 335.9 L 409.5 335.9 L 430.0 343.8 Q 417.4 357.0 393.6 365.2 L 393.6 365.2 L 411.4 378.2 Q 395.7 387.7 370.6 389.5 L 370.6 389.5 L 384.4 406.6 Q 366.8 411.8 342.1 406.9 L 342.1 406.9 L 351.0 427.0 Q 332.7 427.5 310.0 416.4 L 310.0 416.4 L 313.5 438.2 Q 295.7 433.9 276.6 417.3 L 276.6 417.3 L 274.3 439.2 Q 258.2 430.4 244.1 409.5 L 244.1 409.5 L 236.2 430.0 Q 223.0 417.4 214.8 393.6 L 214.8 393.6 L 201.8 411.4 Q 192.3 395.7 190.5 370.6 L 190.5 370.6 L 173.4 384.4 Q 168.2 366.8 173.1 342.1 L 173.1 342.1 L 153.0 351.0 Q 152.5 332.7 163.6 310.0 L 163.6 310.0 L 141.8 313.5 Q 146.1 295.7 162.7 276.6 L 162.7 276.6 L 140.8 274.3 Q 149.6 258.2 170.5 244.1 L 170.5 244.1 L 150.0 236.2 Q 162.6 223.0 186.4 214.8 L 186.4 214.8 L 168.6 201.8 Q 184.3 192.3 209.4 190.5 L 209.4 190.5 L 195.6 173.4 Q 213.2 168.2 237.9 173.1 L 237.9 173.1 L 229.0 153.0 Q 247.3 152.5 270.0 163.6 L 270.0 163.6 L 266.5 141.8 Q 284.3 146.1 303.4 162.7 Z"/>
+    <circle class="ink" cx="290" cy="290" r="112" fill="#e2b574"/>
+    <path fill="url(#hatch)" d="M 370 211 A 112 112 0 0 1 211 370 A 100 100 0 0 0 370 211 Z"/>
+    <g class="ink" fill="#daa05a">
+      <path d="M 282 202 L 298 202 L 296 266 L 284 266 Z"/>
+      <path d="M 282 378 L 298 378 L 296 314 L 284 314 Z"/>
+      <path d="M 202 282 L 202 298 L 266 296 L 266 284 Z"/>
+      <path d="M 378 282 L 378 298 L 314 296 L 314 284 Z"/>
+    </g>
+    <circle class="ink" cx="290" cy="290" r="90" fill="none"/>
+    <circle class="ink" cx="290" cy="290" r="28" fill="#9a5f1f"/>
+    <circle class="ink" cx="290" cy="290" r="10" fill="#5e4424"/>
+    <path fill="#5e4424" opacity="0.6" d="M 270 290 A 20 20 0 0 0 310 290 A 20 14 0 0 1 270 290 Z"/>
+
+
+    <!-- the pawl, the gate -->
+    <path class="ink" fill="#a4492e" d="M 168 122 C 214 118 262 128 296 150 C 302 154 306 160 304 166 L 300 168 C 270 156 222 146 170 142 C 160 140 158 124 168 122 Z"/>
+    <path fill="url(#cross)" d="M 170 142 C 222 146 270 156 300 168 L 302 162 C 270 150 222 138 174 134 Z"/>
+    <circle class="ink" cx="172" cy="132" r="9" fill="#6a2517"/>
+    <circle cx="172" cy="132" r="3" fill="#daa05a"/>
+
+    <!-- the manicule, poised to lift it -->
+    <g transform="translate(318 158) rotate(-24)">
+      <path class="ink" fill="#fbf0d8" d="M 6 -6 L 48 -6 L 48 6 L 6 6 A 6 6 0 0 1 6 -6 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M 44 -10 C 56 -17 80 -17 92 -11 L 92 22 C 80 29 60 29 50 23 C 43 19 43 11 47 6 Z"/>
+      <path class="fine" d="M 50 11 C 60 13 72 13 82 11 M 50 17 C 60 19 72 19 82 17 M 46 -8 C 54 -20 70 -20 76 -10"/>
+      <path class="ink" fill="#9aac63" d="M 92 -16 L 106 -16 L 106 28 L 92 28 Z"/>
+      <path class="fine" d="M 106 -12 l 6 3 l -6 3 l 6 3 l -6 3 l 6 3 l -6 3 l 6 3 l -6 3 l 6 3 l -6 3 l 6 3 l -6 3"/>
+    </g>
+    <path d="M 312 132 L 312 104 M 305 112 L 312 103 L 319 112" fill="none" stroke="#566532" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/>
+
+    <!-- the tag tied to the pawl -->
+    <path d="M 252 140 C 330 170 420 200 516 222" fill="none" stroke="#7a5534" stroke-width="1.1" stroke-linecap="round"/>
+    <path class="ink" fill="#fbf3dc" d="M 520 202 L 790 202 L 790 266 L 520 266 L 504 248 L 504 220 Z"/>
+    <circle class="fine" cx="518" cy="234" r="4" fill="#f3e9cc"/>
+    <path class="fine" d="M 534 210 L 534 258" opacity="0.5"/>
+
+    <!-- turns freely one way -->
+    <path d="M 369.8 440.1 A 170 170 0 0 1 210.2 440.1" fill="none" stroke="#566532" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 216.7 449.1 L 210.2 440.1 L 221.3 440.3" fill="none" stroke="#566532" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- caught the other way -->
+    <path d="M 440.1 369.8 A 170 170 0 0 0 399.3 159.8" fill="none" stroke="#a4492e" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4"/>
+    <path d="M 410.2 162.4 L 399.3 159.8 L 403.8 170" fill="none" stroke="#a4492e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 310 156 L 318 150 M 312 163 L 322 162 M 306 151 L 309 143" fill="none" stroke="#6a2517" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="40" y="54" font-size="25" font-style="italic" fill="#2c1d10">A ratchet, not a target</text>
+    <path d="M 42 66 C 110 61 190 68 284 63" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="42" y="88" font-size="14.5" fill="#5a3f22">Old debt is held where it stands. New debt can't slip past.</text>
+  </g>
+
+  <!-- Labels -->
+  <text class="serif note" x="112" y="126" fill="#6a2517">the gate,</text>
+  <text class="mono name" x="174" y="126" fill="#6a2517">pnpm check:all</text>
+
+  <text class="mono name" x="548" y="252" fill="#2c1d10">checkride.baseline.json</text>
+  <text class="mono name" x="548" y="276" fill="#2c1d10">.prose-health.json</text>
+  <text class="serif note" x="504" y="214">where the pawl rests: the baseline</text>
+
+  <text class="serif note" x="500" y="138" fill="#566532">only a deliberate hand lifts it</text>
+  <text class="mono name" x="500" y="158" fill="#566532">checkride baseline</text>
+  <text class="serif note" x="500" y="176" fill="#566532">in its own commit, with the reason</text>
+
+  <text class="serif note" x="500" y="368" fill="#6a2517">a new finding turns it back:</text>
+  <text class="serif note" x="500" y="386" fill="#6a2517">the pawl catches, the gate fails</text>
+
+  <text class="serif note" x="290" y="512" text-anchor="middle" fill="#566532">fix a finding and it clicks on</text>
+
+  <path d="M 120 532 L 800 532" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="559" text-anchor="middle" font-size="18" font-style="italic" fill="#2c1d10">Existing debt is frozen. New debt is blocked.</text>
+</svg>

@@ -1,15 +1,18 @@
 # checkpoint-resume
 
-Memoize an expensive step by key. The first run misses the cache, executes
-`inner`, and persists the result to the filesystem store; the second run hits
-the cache, skips `inner`, and returns the stored value. A shared counter
-proves the skip.
+**What it teaches:** how to save the result of an expensive step, so that a later run skips the work and reuses the saved result.
 
-![terminal output of the checkpoint-resume example: identical first and second results with a call count of one](./screenshot.png)
+**Use this when** a step costs money or time (a model call, a large build), and reruns should not pay for it again.
 
-The example writes to a fresh temp directory, so it is hermetic and can run
-repeatedly without stale state. Every step is a deterministic stub: no engine
-layer, no network, no LLM calls.
+![Terminal output of the checkpoint-resume example](./screenshot.png)
+
+The first run misses the cache, runs the inner step, and saves the result to a filesystem store. The second run hits the cache, skips the inner step, and returns the saved value. A shared counter proves that the skip happened.
+
+The example writes to a fresh temp directory, so it is hermetic and can run again and again without stale state. Every step is a deterministic stub, so there is no engine, no network, and no model call.
+
+## What You Need
+
+Nothing.
 
 ## Flow
 
@@ -23,3 +26,8 @@ checkpoint          memoize the build, keyed on expensive_build:<hash>
 ```bash
 pnpm exec tsx examples/checkpoint-resume/main.ts
 ```
+
+## Read Next
+
+- [Concepts](../../docs/concepts.md#checkpointing): how checkpoints and their keys work.
+- [Lesson 15, Pause and Pick Up Later](../../docs/learn/15-pause-and-pick-up-later.md): a flow that pauses, resumes without paying twice, and outlives its process.

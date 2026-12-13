@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img" aria-labelledby="p4-title p4-desc">
+  <title id="p4-title">Plate IV: The spine</title>
+  <desc id="p4-desc">An anatomy notebook plate. On the left, a bucket brigade passes three buckets down the page, each one fuller than the last, because a sequence has to copy the whole bucket forward at every step. On the right the same job has grown a spine: a column of vertebrae, the chain made by chain(&apos;pair&apos;), with one vertebra for each binding added by .step: pair, sum, product, and even. A small leaf fiber, the step add, hangs from the sum vertebra on an arm. Red chalk threads run from all four vertebrae into the tail, because .output reads every binding at once, which is fan-in. In the margin a bound book shows its own spine, with one chapter for each binding.</desc>
+  <defs>
+    <style>
+      .ink { stroke: #4a2e17; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .fine { stroke: #4a2e17; stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+      .lead { stroke: #7a5534; stroke-width: 0.8; stroke-linecap: round; }
+      .chalk { stroke: #a4492e; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+      .ink:not([fill]), .fine:not([fill]), .lead:not([fill]), .chalk:not([fill]) { fill: none; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .hand { font-family: "Bradley Hand", "Segoe Print", "Comic Neue", cursive; fill: #7a5534; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .key { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-weight: 700; font-size: 17px; fill: #a4492e; }
+    </style>
+    <filter id="p4-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="p4-grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="4" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.24  0 0 0 0 0.1  0 0 0 0.12 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <radialGradient id="p4-age" cx="50%" cy="48%" r="70%">
+      <stop offset="55%" stop-color="#c9a46a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#b48a4e" stop-opacity="0.45"/>
+    </radialGradient>
+    <radialGradient id="p4-fox" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#b98a4f" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#b98a4f" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#b98a4f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="p4-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#4a2e17" stroke-width="0.7" opacity="0.45"/>
+    </pattern>
+    <pattern id="p4-xhatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M 0 0 L 0 4 M 0 0 L 4 0" stroke="#4a2e17" stroke-width="0.6" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="#efe0bd"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="#e6d3a8" filter="url(#p4-grain)"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="url(#p4-age)"/>
+  <ellipse cx="820" cy="560" rx="70" ry="50" fill="url(#p4-fox)"/>
+  <ellipse cx="110" cy="90" rx="50" ry="36" fill="url(#p4-fox)"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="none" stroke="#8a6536" stroke-width="1.2"/>
+  <rect x="24" y="24" width="872" height="592" rx="4" class="ink" stroke-width="1.4"/>
+  <rect x="30" y="30" width="860" height="580" rx="2" class="fine" stroke-width="0.6"/>
+  <path d="M 616 122 L 616 566" stroke="#a8865c" stroke-width="0.7" stroke-dasharray="2 5" stroke-linecap="round"/>
+  <g filter="url(#p4-wobble)">
+    <path d="M 254 48 C 236 48 234 74 252 76 L 252 98 C 234 96 228 70 244 58" class="ink" fill="#e9d6ab"/>
+    <path d="M 666 48 C 684 48 686 74 668 76 L 668 98 C 686 96 692 70 676 58" class="ink" fill="#e9d6ab"/>
+    <path d="M 252 42 Q 460 34 668 42 L 668 98 Q 460 90 252 98 Z" class="ink" fill="#f4e8cb"/>
+    <path d="M 264 50 Q 460 43 656 50 M 264 90 Q 460 83 656 90" class="fine" stroke-width="0.6"/>
+  </g>
+  <text class="serif" x="460" y="63" text-anchor="middle" font-size="13" letter-spacing="0.32em" fill="#a4492e">PLATE IV</text>
+  <text class="serif" x="460" y="85" text-anchor="middle" font-size="21" font-style="italic" fill="#4a2e17">The spine</text>
+  <g filter="url(#p4-wobble)">
+    <path d="M 70 170 C 68 142.5 108 142.5 106 170" class="ink" stroke-width="1.3"/>
+    <circle cx="88" cy="166" r="5.2" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 85.4 164.2 Q 87 162.4 88.8 162.9" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M 68 168 L 72.4 202 Q 88 207.6 103.6 202 L 108 168 Q 88 173.6 68 168 Z" class="ink" fill="#b89668"/>
+    <path d="M 92 172.8 L 108 168 L 103.6 202 Q 97.4 206.8 91.1 207.2 Z" fill="url(#p4-hatch)"/>
+    <path d="M 69.3 178.2 Q 88 183.8 106.7 178.2" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <path d="M 71.4 194.5 Q 88 200.1 104.6 194.5" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <ellipse cx="88" cy="168" rx="20" ry="4" class="ink" fill="none"/>
+    <path d="M 128 264 C 126 232 174 232 172 264" class="ink" stroke-width="1.3"/>
+    <circle cx="150" cy="260" r="6.2" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 146.9 257.8 Q 148.8 255.6 150.9 256.3" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="139.4" cy="263" r="6.2" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 136.3 260.8 Q 138.2 258.6 140.4 259.3" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="160.6" cy="262" r="6.2" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 157.4 259.8 Q 159.3 257.6 161.5 258.3" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M 126 262 L 131.3 302 Q 150 308.7 168.7 302 L 174 262 Q 150 268.7 126 262 Z" class="ink" fill="#b89668"/>
+    <path d="M 154.8 267.8 L 174 262 L 168.7 302 Q 161.2 307.8 153.7 308.2 Z" fill="url(#p4-hatch)"/>
+    <path d="M 127.6 274 Q 150 280.7 172.4 274" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <path d="M 130.1 293.2 Q 150 299.9 169.9 293.2" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <ellipse cx="150" cy="262" rx="24" ry="4.8" class="ink" fill="none"/>
+    <path d="M 188 364 C 186 327.5 242 327.5 240 364" class="ink" stroke-width="1.3"/>
+    <circle cx="214" cy="360" r="7.3" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 210.4 357.5 Q 212.5 354.9 215.1 355.6" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="201.7" cy="363" r="7.3" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 198 360.5 Q 200.2 357.9 202.8 358.6" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="226.3" cy="362" r="7.3" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 222.7 359.5 Q 224.9 356.9 227.4 357.6" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="208.4" cy="352" r="7.3" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 204.8 349.5 Q 206.9 346.9 209.5 347.6" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="220.7" cy="351" r="7.3" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 217.1 348.5 Q 219.3 345.9 221.8 346.6" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M 186 362 L 192.2 408 Q 214 415.8 235.8 408 L 242 362 Q 214 369.8 186 362 Z" class="ink" fill="#b89668"/>
+    <path d="M 219.6 368.7 L 242 362 L 235.8 408 Q 227.1 414.7 218.4 415.3 Z" fill="url(#p4-hatch)"/>
+    <path d="M 187.8 375.8 Q 214 383.6 240.2 375.8" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <path d="M 190.8 397.9 Q 214 405.7 237.2 397.9" stroke="#5e4424" stroke-width="2" fill="none"/>
+    <ellipse cx="214" cy="362" rx="28" ry="5.6" class="ink" fill="none"/>
+    <path d="M 244.8 368 Q 247.8 373 244.8 374 Q 241.8 373 244.8 368 Z" class="fine" fill="#e8c88f"/>
+    <path d="M 248.7 380 Q 251.7 385 248.7 386 Q 245.7 385 248.7 380 Z" class="fine" fill="#e8c88f"/>
+    <path d="M 242 390 Q 245 395 242 396 Q 239 395 242 390 Z" class="fine" fill="#e8c88f"/>
+    <path d="M 112 200 Q 136 212.0 128 236" stroke="#7a5534" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/>
+    <path d="M 122 231 L 128 236 L 131 229" stroke="#7a5534" stroke-width="1" fill="none" stroke-linecap="round"/>
+    <path d="M 178 300 Q 200 312.0 192 336" stroke="#7a5534" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/>
+    <path d="M 186 331 L 192 336 L 195 329" stroke="#7a5534" stroke-width="1" fill="none" stroke-linecap="round"/>
+    <path d="M 370 186 C 258 206 264 440 374 452" stroke="#a4492e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <circle cx="370" cy="186" r="2.4" fill="#a4492e"/>
+    <path d="M 370 258 C 280 278 286 440 374 452" stroke="#a4492e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <circle cx="370" cy="258" r="2.4" fill="#a4492e"/>
+    <path d="M 370 330 C 304 350 310 440 374 452" stroke="#a4492e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <circle cx="370" cy="330" r="2.4" fill="#a4492e"/>
+    <path d="M 370 402 C 330 422 336 440 374 452" stroke="#a4492e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <circle cx="370" cy="402" r="2.4" fill="#a4492e"/>
+    <path d="M 373.7 165.6 C 370.1 160.1 359.3 155.3 351.9 151.7 C 344.5 148 335.5 144.5 329.6 143.9 C 323.7 143.3 318.6 146 316.4 148.3 C 314.2 150.6 313.3 154.8 316.3 157.7 C 319.2 160.6 327.5 162.1 334 165.8 C 340.6 169.4 349.1 176.5 355.7 179.6 C 362.3 182.7 370.7 186.8 373.7 184.4 C 376.7 182.1 377.4 171.1 373.7 165.6 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="320" cy="152" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 418.3 166.3 C 422.1 161 433.1 155.4 440.3 151.7 C 447.5 148 455.8 144.7 461.8 144.1 C 467.8 143.6 473.8 146.1 476.2 148.4 C 478.7 150.6 479.4 154.6 476.4 157.6 C 473.4 160.6 464.8 162.5 458.1 166.2 C 451.4 169.9 442.7 176.8 436 179.7 C 429.3 182.6 420.9 185.8 418 183.6 C 415 181.4 414.6 171.6 418.3 166.3 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="472" cy="152" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 440 158 C 454 150 466 148 474 154 L 458 166 C 450 166 442 172 436 180 Z" fill="url(#p4-hatch)"/>
+    <path d="M 365 158 C 372 172 372 184 365 197 Q 396 209 427 197 C 420 184 420 172 427 158 Z" class="ink" fill="#f2e4c4"/>
+    <path d="M 408 166 C 418 174 418 190 414 203 Q 422 201 427 197 C 420 184 420 172 427 158 Z" fill="url(#p4-xhatch)"/>
+    <path d="M 370 182 Q 396 188 420 182" class="fine" stroke-width="0.6" opacity="0.6"/>
+    <ellipse cx="396" cy="158" rx="31" ry="9" class="ink" fill="#efdcb5"/>
+    <ellipse cx="379" cy="157" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="388" cy="154" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="398" cy="153" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="408" cy="155" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="416" cy="158" rx="3.6" ry="2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="384" cy="161.5" rx="3.8" ry="2.1" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="394" cy="161" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="404" cy="161.5" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="413" cy="162" rx="3.4" ry="1.9" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <path d="M 369 204 Q 396 212 423 204 L 423 214 Q 396 222 369 214 Z" class="fine" fill="#dcc391"/>
+    <path d="M 374.4 238.4 C 370.7 233.1 359.4 227.5 352 223.8 C 344.7 220.1 336.4 216.6 330.4 216.1 C 324.5 215.5 318.8 218 316.4 220.3 C 314 222.7 313.1 227 316 229.9 C 319 232.8 327.5 234.3 334.1 237.9 C 340.7 241.6 349 248.9 355.7 251.8 C 362.4 254.7 371.2 257.8 374.3 255.5 C 377.4 253.3 378.1 243.7 374.4 238.4 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="320" cy="224" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 417.5 238.1 C 421.2 232.8 432.4 227.7 439.8 224 C 447.2 220.3 455.9 216.6 462 215.8 C 468.1 215.1 474.2 217.4 476.5 219.7 C 478.8 222 479 226.7 475.9 229.7 C 472.9 232.7 464.8 234 458.1 237.8 C 451.5 241.5 442.6 249.2 435.9 252.2 C 429.1 255.3 420.9 258.4 417.8 256.1 C 414.8 253.7 413.9 243.5 417.5 238.1 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="472" cy="224" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 440 230 C 454 222 466 220 474 226 L 458 238 C 450 238 442 244 436 252 Z" fill="url(#p4-hatch)"/>
+    <path d="M 365 230 C 372 244 372 256 365 269 Q 396 281 427 269 C 420 256 420 244 427 230 Z" class="ink" fill="#f2e4c4"/>
+    <path d="M 408 238 C 418 246 418 262 414 275 Q 422 273 427 269 C 420 256 420 244 427 230 Z" fill="url(#p4-xhatch)"/>
+    <path d="M 370 254 Q 396 260 420 254" class="fine" stroke-width="0.6" opacity="0.6"/>
+    <ellipse cx="396" cy="230" rx="31" ry="9" class="ink" fill="#efdcb5"/>
+    <ellipse cx="379" cy="229" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="388" cy="226" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="398" cy="225" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="408" cy="227" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="416" cy="230" rx="3.6" ry="2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="384" cy="233.5" rx="3.8" ry="2.1" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="394" cy="233" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="404" cy="233.5" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="413" cy="234" rx="3.4" ry="1.9" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <path d="M 369 276 Q 396 284 423 276 L 423 286 Q 396 294 369 286 Z" class="fine" fill="#dcc391"/>
+    <path d="M 374.4 309.6 C 370.6 304.1 358.9 299.3 351.6 295.7 C 344.2 292.1 336.2 288.8 330.3 288.1 C 324.3 287.5 318.2 289.5 315.7 291.8 C 313.3 294.1 312.7 298.9 315.7 302 C 318.6 305 326.8 306.4 333.5 310.2 C 340.3 313.9 349.6 321.4 356.4 324.5 C 363.2 327.5 371.2 330.9 374.2 328.5 C 377.2 326 378.2 315.1 374.4 309.6 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="320" cy="296" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 417.5 309.8 C 421.3 304.6 433.1 299.8 440.5 296.3 C 447.9 292.7 456 289.1 461.9 288.4 C 467.9 287.8 473.8 290.1 476.1 292.3 C 478.4 294.5 478.8 298.8 475.8 301.7 C 472.8 304.6 464.6 305.8 457.9 309.6 C 451.3 313.4 442.6 321.5 435.9 324.5 C 429.2 327.4 420.9 330 417.8 327.5 C 414.8 325.1 413.7 315 417.5 309.8 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="472" cy="296" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 440 302 C 454 294 466 292 474 298 L 458 310 C 450 310 442 316 436 324 Z" fill="url(#p4-hatch)"/>
+    <path d="M 365 302 C 372 316 372 328 365 341 Q 396 353 427 341 C 420 328 420 316 427 302 Z" class="ink" fill="#f2e4c4"/>
+    <path d="M 408 310 C 418 318 418 334 414 347 Q 422 345 427 341 C 420 328 420 316 427 302 Z" fill="url(#p4-xhatch)"/>
+    <path d="M 370 326 Q 396 332 420 326" class="fine" stroke-width="0.6" opacity="0.6"/>
+    <ellipse cx="396" cy="302" rx="31" ry="9" class="ink" fill="#efdcb5"/>
+    <ellipse cx="379" cy="301" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="388" cy="298" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="398" cy="297" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="408" cy="299" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="416" cy="302" rx="3.6" ry="2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="384" cy="305.5" rx="3.8" ry="2.1" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="394" cy="305" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="404" cy="305.5" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="413" cy="306" rx="3.4" ry="1.9" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <path d="M 369 348 Q 396 356 423 348 L 423 358 Q 396 366 369 358 Z" class="fine" fill="#dcc391"/>
+    <path d="M 373.5 381.7 C 370 376.3 359.6 371.5 352.3 367.9 C 345 364.2 335.8 360.3 329.8 359.6 C 323.8 358.9 318.8 361.6 316.5 363.9 C 314.1 366.3 312.9 370.6 315.7 373.6 C 318.6 376.5 326.8 378 333.6 381.7 C 340.3 385.4 349.5 392.6 356.2 395.6 C 362.8 398.7 370.6 402.3 373.5 400 C 376.4 397.7 377.1 387 373.5 381.7 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="320" cy="368" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 417.7 382.5 C 421.3 377.2 432.2 371.8 439.6 368 C 447 364.3 456.1 360.6 462.3 359.9 C 468.4 359.2 474.2 361.6 476.5 364 C 478.7 366.3 478.9 370.9 475.7 373.9 C 472.6 376.9 464.2 378.2 457.5 381.9 C 450.9 385.7 442.3 393.4 435.7 396.4 C 429.2 399.4 421.3 402.3 418.3 400 C 415.3 397.7 414.2 387.8 417.7 382.5 Z" class="ink" fill="#ead9b4"/>
+    <circle cx="472" cy="368" r="4.5" class="fine" fill="#f2e4c4"/>
+    <path d="M 440 374 C 454 366 466 364 474 370 L 458 382 C 450 382 442 388 436 396 Z" fill="url(#p4-hatch)"/>
+    <path d="M 365 374 C 372 388 372 400 365 413 Q 396 425 427 413 C 420 400 420 388 427 374 Z" class="ink" fill="#f2e4c4"/>
+    <path d="M 408 382 C 418 390 418 406 414 419 Q 422 417 427 413 C 420 400 420 388 427 374 Z" fill="url(#p4-xhatch)"/>
+    <path d="M 370 398 Q 396 404 420 398" class="fine" stroke-width="0.6" opacity="0.6"/>
+    <ellipse cx="396" cy="374" rx="31" ry="9" class="ink" fill="#efdcb5"/>
+    <ellipse cx="379" cy="373" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="388" cy="370" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="398" cy="369" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="408" cy="371" rx="4.2" ry="2.3" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="416" cy="374" rx="3.6" ry="2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="384" cy="377.5" rx="3.8" ry="2.1" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="394" cy="377" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="404" cy="377.5" rx="4" ry="2.2" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <ellipse cx="413" cy="378" rx="3.4" ry="1.9" class="fine" fill="#e2c999" stroke-width="0.6"/>
+    <path d="M 369 424 Q 396 432 423 424 L 423 434 Q 396 442 369 434 Z" class="fine" fill="#dcc391"/>
+    <path d="M 365.6 439.8 C 369.3 436.8 385.8 445.7 395.8 445.8 C 405.8 445.8 422.1 437.3 425.8 440.3 C 429.4 443.3 420.8 455.7 417.7 463.6 C 414.6 471.6 410.4 480.7 407.3 488.1 C 404.3 495.4 401.7 504.6 399.4 507.9 C 397.1 511.3 395.7 511.4 393.3 508.1 C 391 504.8 388.5 495.6 385.2 488.2 C 382 480.8 377.3 471.7 374 463.7 C 370.7 455.6 362 442.8 365.6 439.8 Z" class="ink" fill="#f2e4c4"/>
+    <path d="M 404 446 C 416 458 410 480 400 504 L 407 488 C 412 476 416 464 422 444 Z" fill="url(#p4-hatch)"/>
+    <path d="M 378 462 Q 396 467 414 462 M 385 482 Q 396 486 407 482" class="fine"/>
+    <path d="M 396 508 C 398 530 432 540 480 536" class="ink" stroke-width="1.2"/>
+    <circle cx="484" cy="536" r="4" class="ink" fill="#a4492e" stroke-width="1"/>
+    <path d="M 476 226 C 492 234 486 252 494 258" class="ink" stroke-width="2.2"/>
+    <path d="M 476 226 C 492 234 486 252 494 258" stroke="#ead9b4" stroke-width="0.8" fill="none"/>
+    <g transform="translate(498 260)"><g><path d="M 0 -9 C 16.2 -10.8 37.8 -10.8 54 -9 L 54 9 C 37.8 10.8 16.2 10.8 0 9 Z" class="ink" fill="#f2e4c4"/><path d="M 2 3.1 C 16.2 4.5 37.8 4.5 52 3.1 L 52 9 C 37.8 10.8 16.2 10.8 2 9 Z" fill="url(#p4-hatch)"/><path d="M 7.7 -7.5 Q 10.7 -2.2 8.2 3.8" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 15.4 -7.5 Q 18.4 -2.2 15.9 3.8" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 23.1 -7.5 Q 26.1 -2.2 23.6 3.8" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 30.9 -7.5 Q 33.9 -2.2 31.4 3.8" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 38.6 -7.5 Q 41.6 -2.2 39.1 3.8" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 46.3 -7.5 Q 49.3 -2.2 46.8 3.8" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 3.2 -5.6 C 18.9 -6.3 35.1 -6.3 50.8 -5.6" stroke="#fbf5e2" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="3.8" ry="12" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="2.3" ry="7" fill="#5a3a1e" class="fine"/><path d="M 54 -12 C 58.9 -12 58.9 12 54 12" class="ink" fill="#e2c999"/><path d="M 54 -12 L 54 12" class="fine"/><path d="M 57.4 -4 L 64.4 -3.2 L 64.4 3.2 L 57.4 4" class="ink" fill="#ead9b4" stroke-width="1.2"/></g></g>
+  </g>
+  <text class="mono" x="396" y="134" font-size="15" font-weight="700" text-anchor="middle" fill="#4a2e17">chain(&apos;pair&apos;)</text>
+  <text class="mono" x="488" y="146" font-size="14" font-weight="700" text-anchor="start" fill="#6a2517">pair</text>
+  <text class="mono" x="488" y="214" font-size="14" font-weight="700" text-anchor="start" fill="#6a2517">sum</text>
+  <text class="mono" x="488" y="290" font-size="14" font-weight="700" text-anchor="start" fill="#6a2517">product</text>
+  <text class="mono" x="488" y="362" font-size="14" font-weight="700" text-anchor="start" fill="#6a2517">even</text>
+  <text class="mono" x="570" y="265" font-size="14" font-weight="700" text-anchor="start" fill="#4a2e17">add</text>
+  <text class="hand" x="508" y="238" font-size="15" text-anchor="start">arm</text>
+  <text class="hand" x="52" y="446" font-size="15" text-anchor="start">each step copies</text>
+  <text class="hand" x="52" y="465" font-size="15" text-anchor="start">the whole bucket on</text>
+  <text class="hand" x="220" y="524" font-size="15" text-anchor="middle">the chain carries it for you</text>
+  <path d="M 286 508 Q 326 500 344 464" stroke="#7a5534" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/>
+  <path d="M 336 466 L 344 464 L 345 473" stroke="#7a5534" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <path d="M 311.7 142.8 L 366 156" class="lead"/>
+  <text class="key" x="300" y="146" text-anchor="middle">A</text>
+  <path d="M 528.1 340.3 L 426 326" class="lead"/>
+  <text class="key" x="540" y="348" text-anchor="middle">B</text>
+  <path d="M 562 287.3 L 536 270" class="lead"/>
+  <text class="key" x="572" y="300" text-anchor="middle">C</text>
+  <path d="M 508.3 491.5 L 418 472" class="lead"/>
+  <text class="key" x="520" y="500" text-anchor="middle">D</text>
+  <path d="M 81.9 294.7 L 124 290" class="lead"/>
+  <text class="key" x="70" y="302" text-anchor="middle">E</text>
+  <g filter="url(#p4-wobble)">
+    <circle cx="754" cy="210" r="80" class="ink" fill="#f3e6c6"/>
+    <circle cx="754" cy="210" r="75" class="fine" stroke-width="0.6"/>
+    <path d="M 780 146 L 802 138 L 802 264 L 780 272 Z" class="ink" fill="#efe2c2"/>
+    <path d="M 783.6 146.7 L 783.6 268.7" class="fine" stroke-width="0.5" opacity="0.6"/>
+    <path d="M 787.2 145.4 L 787.2 267.4" class="fine" stroke-width="0.5" opacity="0.6"/>
+    <path d="M 790.8 144.1 L 790.8 266.1" class="fine" stroke-width="0.5" opacity="0.6"/>
+    <path d="M 794.4 142.8 L 794.4 264.8" class="fine" stroke-width="0.5" opacity="0.6"/>
+    <path d="M 798.0 141.5 L 798.0 263.5" class="fine" stroke-width="0.5" opacity="0.6"/>
+    <path d="M 724 146 L 780 146 L 802 138 L 746 138 Z" class="ink" fill="#8d6c40"/>
+    <rect x="724" y="146" width="56" height="126" rx="4" class="ink" fill="#9c5a35"/>
+    <rect x="766" y="148" width="12" height="122" fill="url(#p4-hatch)"/>
+    <path d="M 724 160 Q 752.0 157 780 160 L 780 164 Q 752.0 161 724 164 Z" class="fine" fill="#6a2517"/>
+    <path d="M 724 192 Q 752.0 189 780 192 L 780 196 Q 752.0 193 724 196 Z" class="fine" fill="#6a2517"/>
+    <path d="M 724 224 Q 752.0 221 780 224 L 780 228 Q 752.0 225 724 228 Z" class="fine" fill="#6a2517"/>
+    <path d="M 724 256 Q 752.0 253 780 256 L 780 260 Q 752.0 257 724 260 Z" class="fine" fill="#6a2517"/>
+  </g>
+  <text class="mono" x="752" y="183" font-size="13" font-weight="700" text-anchor="middle" fill="#fbf0d8">sum</text>
+  <text class="mono" x="752" y="215" font-size="13" font-weight="700" text-anchor="middle" fill="#fbf0d8">product</text>
+  <text class="mono" x="752" y="247" font-size="13" font-weight="700" text-anchor="middle" fill="#fbf0d8">even</text>
+  <text class="hand" x="754" y="314" text-anchor="middle" font-size="16">a book has a spine too,</text>
+  <text class="hand" x="754" y="334" text-anchor="middle" font-size="16">and each binding is a chapter</text>
+  <text class="key" x="634" y="356" font-size="16">A.</text>
+  <text class="mono" x="656" y="356" font-size="14" font-weight="700" fill="#4a2e17">chain(&apos;pair&apos;)</text>
+  <text class="hand" x="656" y="374" font-size="15">one spine holds the named state</text>
+  <text class="key" x="634" y="398" font-size="16">B.</text>
+  <text class="mono" x="656" y="398" font-size="14" font-weight="700" fill="#4a2e17">.step</text>
+  <text class="hand" x="656" y="416" font-size="15">adds one binding, one vertebra</text>
+  <text class="key" x="634" y="440" font-size="16">C.</text>
+  <text class="mono" x="656" y="440" font-size="14" font-weight="700" fill="#4a2e17">add</text>
+  <text class="hand" x="656" y="458" font-size="15">a leaf, hung on an arm</text>
+  <text class="key" x="634" y="482" font-size="16">D.</text>
+  <text class="mono" x="656" y="482" font-size="14" font-weight="700" fill="#4a2e17">.output</text>
+  <text class="hand" x="656" y="500" font-size="15">fan-in: reads them all, closes it</text>
+  <text class="key" x="634" y="524" font-size="16">E.</text>
+  <text class="mono" x="656" y="524" font-size="14" font-weight="700" fill="#4a2e17">sequence</text>
+  <text class="hand" x="656" y="542" font-size="15">a brigade: each step sees one bucket</text>
+  <text class="serif" x="48" y="597" font-size="13" font-style="italic" fill="#7a5534">Lesson 4: the spine</text>
+  <text class="serif" x="872" y="597" text-anchor="end" font-size="13" font-style="italic" fill="#7a5534">fig. IV</text>
+</svg>

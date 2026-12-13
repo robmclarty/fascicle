@@ -55,7 +55,7 @@ By the end of the session, the learner has done all of these:
 | 2:55 | the wrap-up | reading the friction log together |
 
 Run long on the early lessons if you need to. Lessons 1 to 4 are where the
-vocabulary forms, and a learner who has it can pick up lessons 8 to 14 on their
+vocabulary forms, and a learner who has it can pick up lessons 8 to 15 on their
 own.
 
 ## How to Run It
@@ -135,13 +135,10 @@ the fix.
 These came up while the course was being checked, so watch for them and warn
 the learner when they're close:
 
-- **pnpm can hold back a new release.** pnpm 11 and later hold back a version
-  that's less than a day old (the `minimumReleaseAge` setting), and asking for
-  `@latest` gets the same older one. The course needs 0.18.0 or later, so a
-  learner whose pnpm held it back gets an older release, and the lessons that
-  rely on something newer stop matching what they see. Have them check
-  `pnpm list fascicle` first, and install the version by number, as lesson 0
-  shows.
+- **Check the version first.** When a lesson's output doesn't match what a
+  learner sees, have them run `pnpm list fascicle` before anything else. An
+  older release is the usual cause, and lesson 0 shows how to install the
+  current one by number.
 - **A wrongly ordered `sequence` gives a long error.** It's
   `No overload matches this call`, on the step that doesn't fit, and the part
   that matters is the `SequenceJointMismatch` type, which names the joint. Teach

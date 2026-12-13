@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="salv-title salv-desc">
+  <title id="salv-title">The foreman reads the scribble: tool-call salvage</title>
+  <desc id="salv-desc">Tool-call salvage drawn as a workshop foreman. A local model was meant to file its tool call properly in the tool_calls tray, and instead scribbled it onto the job sheet in the text of its answer, here in the Hermes form, a tool_call tag wrapped around a name and arguments. The foreman, who stands for salvage, reads the scribble through a magnifying glass, checks that the name is one of the call's tools and that the arguments fit the tool's input_schema, and then files a clean card in the tool_calls tray. Three chits hang on a nail beside him: tool_call_repair_attempts, the budget of tries, which defaults to 3 on ollama and lmstudio. In the second workshop, under the openai name pointed at a local server, the budget is 0: the nail is bare and the foreman dozes, so the scribble goes out as plain text. A call the foreman saves is marked salvaged on its record and logs a tool_call_salvaged event.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+      .scrawl { font-size: 13px; font-weight: 700; fill: #6a2517; }
+    </style>
+
+    <filter id="salv-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="salv-paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="12" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+
+    <pattern id="salv-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+    <pattern id="salv-planks" width="40" height="18" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="17.5" x2="40" y2="17.5" stroke="#d9c79c" stroke-width="1" opacity="0.8"/>
+    </pattern>
+
+    <!-- A paper chit hung from a nail, origin at the nail. -->
+    <g id="salv-chit">
+      <path class="ink" fill="#fbf0d8" d="M -12 0 L 12 0 L 12 44 L 6 48 L 0 44 L -6 48 L -12 44 Z"/>
+      <circle class="fine" cx="0" cy="6" r="2.2" fill="#8d6c40"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#salv-paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">The foreman reads the scribble</text>
+    <path d="M 46 74 C 150 68 260 76 370 70" fill="none" stroke="#566532" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="876" y="56" font-size="14.5" fill="#5a3f22" text-anchor="end">A local model writes its tool call into the text.</text>
+    <text x="876" y="78" font-size="14.5" fill="#5a3f22" text-anchor="end">Salvage reads it back and files it properly.</text>
+  </g>
+
+  <g filter="url(#salv-wobble)">
+    <!-- Workshop A -->
+    <rect class="ink" x="36" y="104" width="562" height="300" fill="#f6ecd3"/>
+    <rect x="36" y="104" width="562" height="300" fill="url(#salv-planks)"/>
+    <path class="ink" fill="#d5b27a" d="M 36 404 L 598 404 L 598 416 L 36 416 Z"/>
+
+    <!-- the foreman, behind the desk -->
+    <path class="ink" fill="#9aac63" d="M 270 300 C 266 252 272 214 290 202 C 300 196 316 196 326 202 C 344 214 350 252 346 300 Z"/>
+    <path fill="url(#salv-hatch)" d="M 330 206 C 344 220 348 260 346 300 L 334 300 C 338 260 336 226 326 206 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 300 200 L 308 222 L 316 200 Z"/>
+    <path class="fine" d="M 308 222 L 308 296"/>
+    <g fill="#2c1d10"><circle cx="301" cy="238" r="1.8"/><circle cx="301" cy="258" r="1.8"/><circle cx="301" cy="278" r="1.8"/></g>
+    <circle class="ink" cx="308" cy="176" r="19" fill="#fbf0d8"/>
+    <circle cx="300" cy="174" r="1.7" fill="#2c1d10"/>
+    <circle cx="315" cy="174" r="1.7" fill="#2c1d10"/>
+    <path class="fine" fill="#5e4424" d="M 297 184 C 301 180 305 181 308 183 C 311 181 315 180 319 184 C 315 182 311 186 308 186 C 305 186 301 182 297 184 Z"/>
+    <path class="fine" d="M 296 168 L 304 167 M 312 167 L 320 168"/>
+    <path class="ink" fill="#8d6c40" d="M 288 168 C 288 152 298 146 310 146 C 324 146 332 154 332 166 L 340 168 C 336 172 318 170 288 168 Z"/>
+    <!-- arm with the magnifier -->
+    <path class="ink" fill="#9aac63" d="M 282 210 C 260 222 244 238 232 252 L 242 262 C 256 250 272 238 290 228 Z"/>
+    <!-- arm with the card -->
+    <path class="ink" fill="#9aac63" d="M 336 212 C 356 220 372 230 386 240 L 380 250 C 364 242 348 234 330 228 Z"/>
+
+    <!-- the desk -->
+    <path class="ink" fill="#b89668" d="M 52 300 L 440 300 L 440 312 L 52 312 Z"/>
+    <path fill="url(#salv-hatch)" d="M 52 312 L 440 312 L 436 318 L 56 318 Z"/>
+    <path class="ink" d="M 64 312 L 66 402 M 428 312 L 426 402"/>
+
+    <!-- the clipboard and its job sheet -->
+    <path class="ink" fill="#8d6c40" d="M 60 140 L 246 140 L 248 300 L 58 300 Z"/>
+    <path class="fine" fill="#fbf5e2" d="M 70 152 L 236 152 L 237 294 L 69 294 Z"/>
+    <rect class="ink" x="134" y="132" width="40" height="14" rx="3" fill="#daa05a"/>
+    <path class="fine" stroke="#7a5534" d="M 88 182 C 100 178 112 186 124 181 C 136 177 148 185 160 181 C 172 177 184 184 196 181 C 204 179 212 182 218 181 M 88 196 C 100 192 112 199 124 195 C 136 191 148 198 160 195 C 168 193 176 196 182 195"/>
+    <path class="fine" stroke="#7a5534" d="M 88 286 C 100 282 112 289 124 285 C 136 281 148 288 160 285"/>
+
+    <!-- the magnifier handle and hand, under the scribble -->
+    <path d="M 212 236 L 232 256" stroke="#5e4424" stroke-width="5" stroke-linecap="round"/>
+    <circle class="ink" cx="236" cy="259" r="8" fill="#fbf0d8"/>
+
+    <!-- the tool_calls tray, and the clean card going in -->
+    <path class="ink" fill="#d5b27a" d="M 342 300 L 346 282 L 432 282 L 436 300 Z"/>
+    <path class="ink" fill="#8d6c40" d="M 346 282 L 352 276 L 426 276 L 432 282 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 360 230 L 414 226 L 418 278 L 364 282 Z"/>
+    <path class="fine" d="M 370 244 L 404 242 M 370 254 L 406 252 M 370 264 L 396 263" opacity="0.7"/>
+
+    <!-- the nail and its three chits -->
+    <circle cx="510" cy="132" r="3" fill="#2c1d10"/>
+    <g transform="translate(486 136) rotate(-14)"><use href="#salv-chit"/></g>
+    <g transform="translate(510 134)"><use href="#salv-chit"/></g>
+    <g transform="translate(534 136) rotate(14)"><use href="#salv-chit"/></g>
+
+    <!-- Workshop B -->
+    <rect class="ink" x="614" y="104" width="270" height="300" fill="#efe3c4"/>
+    <rect x="614" y="104" width="270" height="300" fill="url(#salv-planks)"/>
+    <path class="ink" fill="#d5b27a" d="M 614 404 L 884 404 L 884 416 L 614 416 Z"/>
+    <path class="ink" fill="#d5b27a" d="M 650 96 L 848 96 L 852 126 L 646 126 Z"/>
+    <!-- desk and clipboard -->
+    <path class="ink" fill="#b89668" d="M 626 300 L 770 300 L 770 312 L 626 312 Z"/>
+    <path class="ink" d="M 636 312 L 638 402 M 760 312 L 758 402"/>
+    <path class="ink" fill="#8d6c40" d="M 640 178 L 752 178 L 754 300 L 638 300 Z"/>
+    <path class="fine" fill="#fbf5e2" d="M 648 188 L 744 188 L 745 294 L 647 294 Z"/>
+    <rect class="ink" x="680" y="171" width="32" height="12" rx="3" fill="#daa05a"/>
+    <path class="fine" stroke="#7a5534" d="M 654 206 C 666 202 678 210 690 205 C 702 201 714 208 726 205 C 732 203 736 205 738 205"/>
+    <path class="fine" stroke="#6a2517" stroke-width="1.2" d="M 656 246 C 664 240 672 252 680 244 C 688 238 696 250 706 243 C 714 238 724 248 734 242 M 656 262 C 666 256 676 268 686 260 C 694 254 704 264 714 258 M 656 280 C 664 274 676 284 690 278"/>
+    <!-- the bare nail with its tag -->
+    <circle cx="808" cy="140" r="3" fill="#2c1d10"/>
+    <path class="fine" d="M 808 140 L 800 156 M 808 140 L 818 156"/>
+    <path class="ink" fill="#fbf0d8" d="M 794 156 L 824 156 L 824 180 L 794 180 Z"/>
+    <!-- the foreman, dozing on a stool -->
+    <path class="ink" d="M 806 352 L 798 402 M 846 352 L 854 402 M 826 352 L 826 402 M 802 382 L 850 382"/>
+    <path class="ink" fill="#b89668" d="M 796 346 L 856 346 L 856 354 L 796 354 Z"/>
+    <path class="ink" fill="#5e4424" d="M 800 346 C 790 350 784 362 784 380 L 784 400 L 796 400 L 798 370 C 804 362 812 358 820 356 Z"/>
+    <path class="ink" fill="#2c1d10" d="M 778 398 L 798 398 L 798 404 L 778 404 Z"/>
+    <path class="ink" fill="#5e4424" d="M 816 348 C 806 352 800 364 800 380 L 802 398 L 813 398 L 813 372 C 818 364 826 360 834 358 Z"/>
+    <path class="ink" fill="#2c1d10" d="M 796 398 L 816 398 L 816 404 L 796 404 Z"/>
+    <path class="ink" fill="#9aac63" d="M 806 346 C 802 312 808 282 822 270 C 832 262 848 264 856 274 C 866 290 864 322 858 346 Z"/>
+    <path fill="url(#salv-hatch)" d="M 848 270 C 862 286 864 320 858 346 L 848 346 C 852 320 852 290 842 270 Z"/>
+    <path class="ink" fill="#9aac63" d="M 812 300 C 826 312 846 312 858 300 L 856 312 C 844 322 824 322 812 312 Z"/>
+    <circle class="ink" cx="836" cy="250" r="18" fill="#fbf0d8" transform="rotate(14 836 250)"/>
+    <path class="fine" d="M 826 254 q 4 3 8 0 M 840 256 q 4 3 8 0"/>
+    <path class="fine" fill="#5e4424" d="M 828 262 C 832 259 836 260 838 262 C 840 260 844 260 848 264 C 844 263 840 265 838 265 C 836 265 832 263 828 262 Z"/>
+    <path class="ink" fill="#8d6c40" d="M 816 246 C 814 230 826 222 840 224 C 854 226 860 236 858 248 L 864 252 C 856 254 836 252 816 246 Z"/>
+  </g>
+
+  <!-- The scribble on the job sheet: the Hermes form -->
+  <g transform="rotate(-3 154 244)" class="mono scrawl">
+    <text x="80" y="218">&lt;tool_call&gt;</text>
+    <text x="84" y="236">{"name":"search",</text>
+    <text x="84" y="254"> "arguments":{..}}</text>
+    <text x="80" y="272">&lt;/tool_call&gt;</text>
+  </g>
+  <text class="serif" x="154" y="170" font-size="13" font-style="italic" fill="#7a5534" text-anchor="middle">job sheet</text>
+  <text class="mono scrawl" x="656" y="228" transform="rotate(-3 696 228)">&lt;tool_call&gt;</text>
+
+  <!-- The magnifier sits over the scribble -->
+  <g filter="url(#salv-wobble)">
+    <circle cx="190" cy="214" r="30" fill="#fbf0d8" opacity="0.18"/>
+    <circle class="ink" cx="190" cy="214" r="30" stroke="#5e4424" stroke-width="3.4"/>
+    <path fill="none" stroke="#fbf0d8" stroke-width="2" stroke-linecap="round" d="M 172 200 A 22 22 0 0 1 184 192" opacity="0.9"/>
+  </g>
+
+  <!-- Words on the drawing -->
+  <text class="mono" x="389" y="296" font-size="13" font-weight="700" fill="#2c1d10" text-anchor="middle">tool_calls</text>
+  <text class="serif" x="389" y="268" font-size="13" font-weight="700" font-style="italic" fill="#566532" text-anchor="middle" transform="rotate(-6 389 268)">salvaged</text>
+  <g class="serif" font-size="14" fill="#2c1d10" font-style="italic" text-anchor="middle">
+    <text x="486" y="174" transform="rotate(-14 486 174)" font-style="normal">I</text>
+    <text x="510" y="172" font-style="normal">II</text>
+    <text x="534" y="174" transform="rotate(14 534 174)" font-style="normal">III</text>
+  </g>
+  <text class="serif note" x="512" y="210" text-anchor="middle">three tries</text>
+
+  <g fill="none" stroke="#566532" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 448 244 L 453 250 L 462 237"/>
+    <path d="M 448 270 L 453 276 L 462 263"/>
+  </g>
+  <text class="serif note" x="468" y="250">a name it knows</text>
+  <text class="serif note" x="468" y="276">fits <tspan class="mono" font-style="normal" font-weight="700" font-size="13" fill="#566532">input_schema</tspan></text>
+
+  <text class="serif" x="749" y="117" font-size="14.5" font-style="italic" fill="#2c1d10" text-anchor="middle">under the name <tspan class="mono" font-style="normal" font-weight="700" fill="#6a2517">openai</tspan></text>
+  <text class="mono" x="809" y="174" font-size="15" font-weight="700" fill="#6a2517" text-anchor="middle">0</text>
+  <text class="serif note" x="698" y="340" text-anchor="middle">the scribble goes</text>
+  <text class="serif note" x="698" y="358" text-anchor="middle">out as plain text</text>
+  <text class="serif" x="864" y="226" font-size="15" font-style="italic" fill="#7a5534">z</text>
+  <text class="serif" x="872" y="210" font-size="18" font-style="italic" fill="#7a5534">z</text>
+
+  <!-- Labels -->
+  <text class="mono name" x="316" y="444" fill="#566532" text-anchor="middle">tool_call_repair_attempts</text>
+  <text class="serif note" x="316" y="464" text-anchor="middle">three tries by default on <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">ollama</tspan> and <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">lmstudio</tspan>, shared across the call</text>
+  <text class="mono name" x="749" y="444" fill="#6a2517" text-anchor="middle">openai</text>
+  <text class="serif note" x="749" y="464" text-anchor="middle">pointed at a local server, the budget</text>
+  <text class="serif note" x="749" y="482" text-anchor="middle">is 0 until you set it</text>
+
+  <path d="M 120 492 L 800 492" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="518" font-size="15" fill="#2c1d10" text-anchor="middle">A call the foreman saves is marked <tspan class="mono" font-weight="700" fill="#566532">salvaged</tspan> and logs <tspan class="mono" font-weight="700" fill="#566532">tool_call_salvaged</tspan></text>
+</svg>

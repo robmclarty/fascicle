@@ -4,6 +4,10 @@
 
 The whole contract is one call, `run_stdio` from `fascicle/stdio`.
 
+![A pneumatic tube post office for stdin, stdout, and stderr](./images/pneumatic-tubes.svg)
+
+*Under `run_stdio`, stdout carries exactly one result, everything else goes out on stderr, and the exit code is the verdict.*
+
 ## Stdout Belongs to Your Caller
 
 When your process is somebody's child, the streams have fixed jobs:
@@ -106,7 +110,16 @@ const trajectory = tee_logger(stderr_logger(), filesystem_logger({ output_path: 
 
 ## Sessions vs Single-Shot
 
-`serve_flow` (from `fascicle/mcp`) over a stdio transport gives you a *session*, and it brings JSON-RPC framing, an initialize handshake, tool-shaped calls, and a long-lived process. Right when the parent is an MCP host. `run_stdio` is for the other parent, the one that wants a Unix-shaped `exec → result → exit` with no protocol state. Both belong, so pick by whatever spawns you.
+Your flow can be reached in four ways, and the right one depends on who or what is calling it. Pick by whatever spawns you or connects to you.
+
+| The caller is | Use | What you get |
+| --- | --- | --- |
+| A parent that wants `exec → result → exit`, with no protocol state | `run_stdio` | One JSON in, one JSON out, then the process exits. This page covers it. |
+| An MCP host (a client that lists tools and calls them) | `serve_flow` from `fascicle/mcp` | A *session*: JSON-RPC framing, an initialize handshake, tool-shaped calls, and a long-lived process. |
+| An editor that starts your program as its stdio parent (Zed, say) | `serve_acp` from `fascicle/acp` | A long-lived chat session over stdio, with streamed text, tool cards, and saved threads. |
+| Another agent or service on the network | `serve_a2a` from `fascicle/a2a` | An HTTP endpoint that takes tasks from a caller, where each task is a durable run. |
+
+`run_stdio` is the only one of the four with no session, which is why it fits a plain script runner or a batch job. The other three keep a conversation going, so they suit a caller that sends more than one message. [protocols.md](./protocols.md) compares MCP, ACP, and A2A side by side and says when to pick each.
 
 ## Checklist
 

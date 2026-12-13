@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 580" role="img" aria-labelledby="las-title las-desc">
+  <title id="las-title">Leaves, arms, and spine drawn as one creature</title>
+  <desc id="las-desc">A long creature walks to the right. Its backbone is the spine, one chain: each vertebra is a named binding (url at the tail, then summary, then verified), and a red nerve cord threads through them all, carrying one typed record that grows as it goes. The head is the chain's output, and a dashed nerve runs from it back past verified to summary, because any later binding can read any earlier one by name, not only its neighbour. Two limbs are the arms. The hind limb ends in an iron gauntlet, retry, wrapped around a single leaf. The fore limb is a green hand, ensemble_step, whose fingers each try and whose best finger is kept. The fingertips that glow amber are model leaves, model_step, and each glow costs a model call, so the creature spends them sparingly.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]), .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+      .stamp { font-size: 14px; font-weight: 700; }
+    </style>
+
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.4"/>
+    </pattern>
+
+    <!-- One vertebra, centred on the cord. A bundle of fibers bound twice. -->
+    <g id="vert">
+      <path class="ink" fill="#fbf0d8" d="M -5 -15 L -3.5 -33 Q 0 -37 3.5 -33 L 5 -15 Z"/>
+      <rect class="ink" x="-13" y="-16" width="26" height="32" rx="8" fill="#fbf0d8"/>
+      <path fill="url(#hatch)" d="M 5 -15 Q 12 -14 13 -8 L 13 8 Q 12 15 5 16 Z"/>
+      <path fill="none" stroke="#8d6c40" stroke-width="0.8" vector-effect="non-scaling-stroke" d="M -7 -12 L -7 12 M -2.5 -14 L -2.5 14 M 2 -14 L 2 14 M 6.5 -13 L 6.5 13"/>
+      <path fill="none" stroke="#5e4424" stroke-width="1.4" vector-effect="non-scaling-stroke" d="M -13 -8 Q 0 -5 13 -8 M -13 8 Q 0 11 13 8"/>
+    </g>
+
+    <!-- A glowing fingertip: a model leaf. -->
+    <g id="glow">
+      <circle r="16" fill="#daa05a" opacity="0.14"/>
+      <circle r="11" fill="#daa05a" opacity="0.28"/>
+      <circle class="ink" r="6.5" fill="#daa05a"/>
+      <circle cx="-2" cy="-2" r="1.8" fill="#fbf0d8"/>
+    </g>
+
+    <!-- A bare green finger, pointing down from the wrist. -->
+    <g id="finger">
+      <path class="ink" fill="#9aac63" d="M -5.5 0 C -5 14 -5 28 -4 38 Q 0 42 4 38 C 5 28 5 14 5.5 0 Z"/>
+      <path fill="none" stroke="#566532" stroke-width="0.9" vector-effect="non-scaling-stroke" d="M -3 16 q 3 2 6 0 M -3 28 q 3 2 6 0"/>
+    </g>
+
+    <!-- An armoured finger: three iron lames and a pointed tip. -->
+    <g id="lame-finger">
+      <rect class="ink" x="-7" y="0" width="14" height="14" rx="4" fill="#5e4424"/>
+      <rect class="ink" x="-6.5" y="12" width="13" height="13" rx="4" fill="#6f5232"/>
+      <rect class="ink" x="-6" y="23" width="12" height="12" rx="4" fill="#5e4424"/>
+      <path class="ink" fill="#6f5232" d="M -5 33 L 5 33 L 0 42 Z"/>
+      <circle cx="0" cy="6" r="1.3" fill="#d8c193"/>
+      <circle cx="0" cy="18" r="1.3" fill="#d8c193"/>
+    </g>
+
+    <g id="stamp-tails">
+      <path class="fine" fill="#d8c193" d="M -40 -5 L -52 -5 L -46 2.5 L -52 10 L -38 10 Z M 40 -5 L 52 -5 L 46 2.5 L 52 10 L 38 10 Z"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="564" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="564" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="564" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="546" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="44" y="64" font-size="25" font-style="italic" fill="#2c1d10">Leaves, arms, spine</text>
+    <path d="M 46 76 C 110 70 180 78 262 72" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="46" y="100" font-size="14.5" fill="#5a3f22">A spine that carries, arms that work,</text>
+    <text x="46" y="119" font-size="14.5" fill="#5a3f22">and fingertips that touch the world.</text>
+  </g>
+
+  <g filter="url(#wobble)">
+    <!-- Ground -->
+    <path class="fine" fill="none" opacity="0.7" d="M 40 452 C 200 449 360 454 520 450 C 660 447 780 452 880 450"/>
+    <g fill="url(#hatch)">
+      <ellipse cx="334" cy="453" rx="70" ry="5"/>
+      <ellipse cx="566" cy="453" rx="64" ry="5"/>
+      <ellipse cx="420" cy="306" rx="190" ry="6" opacity="0"/>
+    </g>
+
+    <!-- Hind limb (drawn first so the body covers the joint) -->
+    <path class="ink" fill="#efe0bd" d="M 316 276 C 300 306 292 330 298 352 C 302 368 310 378 316 384 L 346 384 C 342 372 334 364 330 350 C 326 332 338 306 360 282 Z"/>
+    <path fill="url(#hatch)" d="M 330 350 C 334 362 342 372 346 384 L 338 384 C 332 374 324 366 322 352 C 320 334 330 310 350 288 L 360 282 C 338 306 326 332 330 350 Z"/>
+
+    <!-- Fore limb -->
+    <path class="ink" fill="#efe0bd" d="M 540 286 C 556 314 566 336 560 356 C 556 372 550 384 552 394 L 582 394 C 582 382 590 368 592 352 C 596 330 588 306 584 288 Z"/>
+    <path fill="url(#hatch)" d="M 584 288 C 588 306 596 330 592 352 C 590 368 582 382 582 394 L 574 394 C 576 380 584 366 584 350 C 586 330 580 308 576 290 Z"/>
+
+    <!-- Body -->
+    <path class="ink" fill="#efe0bd" d="M 46 322 C 100 296 132 250 186 226 C 248 198 300 190 360 189 L 560 189 C 622 189 656 180 694 160 C 718 146 742 132 772 124 L 780 166 C 750 172 726 190 702 214 C 672 248 640 280 590 292 C 520 306 420 306 350 294 C 292 284 244 270 202 272 C 152 276 108 306 46 322 Z"/>
+    <path fill="url(#hatch)" d="M 120 300 C 150 282 180 274 210 276 C 250 278 300 290 352 298 C 430 310 520 308 590 294 C 630 284 660 262 690 228 C 660 270 630 292 590 300 C 520 314 420 314 352 302 C 296 294 246 282 206 282 C 168 282 140 294 120 300 Z"/>
+    <path class="fine" fill="none" opacity="0.5" d="M 230 262 C 300 276 400 288 480 288 C 540 288 600 278 640 258"/>
+
+    <!-- Head -->
+    <path class="ink" fill="#efe0bd" d="M 764 120 C 790 100 840 102 866 128 C 880 142 872 160 852 166 C 830 172 800 172 780 166 C 762 160 752 134 764 120 Z"/>
+    <path fill="url(#hatch)" d="M 790 166 C 820 170 846 166 860 156 C 868 150 870 142 866 134 C 872 152 856 162 836 166 Z"/>
+    <path class="fine" fill="none" d="M 828 156 C 846 158 860 152 868 144"/>
+    <circle class="ink" cx="822" cy="128" r="6.5" fill="#fbf0d8"/>
+    <circle cx="824" cy="128" r="3.2" fill="#2c1d10"/>
+    <circle cx="825" cy="126.6" r="1" fill="#fbf0d8"/>
+    <path class="fine" fill="none" d="M 812 118 q 8 -6 18 -2"/>
+    <circle cx="856" cy="132" r="1.6" fill="#2c1d10"/>
+
+    <!-- Vertebrae along the spine: tail, three named, neck -->
+    <use href="#vert" transform="translate(94 301) rotate(-26) scale(0.55)"/>
+    <use href="#vert" transform="translate(125 281) rotate(-30) scale(0.65)"/>
+    <use href="#vert" transform="translate(158 258) rotate(-28) scale(0.95)"/>
+    <use href="#vert" transform="translate(248 219) rotate(-12) scale(0.8)"/>
+    <use href="#vert" transform="translate(302 208) rotate(-5) scale(0.85)"/>
+    <use href="#vert" transform="translate(370 204) scale(1.15)"/>
+    <use href="#vert" transform="translate(424 204) scale(0.85)"/>
+    <use href="#vert" transform="translate(476 204) scale(0.85)"/>
+    <use href="#vert" transform="translate(530 204) scale(1.15)"/>
+    <use href="#vert" transform="translate(624 200) rotate(-10) scale(0.85)"/>
+    <use href="#vert" transform="translate(676 187) rotate(-22) scale(0.8)"/>
+    <use href="#vert" transform="translate(720 166) rotate(-27) scale(0.72)"/>
+    <use href="#vert" transform="translate(750 152) rotate(-25) scale(0.62)"/>
+
+    <!-- The nerve cord: one typed record threaded through every binding -->
+    <path fill="none" stroke="#6a2517" stroke-width="6.5" stroke-linecap="round" d="M 64 312 C 110 296 140 262 190 240 C 250 214 300 206 360 204 L 560 204 C 620 204 660 196 700 176 C 730 160 750 150 790 140"/>
+    <path fill="none" stroke="#a4492e" stroke-width="3.6" stroke-linecap="round" d="M 64 312 C 110 296 140 262 190 240 C 250 214 300 206 360 204 L 560 204 C 620 204 660 196 700 176 C 730 160 750 150 790 140"/>
+    <path fill="none" stroke="#e8a58e" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round" d="M 64 311 C 110 295 140 261 190 239 C 250 213 300 205 360 203 L 560 203 C 620 203 660 195 700 175 C 730 159 750 149 790 139"/>
+
+    <!-- Fan-in: the head reads summary directly, skipping its neighbour -->
+    <path fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="6 5" d="M 372 132 C 420 70 640 62 772 108"/>
+    <path fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 760 98 L 774 109 L 758 114"/>
+
+    <!-- Hind hand: the retry gauntlet, one finger glowing -->
+    <path class="ink" fill="#5e4424" d="M 312 376 L 354 376 L 364 402 L 302 402 Z"/>
+    <path fill="none" stroke="#d8c193" stroke-width="1.6" stroke-linecap="round" d="M 338 382 A 7.5 7.5 0 1 0 341 394"/>
+    <path fill="none" stroke="#d8c193" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 335 379 L 339 382 L 335 386"/>
+    <path class="ink" fill="#6f5232" d="M 300 400 L 366 400 C 372 404 374 410 372 414 L 296 414 C 294 410 295 404 300 400 Z"/>
+    <use href="#lame-finger" transform="translate(304 410) rotate(28)"/>
+    <use href="#lame-finger" transform="translate(322 412) rotate(8)"/>
+    <use href="#lame-finger" transform="translate(346 412) rotate(-10)"/>
+    <use href="#lame-finger" transform="translate(364 410) rotate(-34)"/>
+    <use href="#glow" transform="translate(353 451)"/>
+
+    <!-- Fore hand: ensemble_step, every finger a member -->
+    <path class="ink" fill="#9aac63" d="M 548 390 C 548 404 552 414 566 418 C 580 414 586 404 586 390 Z"/>
+    <use href="#finger" transform="translate(553 410) rotate(48)"/>
+    <use href="#finger" transform="translate(561 414) rotate(14)"/>
+    <use href="#finger" transform="translate(571 414) rotate(-14)"/>
+    <use href="#finger" transform="translate(580 410) rotate(-48)"/>
+    <use href="#glow" transform="translate(524 438)"/>
+    <use href="#glow" transform="translate(551 452)"/>
+    <use href="#glow" transform="translate(581 452)"/>
+    <use href="#glow" transform="translate(609 438)"/>
+    <!-- the kept finger -->
+    <circle cx="581" cy="452" r="12.5" fill="none" stroke="#6a2517" stroke-width="1.7"/>
+
+    <!-- Leaders -->
+    <path fill="none" stroke="#6a2517" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round" d="M 70 344 C 70 330 74 320 80 312"/>
+    <path fill="none" stroke="#9a5f1f" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round" d="M 626 438 C 650 434 664 424 676 414"/>
+  </g>
+
+  <!-- Binding stamps on the vertebrae -->
+  <g class="mono stamp" text-anchor="middle">
+    <use href="#stamp-tails" x="150" y="206"/>
+    <path class="ink" fill="#fbf3dc" d="M 112 196 Q 150 200 188 196 L 188 214 Q 150 218 112 214 Z"/>
+    <text x="150" y="210.5" fill="#2c1d10">url</text>
+
+    <use href="#stamp-tails" x="370" y="146"/>
+    <path class="ink" fill="#fbf3dc" d="M 330 136 Q 370 140 410 136 L 410 154 Q 370 158 330 154 Z"/>
+    <text x="370" y="150.5" fill="#2c1d10">summary</text>
+
+    <use href="#stamp-tails" x="530" y="146"/>
+    <path class="ink" fill="#fbf3dc" d="M 490 136 Q 530 140 570 136 L 570 154 Q 530 158 490 154 Z"/>
+    <text x="530" y="150.5" fill="#2c1d10">verified</text>
+
+    <use href="#stamp-tails" x="818" y="76"/>
+    <path class="ink" fill="#fbf3dc" d="M 778 66 Q 818 70 858 66 L 858 84 Q 818 88 778 84 Z"/>
+    <text x="818" y="80.5" fill="#2c1d10">.output</text>
+  </g>
+
+  <!-- Labels -->
+  <text class="serif note" x="560" y="72" text-anchor="middle">reads any earlier binding by name</text>
+
+  <text class="mono name" x="460" y="250" text-anchor="middle" fill="#6a2517">{ url, summary, verified }</text>
+  <text class="serif note" x="460" y="270" text-anchor="middle">the cord carries one typed record</text>
+
+  <text class="mono name" x="48" y="362" fill="#6a2517">chain</text>
+  <text class="serif note" x="48" y="381">the spine, one per flow</text>
+
+  <text class="serif note" x="892" y="196" text-anchor="end">reads the record,</text>
+  <text class="serif note" x="892" y="214" text-anchor="end">speaks the result</text>
+
+  <text class="mono name" x="682" y="402" fill="#9a5f1f">model_step</text>
+  <text class="serif note" x="682" y="421">a glowing tip is a model call,</text>
+  <text class="serif note" x="682" y="439">so spend them sparingly</text>
+
+  <g text-anchor="middle">
+    <text class="mono name" x="334" y="494" fill="#5e4424">retry</text>
+    <text class="serif note" x="334" y="513">an iron gauntlet around one leaf</text>
+    <text class="mono name" x="566" y="494" fill="#566532">ensemble_step</text>
+    <text class="serif note" x="566" y="513">every finger tries, the best is kept</text>
+  </g>
+
+  <path d="M 120 530 L 800 530" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="554" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10">Leaves touch the world, arms harden and choose, and one chain carries the record.</text>
+</svg>

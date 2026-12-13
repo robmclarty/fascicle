@@ -1,11 +1,16 @@
 # hello
 
-Your first Fascicle harness. Three steps compose into a flow, and one `run`
-call executes it: no engine, no network, no API keys. This is the smallest
-viable shape of a harness (a flow value, one run call, and a tiny surrounding
-program).
+**What it teaches:** how three plain steps join into a flow, and how one `run` call executes that flow.
 
-![terminal output of the hello example: the input sentence and its word-reversed output](./screenshot.png)
+**Use this when** you are new to Fascicle and want to see a flow run before you add a model.
+
+![Terminal output of the hello example](./screenshot.png)
+
+This is the smallest working harness. (A harness is the program around a model that runs the steps for it.) It has a flow, which is a value that holds the steps, one `run` call, and a short program around both.
+
+## What You Need
+
+Nothing. It runs offline, with no network and no API keys.
 
 ## Flow
 
@@ -22,3 +27,8 @@ sequence          three pure steps, no engine and no model call
 pnpm exec tsx examples/hello/main.ts
 pnpm exec tsx examples/hello/main.ts "your custom input here"
 ```
+
+## Read Next
+
+- [Concepts](../../docs/concepts.md): what a step, a flow, and a run are.
+- [Lesson 1: A Step Is a Function with a Name](../../docs/learn/01-a-step.md).

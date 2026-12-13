@@ -7,6 +7,10 @@ step that talks to the outside world, a model with a schema, code that checks
 the model's work, and the stub, the engine, and the viewer. It adds one new
 shape, a `loop`. About forty-five minutes.
 
+![A working limb inside a capped loop](../images/learn/plate-11-the-working-limb.svg)
+
+*A loop is an elbow that bends round again, carrying the draft and its problems into the next round until the guard finds nothing wrong or `max_rounds` stops it at three.*
+
 ## Think before You Type
 
 Start with the job, in a paragraph of plain words:
@@ -63,8 +67,9 @@ reuse. Three choices in it are worth copying into your own tools:
 
 - **It takes a `signal`.** When somebody presses Ctrl-C, Fascicle signals every
   running step to stop, and passing the signal along lets `git` stop too.
-- **It caps the diff.** Models charge by the word, and a 2 MB diff is an
-  expensive way to describe a lockfile change.
+- **It caps the diff.** Models charge by the word (by the token, to be exact,
+  which [lesson 5](./05-the-model-is-a-step.md) explains), and a 2 MB diff is
+  an expensive way to describe a lockfile change.
 - **Its error says what to do.** "Nothing is staged" is a mistake you'll make,
   and the message tells you the fix.
 

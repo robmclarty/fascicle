@@ -156,12 +156,12 @@ thresholds: {
 
 The `break` floor is a ratchet. It only moves up. The config's own comment records the real score that the floor sits below, sizes the headroom from the timeout mutants that can flip on a slow run, and says the floor must never be lowered to make a failing run pass. That's the mechanism by which a judge earns trust: not by passing a few hand-picked examples, but by having tests strong enough that corrupting the judge's logic breaks at least one of them. A judge with weak tests is a judge you can't trust, because a weak test suite can't tell a working judge from a broken one. Mutation testing is what makes the difference observable, and the ratchet is what keeps it from eroding.
 
-So the meta-point is structural, not rhetorical. `bench` and `regression_compare` let you regression-test the model. The mutation gate regression-tests the judges that make that possible. The thing that tests your model also gets tested, by the same `pnpm check:all` that gates everything else. See [concepts.md](./concepts.md#the-check-contract) for the check contract that ties it together.
+So the meta-point is structural, not rhetorical. `bench` and `regression_compare` let you regression-test the model. The mutation gate regression-tests the judges that make that possible. The thing that tests your model also gets tested, by the same `pnpm check:all` that gates everything else. See [CONTRIBUTING.md](../CONTRIBUTING.md#what-done-means) for the check contract that ties it together.
 
 ## Further Reading
 
-- [concepts.md](./concepts.md) — step-as-value, trajectories, the check contract.
-- [composition.md](./composition.md) — the composition surface judges and benches are built from.
-- [cookbook.md](./cookbook.md) — the ensemble-of-judges recipe and other worked patterns.
-- [api-reference.md](./api-reference.md) — the public surface at a glance.
-- [deliberation-as-composition.md](./deliberation-as-composition.md) — the companion essay on the deliberation composites whose output you score here.
+- [concepts.md](./concepts.md) for step-as-value and trajectories.
+- [composition.md](./composition.md) for the composition surface judges and benches are built from.
+- [cookbook.md](./cookbook.md) for the ensemble-of-judges recipe and other worked patterns.
+- [api-reference.md](./api-reference.md) for the public surface at a glance.
+- [deliberation-as-composition.md](./deliberation-as-composition.md) for the companion essay on the deliberation composites whose output you score here.

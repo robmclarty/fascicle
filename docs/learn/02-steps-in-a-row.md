@@ -1,9 +1,15 @@
 # Steps in a Row
 
 One step is a function with a name. Put two steps in a row and you have a
-**flow**, which is where Fascicle starts to earn its keep. This lesson
-introduces `sequence` and the `describe` verb, which lets you look at a flow
-before you run it. About fifteen minutes.
+**flow**. This lesson introduces `sequence`, which puts steps in a row, and the
+`describe` verb, which lets you see a flow before it runs. Seeing a flow before
+it runs is how Fascicle starts to earn its keep: you can check what a flow will
+do, and show it to somebody else, without spending a cent or waiting on a
+model. About fifteen minutes.
+
+![Three fibers joined end to end](../images/learn/plate-02-fibers-in-a-row.svg)
+
+*A sequence couples steps end to end, `describe.diagram` draws the plan before anything runs, and `tsc` checks every joint.*
 
 ## A Sequence
 

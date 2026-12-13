@@ -1,20 +1,22 @@
 # documenter
 
-Generate documentation for a single function literal against a stubbed
-engine. The markdown-defined `documenter` agent accepts either a file or a
-symbol target and threads the requested style through. The engine here is a
-stub that returns a canned, schema-conforming doc; swap it for
-`create_engine({...})` to run against a real provider.
+**What it teaches:** how a markdown-defined agent writes a doc comment for one function, in a style you choose, and checks the result against a schema.
 
-![terminal output of the documenter example: the inferred purpose and the generated doc comment](./screenshot.png)
+**Use this when** you want generated doc comments, or you want a short, working example of the agent pattern.
 
-The agent definition itself is demo code in [`../agents/`](../agents/); copy
-it alongside this example when porting it into your own project.
+![Terminal output of the documenter example](./screenshot.png)
+
+The `documenter` agent accepts either a file or a symbol (a named function or value) as its target, and it passes the requested style through to the prompt. This example documents the `sum` function. The engine is a stub that returns one canned, schema-valid doc, so there is no key and no network. To run against a real provider, swap `make_stub_engine` for `create_engine({...})`.
+
+The agent definition is demo code in [`../agents/`](../agents/). Copy it next to this example when you port it into your own project.
+
+## What You Need
+
+Nothing. The engine is a stub.
 
 ## Flow
 
-The flow is the single `documenter` step, so this tree draws the program
-that drives it.
+The flow is the single `documenter` step, so this tree draws the program that drives it.
 
 ```text
 run_documenter       document the sum function as tsdoc, no keys or network
@@ -30,3 +32,8 @@ run_documenter       document the sum function as tsdoc, no keys or network
 ```bash
 pnpm exec tsx examples/documenter/main.ts
 ```
+
+## Read Next
+
+- [Writing a harness](../../docs/writing-a-harness.md): where an agent like this one fits.
+- [Lesson 11: Build a Real Tool](../../docs/learn/11-build-a-real-tool.md).

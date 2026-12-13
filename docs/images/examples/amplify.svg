@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="amp-title amp-desc">
+  <title id="amp-title">amplify as a bake-off against the clock</title>
+  <desc id="amp-desc">Each round of amplify is a bake-off. An oven turns out three batches at once: that is propose, which maps one proposer over the round and asks each for a complete rewrite of the file. Every batch then goes down the table through score_candidate, a cascade of three checks where the first failure ends it. A gauge over the table knocks a burnt loaf into a bin, which is the syntax check. A taster with a padlocked recipe book turns away a second loaf, which is the gate, the locked regression suite that must exit 0. Only the last loaf reaches the stopwatch, which is metric.score. At the end of the table a framed recipe card shows the best time so far, 4.2 seconds. The new batch timed at 3.6 seconds is strictly faster, so round_accepted takes it as the new recipe. A batch that ties or loses would leave the old recipe in the frame. An arrow over the top carries the recipe back to the oven for the next round of amplify_rounds.</desc>
+
+  <defs>
+    <style>
+      .ink:not([fill])  { fill: none; }
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+    <filter id="amp-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="amp-paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="6" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.1 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="amp-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+    <!-- One loaf, base at y=0, crust in currentColor. -->
+    <g id="amp-loaf">
+      <path class="ink" fill="currentColor" d="M -24 0 Q -27 -15 -13 -21 Q 0 -26 13 -21 Q 27 -15 24 0 Z"/>
+      <path class="fine" stroke="#fbf0d8" stroke-width="1.4" d="M -12 -16 l 5 -5 M -2 -18 l 5 -5 M 8 -16 l 5 -5"/>
+      <path fill="url(#amp-hatch)" d="M 12 -20 Q 25 -14 23 -1 L 14 -1 Q 18 -10 12 -20 Z"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#amp-paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">Only a faster batch becomes the recipe</text>
+    <path d="M 46 74 C 160 68 300 76 446 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="46" y="98" font-size="14.5" fill="#5a3f22">A batch that fails the taste test never meets the clock.</text>
+  </g>
+
+  <g filter="url(#amp-wobble)">
+    <!-- Floor -->
+    <path class="fine" d="M 30 400 C 260 397 560 402 890 398" opacity="0.7"/>
+
+    <!-- The oven -->
+    <path class="ink" fill="#8d6c40" d="M 92 176 L 108 176 L 108 214 L 92 214 Z"/>
+    <path class="ink" fill="#5e4424" d="M 38 400 L 38 238 Q 38 212 100 212 Q 162 212 162 238 L 162 400 Z"/>
+    <path fill="url(#amp-hatch)" d="M 140 216 Q 161 222 161 240 L 161 399 L 144 399 Z"/>
+    <path class="ink" fill="#a4492e" d="M 58 330 L 58 280 Q 58 254 100 254 Q 142 254 142 280 L 142 330 Z"/>
+    <path fill="#daa05a" d="M 70 330 Q 74 300 86 312 Q 92 286 102 306 Q 112 290 116 314 Q 126 302 130 330 Z"/>
+    <path class="ink" fill="#b89668" d="M 50 330 L 150 330 L 150 340 L 50 340 Z"/>
+    <path class="fine" stroke="#b89668" d="M 54 360 L 146 360 M 54 380 L 146 380"/>
+    <!-- three batches on the peel coming out -->
+    <path class="ink" fill="#b89668" d="M 140 326 L 222 326 L 222 332 L 140 332 Z M 222 327 L 252 327 L 252 331 L 222 331 Z"/>
+    <g color="#daa05a">
+      <use href="#amp-loaf" transform="translate(160 326) scale(0.62)"/>
+      <use href="#amp-loaf" transform="translate(186 326) scale(0.62)"/>
+      <use href="#amp-loaf" transform="translate(212 326) scale(0.62)"/>
+    </g>
+
+    <!-- The long table -->
+    <path class="ink" fill="#b89668" d="M 250 330 L 652 330 L 652 342 L 250 342 Z"/>
+    <path fill="url(#amp-hatch)" d="M 252 342 L 650 342 L 646 350 L 256 350 Z"/>
+    <path class="ink" d="M 262 342 L 260 399 M 640 342 L 642 399"/>
+
+    <!-- Check 1: the gauge, a burnt loaf knocked into the bin -->
+    <path class="ink" fill="#8d6c40" d="M 282 330 L 282 262 Q 282 246 310 246 Q 338 246 338 262 L 338 330 L 330 330 L 330 264 Q 330 254 310 254 Q 290 254 290 264 L 290 330 Z"/>
+    <g color="#d9a35e"><use href="#amp-loaf" transform="translate(310 330) scale(0.8)"/></g>
+    <path class="ink" fill="#8d6c40" d="M 292 400 L 290 364 L 332 364 L 330 400 Z"/>
+    <path fill="url(#amp-hatch)" d="M 318 365 L 331 365 L 329 399 L 318 399 Z"/>
+    <path class="ink" fill="#2c1d10" d="M 298 366 Q 300 352 312 354 Q 324 350 326 364 Z"/>
+    <path class="fine" stroke="#8d6c40" d="M 304 358 l 4 3 M 314 355 l 3 4"/>
+    <path d="M 340 346 C 344 352 340 356 332 358" fill="none" stroke="#7a5534" stroke-width="1" stroke-dasharray="2 3"/>
+
+    <!-- Check 2: the taster and the locked book -->
+    <g transform="translate(436 330)">
+      <path class="ink" fill="#9aac63" d="M -24 0 L -22 -56 Q -20 -70 0 -72 Q 20 -70 22 -56 L 24 0 Z"/>
+      <path fill="url(#amp-hatch)" d="M 10 -68 Q 21 -64 22 -54 L 24 -1 L 13 -1 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M -14 -66 L 14 -66 L 12 -2 L -12 -2 Z"/>
+      <circle class="ink" cx="0" cy="-87" r="15" fill="#f2d6b3"/>
+      <path class="ink" fill="#fbf0d8" d="M -16 -98 Q -20 -122 -6 -118 Q 0 -130 8 -118 Q 22 -122 16 -98 Z"/>
+      <path class="fine" d="M -7 -88 q 3 2 6 0 M 3 -88 q 3 2 6 0"/>
+      <path class="fine" stroke="#8a2f1c" d="M -4 -78 q 4 -3 8 0"/>
+      <path class="ink" fill="#9aac63" d="M -22 -50 Q -36 -40 -40 -22 L -30 -20 Q -28 -34 -18 -40 Z"/>
+      <circle class="ink" cx="-36" cy="-20" r="5" fill="#f2d6b3"/>
+      <path class="ink" stroke-width="2" d="M -38 -24 L -48 -40"/>
+      <ellipse class="ink" cx="-50" cy="-43" rx="4" ry="6" fill="#b89668" transform="rotate(-30 -50 -43)"/>
+    </g>
+    <!-- the locked recipe book -->
+    <path class="ink" fill="#6a2517" d="M 466 330 L 470 302 L 510 302 L 506 330 Z"/>
+    <path class="ink" fill="#efe0bd" d="M 468 330 L 506 330 L 508 334 L 466 334 Z"/>
+    <path class="ink" d="M 482 314 Q 482 304 489 304 Q 496 304 496 314"/>
+    <path class="ink" fill="#daa05a" d="M 479 314 L 499 314 L 498 326 L 480 326 Z"/>
+    <circle cx="489" cy="320" r="1.8" fill="#2c1d10"/>
+    <!-- the loaf the taster turned away, in the bin -->
+    <path class="ink" fill="#8d6c40" d="M 398 400 L 396 364 L 438 364 L 436 400 Z"/>
+    <path fill="url(#amp-hatch)" d="M 424 365 L 437 365 L 435 399 L 424 399 Z"/>
+    <g color="#daa05a"><use href="#amp-loaf" transform="translate(417 366) scale(0.6)"/></g>
+    <path d="M 404 352 l 12 12 m 0 -12 l -12 12" stroke="#a4492e" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Check 3: the stopwatch -->
+    <path class="ink" fill="#9a7b52" d="M 548 214 L 564 214 L 564 222 L 548 222 Z"/>
+    <path class="ink" fill="#9a7b52" d="M 552 206 L 560 206 L 560 214 L 552 214 Z"/>
+    <path class="ink" fill="#9a7b52" d="M 590 228 L 600 220 L 606 228 L 596 236 Z"/>
+    <circle class="ink" cx="556" cy="268" r="46" fill="#daa05a"/>
+    <path fill="url(#amp-hatch)" d="M 586 233 A 46 46 0 0 1 586 303 A 40 40 0 0 0 586 233 Z"/>
+    <circle class="ink" cx="556" cy="268" r="38" fill="#fbf0d8"/>
+    <g class="fine">
+      <path d="M 556 234 L 556 240 M 590 268 L 584 268 M 556 302 L 556 296 M 522 268 L 528 268"/>
+      <path d="M 580 244 L 576 248 M 580 292 L 576 288 M 532 292 L 536 288 M 532 244 L 536 248"/>
+    </g>
+    <path class="ink" stroke-width="2.2" d="M 556 268 L 580 254"/>
+    <circle cx="556" cy="268" r="3.5" fill="#2c1d10"/>
+    <path class="ink" fill="#9a7b52" d="M 540 312 L 572 312 L 576 330 L 536 330 Z"/>
+    <!-- the survivor on its plate, with its time -->
+    <path class="ink" fill="#efe0bd" d="M 594 330 Q 618 336 642 330 L 640 326 L 596 326 Z"/>
+    <g color="#daa05a"><use href="#amp-loaf" transform="translate(618 327) scale(0.8)"/></g>
+    <path class="fine" d="M 632 314 C 638 304 640 296 646 290"/>
+    <path class="ink" fill="#fbf0d8" d="M 640 270 L 686 268 L 688 290 L 642 292 Z"/>
+
+    <!-- The recipe in its frame, on an easel -->
+    <path class="ink" d="M 782 300 L 754 400 M 790 300 L 826 400 M 786 300 L 788 400"/>
+    <path class="ink" fill="#9a5f1f" d="M 714 196 L 862 196 L 862 304 L 714 304 Z"/>
+    <path fill="url(#amp-hatch)" d="M 850 197 L 861 197 L 861 303 L 850 303 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 726 208 L 850 208 L 850 292 L 726 292 Z"/>
+    <path class="ink" fill="#b89668" d="M 722 304 L 856 304 L 856 312 L 722 312 Z"/>
+        <!-- the old time, struck through -->
+    <path d="M 768 280 L 808 274" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- strictly faster: into the frame -->
+    <path d="M 670 266 C 680 236 694 224 712 222" fill="none" stroke="#566532" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 701 214 L 714 222 L 702 230" fill="none" stroke="#566532" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- next round: back to the oven -->
+    <path d="M 788 190 C 760 130 300 128 112 168" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+    <path d="M 124 158 L 110 169 L 126 176" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- On-figure words -->
+  <g class="serif" font-style="italic" font-size="14" fill="#5a3f22" text-anchor="middle">
+    <text x="310" y="238">syntax</text>
+    <text x="436" y="192">gate</text>
+  </g>
+  <text class="mono" x="489" y="296" font-size="13" font-weight="700" fill="#6a2517" text-anchor="middle">exit 0</text>
+  <text class="mono" x="556" y="198" font-size="14" font-weight="700" fill="#9a5f1f" text-anchor="middle">metric.score</text>
+  <text class="serif" x="664" y="285" font-size="15" font-weight="700" fill="#2c1d10" text-anchor="middle">3.6 s</text>
+  <g class="serif" text-anchor="middle">
+    <text x="788" y="230" font-size="14" font-style="italic" fill="#5a3f22">the recipe</text>
+    <text x="788" y="260" font-size="24" fill="#2c1d10">3.6 s</text>
+    <text x="788" y="282" font-size="14" fill="#7a5534">4.2 s</text>
+  </g>
+  <text class="serif note" x="684" y="212" font-size="13" fill="#566532" text-anchor="end">strictly faster</text>
+  <text class="mono" x="450" y="136" font-size="14" font-weight="700" fill="#6a2517" text-anchor="middle">amplify_rounds</text>
+  <text class="serif note" x="450" y="164" font-size="13" text-anchor="middle">round after round, until rounds, time, or patience run out</text>
+
+  <!-- Labels -->
+  <g text-anchor="middle">
+    <text class="mono name" x="140" y="450" fill="#9a5f1f">propose</text>
+    <text class="serif note" x="140" y="469">several batches at once</text>
+    <text class="mono name" x="440" y="450" fill="#566532">score_candidate</text>
+    <text class="serif note" x="440" y="469">syntax, then the gate, then the clock</text>
+    <text class="mono name" x="788" y="450" fill="#6a2517">round_accepted</text>
+    <text class="serif note" x="788" y="469">a tie keeps the old recipe</text>
+  </g>
+
+  <path d="M 120 486 L 800 486" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="513" text-anchor="middle" font-size="17" fill="#2c1d10">Cheap checks come first, the clock comes last, and only a strictly better score wins.</text>
+</svg>

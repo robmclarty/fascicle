@@ -1,14 +1,21 @@
 # Many Ways to Think
 
-People think about programs in different ways. Some picture data flowing
-through a pipe of small functions. Some write top to bottom, one statement after
-another. Some think in objects, which hold their own state and know how to do
-things. Some draw boxes and arrows, states and transitions. None of these is the
-right way, and Fascicle doesn't ask you to give yours up.
+Picture a project that you share with a few teammates and a coding agent or
+two. Each of you writes in a different style, and before long every file mixes
+them. One of you pictures data flowing through a pipe of small functions.
+Another writes top to bottom, one statement after another. Somebody thinks in
+objects, which hold their own state and know how to do things. Somebody else
+draws boxes and arrows, states and transitions. None of these is the right way,
+and Fascicle doesn't ask you to give yours up, because every style ends up as
+the same steps underneath.
 
 In this lesson you'll write the word problem solver five times, once in each of
 those styles, and run all five against the same stub to show they agree. Then
 you'll see why they can be mixed freely. About thirty minutes.
+
+![Five hands writing the same tune five ways](../images/learn/plate-09-many-hands.svg)
+
+*Pipeline, chain, direct, class, and state machine are five notations for one tune, and every one of them becomes the same `Step<string, string>`.*
 
 ## Shared Pieces
 

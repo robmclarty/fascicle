@@ -1,10 +1,14 @@
 # Fascicle
 
-![A substrate for agents — three mushrooms (model_call, step, tool) fruit from a shared mycelium network; every mushroom is a Step<i, o>, every thread is a composition](./mycelium.svg)
+![Mushrooms growing from a shared mycelium network](./mycelium.svg)
 
-Compose agents out of LLM calls, tool calls, and plain functions. Everything is a `Step<i, o>`. Wire steps together with 23 primitives (`sequence`, `parallel`, `chain`, `branch`, `retry`, `loop`, `ensemble_step`, `checkpoint`, …) and run them as plain values. One `generate` surface fronts eight provider adapters: Anthropic, OpenAI, Google, OpenRouter, AWS Bedrock, Ollama, LM Studio, and a `claude_cli` subprocess that drives the Claude Code CLI.
+*Every part you compose is a `Step<i, o>`, and the threads that join them are compositions.*
 
-No framework lifecycle. No ambient state. No decorators. Adapters are passed in per run.
+Fascicle is a TypeScript library for building AI agents out of three kinds of parts: calls to a language model, calls to tools, and plain functions that you write. Each part is a `Step<i, o>`, which is a value that takes an input of type `i` and gives back an output of type `o`. You wire steps together with 23 small building blocks (`sequence`, `parallel`, `chain`, `branch`, `retry`, `loop`, `ensemble_step`, `checkpoint`, and the rest), and then you run the result.
+
+Every model call goes through one function, `generate`, and it talks to eight providers: Anthropic, OpenAI, Google, OpenRouter, AWS Bedrock, Ollama, LM Studio, and `claude_cli`, which drives the Claude Code CLI as a child process. Moving a call to another provider means changing its `provider` and `model`, not rewriting the flow.
+
+A flow is an ordinary value. You can keep it in a variable, pass it to a function, run it in a test against a fake model, and print its shape, because nothing about it lives inside a framework. Fascicle doesn't run your code inside a lifecycle of its own, it keeps no global state for a step to reach into, and it asks for no decorators. The parts that touch the outside world (a log of what happened, or a store for saved progress) are handed to each run when you start it.
 
 ## Install
 
@@ -12,11 +16,13 @@ No framework lifecycle. No ambient state. No decorators. Adapters are passed in 
 pnpm add fascicle
 ```
 
-Fascicle is ESM-only and requires Node >= 24. `ai`, `zod`, and every provider SDK are optional peers — install only the ones you use. `pnpm add fascicle` alone builds and runs a flow against `transport: 'native'` or `claude_cli`, with no AI SDK package and no schema library installed at all; schemas accept any [Standard Schema](https://standardschema.dev) — zod, ArkType, Valibot, whichever you already use. See [docs/providers.md](./docs/providers.md).
+Fascicle needs Node 24 or later, and it's ESM-only, which means you load it with `import` and not `require`. `ai`, `zod`, and every provider SDK are optional peers. Your package manager won't install them for you, and Fascicle loads only the ones that you use. With `fascicle` alone you can build and run a flow on `transport: 'native'` or on `claude_cli`, with no AI SDK package and no schema library installed at all. A schema can come from any library that follows [Standard Schema](https://standardschema.dev) (zod, ArkType, Valibot, or whichever one you already use). [docs/providers.md](./docs/providers.md) has the details.
 
-No API key on hand? Several runnable examples need zero keys: [examples/hello/main.ts](./examples/hello/main.ts), [examples/suspend-resume/main.ts](./examples/suspend-resume/main.ts), and [examples/viewer-demo/main.ts](./examples/viewer-demo/main.ts) use no engine at all, and [examples/newsroom/main.ts](./examples/newsroom/main.ts) runs the full vocabulary against the bundled stub engine from `fascicle/testing`.
+No API key on hand? Several of the examples run with no key at all. [examples/hello/main.ts](./examples/hello/main.ts), [examples/suspend-resume/main.ts](./examples/suspend-resume/main.ts), and [examples/viewer-demo/main.ts](./examples/viewer-demo/main.ts) use no engine, and [examples/newsroom/main.ts](./examples/newsroom/main.ts) runs the whole vocabulary against the stub engine that ships in `fascicle/testing`.
 
 ## A 60-second tour
+
+A step is a named function, and `sequence` runs steps one after another, passing each one's output to the next:
 
 <!-- snippet: check -->
 ```typescript
@@ -30,7 +36,7 @@ const flow = sequence([
 await run(flow, 1); // 4
 ```
 
-Add a model call:
+A model call is a step too. `create_engine` sets up the providers once, and `model_step` turns one call into a step that you can drop into the sequence:
 
 <!-- snippet: check -->
 ```typescript
@@ -44,7 +50,7 @@ const engine = create_engine({
 
 const flow = sequence([
   step('brief', (topic: string) => `Write a 2-sentence brief on: ${topic}`),
-  model_step({ engine, model: 'claude-sonnet-4-6', system: 'No preamble.' }),
+  model_step({ engine, model: 'claude-sonnet-5-5', system: 'No preamble.' }),
 ]);
 
 try {
@@ -54,13 +60,17 @@ try {
 }
 ```
 
-`transport: 'native'` keeps the zero-peer promise above: raw HTTP against the Messages API, nothing to install beyond `fascicle`. Drop it to use the default `ai_sdk` transport, which needs `pnpm add ai @ai-sdk/anthropic`.
+`transport: 'native'` sends plain HTTP requests straight to Anthropic's Messages API, so you have nothing to install beyond `fascicle`. If you leave it out, the engine uses the default `ai_sdk` transport, which goes through Vercel's AI SDK and needs `pnpm add ai @ai-sdk/anthropic`.
 
-`model_step` returns the model's answer (a `string`, or the schema-validated value when `schema` is set), keeping flows at the `step, step, model_step, step` cadence. Underneath sits `model_call`, the only sanctioned bridge between composition and the engine: same config, but it returns the full `GenerateResult` envelope (usage, cost, tool calls, finish reason), with an optional `project` to map a slice of it at the source. Both thread `ctx.abort`, `ctx.trajectory`, and streaming chunks for you.
+`model_step` hands the next step the model's answer, which is a `string`, or the checked value when you set a `schema`. Use it when the answer is all you want, and your flow keeps reading as step, step, model step, step. Use `model_call` when you also want to know what the call cost. It takes the same config and returns the whole `GenerateResult`, which holds the token counts, the cost, the tool calls, and the reason that the model stopped, and its optional `project` picks out the part you need. Both of them pass along the run's cancel signal (`ctx.abort`), its event log (`ctx.trajectory`), and the text that streams in as the model writes it.
+
+![Two coaches, one with loose reins and one with a driver in control](./docs/images/coachman.svg)
+
+*Your code holds the reins and the model chooses at one fork, because determinism is the default and the model is the exception.*
 
 ## What's in the box
 
-**Composition primitives.** Every composer takes `Step<i, o>` and returns `Step<i, o>`. Anything that fits a step fits any composition of steps. The everyday surface is small; most flows are built entirely from these nine:
+**Composition primitives.** Every composer takes `Step<i, o>` and returns `Step<i, o>`. So anything that fits a step also fits any composition of steps. The everyday surface is small, and most flows are built from these nine alone:
 
 | Primitive | Shape |
 | --- | --- |
@@ -74,13 +84,21 @@ try {
 | `model_step` | the model's answer as a step (`model_call` projected to its content) |
 | `chain` | named steps over a typed record: `.step` binds, `.stage` concludes a phase, `.output` projects |
 
-The remaining primitives are specialized composers with the same contract, so they drop into any flow when the task calls for them: control flow (`loop`, `fallback`, `timeout`, `compose`), multi-model orchestration (`adversarial`, `ensemble_step`, `consensus`), and durability (`checkpoint`, `suspend`, `gate`). Behind those sits an advanced tier — the pick-best variants `ensemble` and `tournament`, the raw named-state primitives `scope` / `stash` / `use` underlying `chain`, and the self-improvement pair `improve` / `learn` — covered in [docs/advanced-composition.md](./docs/advanced-composition.md), each entry paired with the primary primitive to try first. One-liners for all of them live in [docs/composition.md](./docs/composition.md), full shapes in [docs/api-reference.md](./docs/api-reference.md), and [docs/leaf-arm-spine.md](./docs/leaf-arm-spine.md) is the decision guide for which layer each belongs to.
+The remaining primitives are specialized composers with the same contract, so they drop into any flow when the task calls for them: control flow (`loop`, `fallback`, `timeout`, `compose`), multi-model orchestration (`adversarial`, `ensemble_step`, `consensus`), and durability (`checkpoint`, `suspend`, `gate`). Behind those sits an advanced tier, which holds the pick-best variants `ensemble` and `tournament`, the raw named-state primitives `scope`, `stash`, and `use` that `chain` is built on, and the self-improvement pair `improve` and `learn`. [docs/advanced-composition.md](./docs/advanced-composition.md) covers them, and it pairs each one with the everyday primitive to try first. One-liners for all of them live in [docs/composition.md](./docs/composition.md), full shapes in [docs/api-reference.md](./docs/api-reference.md), and [docs/leaf-arm-spine.md](./docs/leaf-arm-spine.md) is the decision guide for which layer each belongs to.
 
-Plus `run`, `run.stream`, and `describe`. And inside any step body, `ctx.call(step, input)` runs another Step with spans, abort, and error paths intact: the direct-style counterpart to composing, for control flow too dynamic to declare.
+Beside them sit `run`, `run.stream`, and `describe`, which runs a flow, streams its events, and prints its shape. Inside a step's body, `ctx.call(step, input)` runs another step and keeps its spans, its cancel signal, and its errors intact. It's the direct way to do what a composer does, for control flow that's too dynamic to declare up front.
 
-**AI engine.** `create_engine(config)` returns one `generate` surface across eight providers. Two axes: `model` is an opaque id sent to the provider verbatim (`claude-opus-4-8`, `gpt-4o`, `us.anthropic.claude-sonnet-4-20250514-v1:0`), and `provider` names the transport (`anthropic`, `bedrock`, `openrouter`, `claude_cli`, …) — swap `provider` to move a call between transports. Reasoning effort (`'none'` through `'max'`) is translated per provider. Cost estimation uses a pricing table with per-engine overrides.
+**AI engine.** `create_engine(config)` returns one `generate` function that works across eight providers. A call names two things. `model` is the provider's own id for the model, which the engine sends exactly as you wrote it (`claude-opus-5-5`, `gpt-4o`, `anthropic/claude-sonnet-5.5`), and `provider` names the service that carries the call (`anthropic`, `bedrock`, `openrouter`, `claude_cli`, and so on). To move a call to another service, change `provider`. Reasoning effort (`'none'` through `'max'`) is translated per provider. Cost estimation uses a pricing table with per-engine overrides.
 
-The engine core is SDK-agnostic: providers plug in behind a neutral single-turn seam, as one of three kinds. Most built-ins wrap Vercel's AI SDK (`ai_sdk`). Five providers can instead run `transport: 'native'` (raw HTTP, no AI SDK in the path, no peer to install) — `anthropic` on the Messages API, `openai`/`openrouter`/`lmstudio` on a shared OpenAI Chat Completions core, and `ollama` on its own `/api/chat` endpoint. The third kind is `claude_cli`, which delegates to an external agent. All inherit the same tool loop, retry, cost, and trajectory, and `custom_providers` registers your own adapter of any kind without touching Fascicle. See [docs/providers.md](./docs/providers.md).
+The engine doesn't depend on any one vendor's SDK. Each provider plugs in through an adapter, and an adapter is one of three kinds. Which kind you get decides what you install and who runs the tool loop:
+
+| Kind | What it does | Pick it when |
+| --- | --- | --- |
+| `ai_sdk` (the default) | goes through Vercel's AI SDK, so it needs `ai` plus the provider's own SDK package | you already use the AI SDK, or you want `google` or `bedrock`, which run only this way |
+| `native` | sends plain HTTP with no AI SDK in the path and nothing to install, for `anthropic` (the Messages API), `openai`, `openrouter`, and `lmstudio` (one shared Chat Completions core), and `ollama` (its own `/api/chat`) | you want the fewest packages, or you're running a local model |
+| `claude_cli` | runs the Claude Code CLI as a child process and hands it the whole call | you want to use the Claude subscription that Claude Code is logged in to, or Claude Code's own tools |
+
+The first two kinds share the engine's tool loop, its retries, and its schema repair, and the third leaves all of that to Claude Code. Every kind returns the same result shape, with usage, cost, and trajectory events. `custom_providers` registers an adapter of your own, of any kind, without a change to Fascicle. [docs/providers.md](./docs/providers.md) has the details for each provider.
 
 **Adapters injected per run.** Trajectory loggers and checkpoint stores ship under the `fascicle/adapters` subpath:
 
@@ -93,11 +111,50 @@ await run(flow, input, {
 });
 ```
 
-`filesystem_logger` writes synchronously (each event blocks the event loop briefly), which is fine for dev tools and short-lived runs; see [docs/concepts.md](./docs/concepts.md#adapter-limits) before wiring it into a long-running server. Span parentage is threaded through the runner, so span trees stay correct under `parallel`/`map` concurrency. The `TrajectoryLogger` and `CheckpointStore` contracts (exported from `fascicle`) are tiny — roll your own to push events to Honeycomb, S3, and so on.
+`filesystem_logger` writes synchronously, so each event blocks the event loop for a moment. That's fine for dev tools and short runs, and [docs/concepts.md](./docs/concepts.md#adapter-limits) says what to weigh before you put it in a long-running server. The runner tracks which span each event belongs to, so the tree of spans stays correct when `parallel` or `map` runs steps at the same time. The `TrajectoryLogger` and `CheckpointStore` contracts (exported from `fascicle`) are tiny, so you can write your own to push events to Honeycomb, S3, or wherever you like.
 
-`run.stream(flow, input)` returns `{ events, result }` for incremental observation, and `run.until_suspended(flow, input)` drives human-in-the-loop flows: a `suspend` gate resolves to a typed outcome with a `resume` closure instead of throwing.
+`run.stream(flow, input)` returns `{ events, result }`, so you can watch a run as it goes. `run.until_suspended(flow, input)` runs a flow that waits on a person. When it reaches a `suspend` gate, it hands you a typed outcome with a `resume` function instead of throwing.
 
-**Stub engines for tests.** The `fascicle/testing` subpath ships the two doubles an app needs — `make_stub_engine` routes canned responses by the system prompt's stable first line and validates them through the call's own schema, `make_capture_engine` records every `GenerateOptions` for assertions — so tests run the real flow through the real `run()` with zero network and no mocking framework:
+**Durable runs.** A durable run is one that Fascicle keeps in a store, so it can stop at a gate, wait for hours or days, and carry on in a fresh process when the answer arrives. That's what you want when the answer comes from a webhook, a person, or a timer, and the process that started the run is long gone by then. `durable({ store })` gives you `start` and `resume`, and either one tells you whether the run is `done`, `suspended` at a gate, or `busy` in another process:
+
+<!-- snippet: check -->
+```typescript
+import { durable, sequence, step, suspend } from 'fascicle';
+import { sqlite_store } from 'fascicle/adapters';
+import { z } from 'zod';
+
+const publish = sequence([
+  step('draft', (topic: string) => `A post about ${topic}`),
+  suspend({
+    id: 'approve',
+    on: (draft: string) => console.log(`Waiting for approval: ${draft}`),
+    resume_schema: z.object({ ok: z.boolean() }),
+    combine: (draft: string, decision) => (decision.ok ? `Published: ${draft}` : 'Dropped'),
+  }),
+]);
+
+const runs = durable({ store: sqlite_store({ path: 'runs.db' }) });
+
+// The run stops at the gate, and its state goes into runs.db.
+await runs.start('post-42', publish, 'durable runs');
+
+// Later, maybe in another process, the answer arrives and the run finishes.
+const outcome = await runs.resume('post-42', publish, { approve: { ok: true } });
+console.log(outcome.kind); // 'done'
+```
+
+Every write to a run is a compare-and-set, which means it lands only if nobody else has changed the record since it was read. So two events that arrive together can't both drive the run, and a webhook that's delivered twice changes nothing. Four stores in `fascicle/adapters` can hold a durable run, and which one you want depends on where your events land:
+
+| Store | Holds runs | Use it for |
+| --- | --- | --- |
+| `memory_store` | for as long as the process lives | tests, and a server whose runs may end when it does |
+| `filesystem_store` | in a directory, between the processes of one machine | one machine, with a plain directory you can read |
+| `sqlite_store` | in one SQLite file, between the processes of one machine | one machine, on Node's built-in `node:sqlite` |
+| `object_store` | in a bucket, through a small client that you write over your S3 SDK | a fleet, where any instance may get the next event |
+
+[docs/durable-runs.md](./docs/durable-runs.md) covers the driver, the stores, and what to do when the flow changes while a run waits.
+
+**Stub engines for tests.** The `fascicle/testing` subpath ships fake engines that stand in for a real model. `make_stub_engine` picks a canned response by the first line of the system prompt and checks it against the call's own schema, and `make_capture_engine` records every request so that a test can assert on it. Your tests run the real flow through the real `run()`, with no network and no mocking framework:
 
 ```typescript
 import { make_stub_engine } from 'fascicle/testing';
@@ -124,9 +181,9 @@ const reviewer = define_agent({
 });
 ```
 
-This is the [blueprint's](./docs/blueprint.md) recommended shape for simple one-prompt agents; reference agents built on it (reviewer, documenter, researcher) live in [examples/agents/](./examples/agents/).
+This is the shape that the [blueprint](./docs/blueprint.md) recommends for a simple agent with one prompt. The reference agents built on it (reviewer, documenter, and researcher) live in [examples/agents/](./examples/agents/).
 
-**MCP bridge.** The `fascicle/mcp` subpath connects flows to the Model Context Protocol both ways. `mcp_client` turns an external MCP server's tools into plain `Tool[]`; `serve_flow` exposes a composed flow as an MCP tool to hosts like Claude Desktop or Cursor. The client can put a server's tools behind your approval, sign in to a server that wants a token, read and watch the resources that a server publishes, and answer a server's sampling requests from your engine. It is pure adapter glue over the existing `Tool` and `run` contracts, and `@modelcontextprotocol/sdk` is an optional peer you only install when you use it.
+**MCP bridge.** The `fascicle/mcp` subpath connects flows to the Model Context Protocol both ways. `mcp_client` turns the tools of an MCP server into plain `Tool[]` that a model call can use, and `serve_flow` offers a flow as an MCP tool to hosts like Claude Desktop or Cursor. The client can put a server's tools behind your approval, sign in to a server that wants a token, read and watch the resources that a server publishes, and answer a server's sampling requests from your engine. It's a thin layer over the `Tool` and `run` contracts that you already have, and `@modelcontextprotocol/sdk` is an optional peer that you install only when you use it.
 
 <!-- snippet: check -->
 ```typescript
@@ -215,6 +272,29 @@ const research = model_step({
 console.log(await run(research, 'What changed in the latest Node release?'));
 ```
 
+## Subpaths and commands
+
+The package is one install, and it's split into entry points so that you load only what you use. Each subpath below is something you `import`, and each command is a bin that ships with the package:
+
+| Import or command | What it gives you |
+| --- | --- |
+| `fascicle` | steps, the 23 composers, `run`, `durable`, `create_engine`, `model_step`, and `model_call` |
+| `fascicle/adapters` | trajectory loggers (file, HTTP, stderr) and the stores that hold checkpoints and durable runs |
+| `fascicle/agents` | `define_agent`, which turns a markdown prompt and a schema into a step |
+| `fascicle/testing` | fake engines for tests, and a check that a store you wrote keeps the store contract |
+| `fascicle/mcp` | `mcp_client` to use an MCP server's tools, and `serve_flow` to offer a flow as an MCP tool |
+| `fascicle/acp` | `serve_acp` to run a flow as an agent in an editor like Zed, plus `workspace_tools` for a coding agent |
+| `fascicle/a2a` | `serve_a2a` to offer a flow to other agents over HTTP, and `a2a_step` to call one |
+| `fascicle/web` | `web_fetch` and `web_search` tools, with SearXNG and Brave search backends |
+| `fascicle/stdio` | `run_stdio`, which runs a flow as a child process that reads JSON on stdin and writes JSON on stdout |
+| `fascicle/ui` | converters that stream a run to a chat UI built on the AI SDK's `useChat` |
+| `fascicle/otel` | a trajectory logger that turns a run's events into OpenTelemetry spans |
+| `fascicle/viewer` | `start_viewer`, the live run viewer as a function you call from your own code |
+| `fascicle-viewer` | opens a browser view of a trajectory file, live while the run writes it |
+| `fascicle-diagram` | prints a diagram of the flow that a module builds, for a code comment or a terminal |
+
+[docs/protocols.md](./docs/protocols.md) lays MCP, ACP, and A2A side by side, if you're not sure which of those three you need.
+
 ## Provider matrix
 
 | Provider     | Peer dep                      | Auth                |
@@ -232,9 +312,9 @@ Full details: [docs/providers.md](./docs/providers.md). The `claude_cli` adapter
 
 ## Live dev viewer
 
-![fascicle-viewer run canvas rendering the viewer-demo trajectory: the flow laid out left to right as a span timeline, from fetch_brief through a parallel summarize/score fan-out, a retry that recovers, a fallback past a failed primary, to the finalize terminus, with elapsed time, absorbed retry, scars, and rolled-up cost in the header](./screenshot.png)
+![The fascicle-viewer run canvas](./screenshot.png)
 
-The `fascicle-viewer` bin ships with the umbrella package (there is no separate `fascicle-viewer` package). Point it at a trajectory file and it opens a browser run canvas that lays out spans, retries, errors, and emits left to right as the run executes:
+The `fascicle-viewer` command ships inside the `fascicle` package, so you don't install anything separate. Point it at a trajectory file, and it opens a page in your browser that lays out the run's spans, retries, errors, and emitted events from left to right as the run goes:
 
 ```bash
 # installed locally:
@@ -258,7 +338,7 @@ For zero-latency streaming from inside a long-running flow, pair it with `http_l
 
 ## Building an app on Fascicle
 
-**[docs/blueprint.md](./docs/blueprint.md) is the recommended architecture for apps built on Fascicle** — distilled from the reference apps and production consumers. One composition layer (`flow.ts`) that holds the whole topology, `create_engine` confined to one file, prompts as markdown with frontmatter, zod schemas as the stage contracts, stub-engine testing, and [ast-grep rules](./examples/pr-improve/rules/) that turn each boundary into a build failure. If you are a coding agent scaffolding a new Fascicle app, follow the blueprint and its checklist.
+**[docs/blueprint.md](./docs/blueprint.md) is the recommended architecture for apps built on Fascicle.** It's distilled from the reference apps and from apps that run in production. It calls for one composition layer (`flow.ts`) that holds the whole topology, `create_engine` confined to one file, prompts as markdown with frontmatter, zod schemas as the stage contracts, stub-engine testing, and [ast-grep rules](./examples/pr-improve/rules/) that turn each boundary into a build failure. If you're a coding agent scaffolding a new Fascicle app, follow the blueprint and its checklist.
 
 **Coding agents get a primer of their own.** The package ships `dist/AGENTS.md`, written for an agent whose training data holds little or nothing about Fascicle: the vocabulary, the rules that bite, each with the error message it produces, and the checks to run before calling a flow done. Point your agent at `node_modules/fascicle/dist/AGENTS.md`, or import it into a `CLAUDE.md` with `@node_modules/fascicle/dist/AGENTS.md`.
 
@@ -266,52 +346,57 @@ The canonical worked example is [examples/pr-improve/](./examples/pr-improve/), 
 
 ## Where to go next
 
-- [docs/blueprint.md](./docs/blueprint.md) — **the agent blueprint**: the standard app architecture (start here when building an app)
-- [docs/getting-started.md](./docs/getting-started.md) — install and run your first flow
+- [docs/blueprint.md](./docs/blueprint.md) is **the agent blueprint**, the standard architecture for an app (start here when you're building one)
+- [docs/getting-started.md](./docs/getting-started.md) walks you through installing Fascicle and running your first flow
 - [docs/learn/](./docs/learn/README.md) is a course in fifteen short lessons that starts from a single step and ends with giving the model hands, tools that it calls on its own, with notes written for your coding agent as well
 - [docs/what-a-harness-does.md](./docs/what-a-harness-does.md) explains what the program around a model does, from the request on the wire to the tool loop, the prompt cache, and the guards on its tools
-- [docs/concepts.md](./docs/concepts.md) — step-as-value, trajectories, cancellation
-- [docs/composition.md](./docs/composition.md) — full composition surface: the 23 primitives, run/stream, checkpointing
-- [docs/leaf-arm-spine.md](./docs/leaf-arm-spine.md) — the three-layer shape of a Fascicle flow and how to choose the right primitive at each layer
-- [docs/advanced-composition.md](./docs/advanced-composition.md) — the primitives to reach for last (`scope`/`stash`/`use`, `ensemble`, `tournament`, `improve`/`learn`) and when they earn their keep
-- [docs/api-reference.md](./docs/api-reference.md) — the public surface at a glance
-- [docs/configuration.md](./docs/configuration.md) — engine config, defaults, pricing, retries
-- [docs/providers.md](./docs/providers.md) — per-provider adapter notes
-- [docs/cli.md](./docs/cli.md) — the `claude_cli` subprocess adapter
-- [docs/cookbook.md](./docs/cookbook.md) — retries, fan-out, judges, HITL, tool loops
-- [docs/deliberation-as-composition.md](./docs/deliberation-as-composition.md) — how ensembles, tournaments, consensus, and adversarial loops decompose into the primitives
-- [docs/testing.md](./docs/testing.md) — testing flows with stub, script, capture, and loop engines
-- [docs/regression-testing-model-behavior.md](./docs/regression-testing-model-behavior.md) — regression-testing model behavior with mutation-tested judges and a committed score baseline
-- [docs/human-in-the-loop.md](./docs/human-in-the-loop.md) — suspend/resume approval over HTTP and streaming to a `useChat` UI via `fascicle/ui`
-- [docs/writing-a-harness.md](./docs/writing-a-harness.md) — building a runner around Fascicle
-- [docs/embedding-under-a-harness.md](./docs/embedding-under-a-harness.md) — running a Fascicle agent as somebody's child process
+- [docs/concepts.md](./docs/concepts.md) explains the ideas underneath, which are steps as values, trajectories, and cancellation
+- [docs/composition.md](./docs/composition.md) covers the whole composition surface, with the 23 primitives, `run` and `run.stream`, and checkpointing
+- [docs/leaf-arm-spine.md](./docs/leaf-arm-spine.md) describes the three layers of a Fascicle flow and how to choose the right primitive at each one
+- [docs/advanced-composition.md](./docs/advanced-composition.md) covers the primitives to reach for last (`scope`, `stash`, `use`, `ensemble`, `tournament`, `improve`, and `learn`) and when they earn their keep
+- [docs/api-reference.md](./docs/api-reference.md) lists the public surface at a glance
+- [docs/configuration.md](./docs/configuration.md) covers the engine's config, its defaults, pricing, and retries
+- [docs/providers.md](./docs/providers.md) has the notes for each provider's adapter
+- [docs/cli.md](./docs/cli.md) covers `claude_cli`, the adapter that runs the Claude Code CLI as a child process
+- [docs/cookbook.md](./docs/cookbook.md) has recipes for retries, fan-out, judges, human approval, and tool loops
+- [docs/deliberation-as-composition.md](./docs/deliberation-as-composition.md) shows how ensembles, tournaments, consensus, and adversarial loops break down into the primitives
+- [docs/testing.md](./docs/testing.md) covers testing a flow with the stub, script, capture, and loop engines
+- [docs/regression-testing-model-behavior.md](./docs/regression-testing-model-behavior.md) covers catching a change in how a model behaves, with judges that are themselves tested and a score baseline that you commit
+- [docs/human-in-the-loop.md](./docs/human-in-the-loop.md) covers pausing a run for a person's approval over HTTP, and streaming a run to a `useChat` UI through `fascicle/ui`
+- [docs/durable-runs.md](./docs/durable-runs.md) covers keeping a run in a store, so it can wait at a gate for hours and carry on in a fresh process, and which store to pick for one machine or a fleet
+- [docs/writing-a-harness.md](./docs/writing-a-harness.md) covers building a runner around Fascicle
+- [docs/embedding-under-a-harness.md](./docs/embedding-under-a-harness.md) covers running a Fascicle agent as somebody else's child process
+- [docs/protocols.md](./docs/protocols.md) lays ACP, MCP, and A2A side by side, and says which one to use
 - [docs/acp.md](./docs/acp.md) covers serving a flow as an agent that you talk to in Zed's agent panel, over the Agent Client Protocol
+- [docs/acp-sessions.md](./docs/acp-sessions.md) covers what an ACP session can add: model and effort pickers, the context ring, titles, threads kept between restarts, and a login
+- [docs/acp-coding.md](./docs/acp-coding.md) covers a coding agent over ACP: the workspace tools, modes, permission prompts, commands, and the editor's MCP servers
+- [docs/acp-relay.md](./docs/acp-relay.md) covers an ACP agent that hands each turn to a child agent and passes on what it does
 - [docs/mcp.md](./docs/mcp.md) covers both MCP bridges, with approval for a server's tools, auth, resources, and sampling
 - [docs/a2a.md](./docs/a2a.md) covers serving a flow as a network agent that other agents hand work to, over Agent2Agent, and calling one from a flow
 - [docs/web.md](./docs/web.md) covers the two tools that let an agent search the web and read a page, and how to keep one that holds private data from leaking it
-- [docs/troubleshooting.md](./docs/troubleshooting.md) — first-run errors and what they mean
-- [docs/comparison.md](./docs/comparison.md) — how Fascicle compares to LangChain, Mastra, and others
+- [docs/troubleshooting.md](./docs/troubleshooting.md) explains the errors you're likely to hit on a first run, and what they mean
+- [docs/comparison.md](./docs/comparison.md) compares Fascicle with LangChain, Mastra, and others
 - [docs/adoption-decision.md](./docs/adoption-decision.md) weighs whether to adopt Fascicle: the honest case, the risks, and when to reach for something else
-- [docs/roadmap.md](./docs/roadmap.md) — what has shipped, what is being considered, and what Fascicle deliberately will not do
-- [examples/](./examples/) — runnable reference flows; start with [examples/newsroom/main.ts](./examples/newsroom/main.ts), the vocabulary tour
-- [docs/viewer.md](./docs/viewer.md) — viewer details and transport options
-- [docs/grafana.md](./docs/grafana.md) — shipping a run's traces and metrics to a Grafana dashboard over OpenTelemetry
+- [docs/roadmap.md](./docs/roadmap.md) says what has shipped, what's being considered, and what Fascicle won't do on purpose
+- [examples/](./examples/) holds runnable reference flows, and [examples/newsroom/main.ts](./examples/newsroom/main.ts) is the place to start, since it tours the whole vocabulary
+- [docs/viewer.md](./docs/viewer.md) covers the viewer in detail, and the ways a run's events can reach it
+- [docs/grafana.md](./docs/grafana.md) covers sending a run's traces and metrics to a Grafana dashboard over OpenTelemetry
 
 ## Contributing
 
-Fascicle is early and not accepting outside pull requests yet. Bug reports and feature ideas via GitHub Issues are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+Fascicle is early, and it isn't accepting outside pull requests yet. Bug reports and feature ideas are welcome as GitHub Issues. [CONTRIBUTING.md](./CONTRIBUTING.md) says why, and it covers setting up a clone of the repo.
 
 ## Development
 
-This repo is a **single package**. The code is organized as deep modules under `src/` (`core`, `engine`, `composites`, `agents`, `adapters`, `mcp`, `acp`, `stdio`, `ui`, `otel`, `policy`, `process`, `schema`, `testing`, `viewer`, `web`), each reachable only through its barrel via the `#<module>` import alias. The umbrella surface at the `src/` root is what publishes to npm as `fascicle`. Architectural boundaries (for example, core cannot import adapters, engine imports core type-only, and no `process.env` outside the audited exceptions) are enforced by the ast-grep rules in `rules/` and a directory-level boundary DAG in `fallow.toml`. The 7 apps under `examples/*/` are separate workspace members that consume the library via `fascicle: workspace:*`.
+This repo is a **single package**. The code is split into modules under `src/` (`core`, `engine`, `composites`, `agents`, `adapters`, `mcp`, `acp`, `a2a`, `stdio`, `ui`, `otel`, `policy`, `process`, `schema`, `testing`, `viewer`, `web`), and another module reaches one only through its barrel, the `index.ts` that is its public face, by way of the `#<module>` import alias. The umbrella surface at the `src/` root is what publishes to npm as `fascicle`. The ast-grep rules in `rules/` and a map of which directory may import which in `fallow.toml` enforce the boundaries between them (for example, `core` can't import `adapters`, `engine` imports only types from `core`, and nothing reads `process.env` outside the audited exceptions). The 7 apps under `examples/*/` are separate workspace members that consume the library via `fascicle: workspace:*`.
 
 ```bash
 pnpm install
-pnpm check        # types, lint, structural rules, dead-code, tests, docs, spell
+pnpm check        # every default slot: types, lint, structural rules, dead code, tests, docs, prose, spelling, and more
 pnpm check:all    # adds Stryker mutation testing, the packaging gate, the walk through the course, and Playwright e2e (final gate)
 ```
 
-`pnpm check:all` is the single source of truth for "is this done?", and `pnpm check` is the faster loop you run while you work. Output lands in `.check/` (one JSON per check). See [AGENTS.md](./AGENTS.md) for the full contract and [CLAUDE.md](./CLAUDE.md) for Claude-specific notes.
+`pnpm check:all` is the single source of truth for "is this done?", and `pnpm check` is the faster loop you run while you work. It runs every default slot, which is every check except the opt-in ones that `check:all` adds and the dependency audit that only `pnpm check:security` runs. Each check writes its output to `.check/`, one JSON file apiece. [AGENTS.md](./AGENTS.md) has the full contract and names every slot, and [CLAUDE.md](./CLAUDE.md) has the notes for Claude Code.
 
 ## License
 

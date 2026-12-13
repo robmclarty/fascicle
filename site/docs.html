@@ -123,12 +123,12 @@ await run(flow, 1) // 4" style="background:transparent; color:#8a8278; font-fami
             <div style="display:flex; align-items:center; justify-content:space-between; padding:11px 16px; background:#26211b; border-bottom:1px solid #4a443c;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#8a8278;">brief-flow.ts</span><button onClick="{{ copy }}" data-orig="COPY" data-copy="import { create_engine, model_step, run, sequence, step } from 'fascicle'
 
 const engine = create_engine({
-  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY! } },
+  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY!, transport: 'native' } },
 })
 
 const flow = sequence([
   step('brief', (topic: string) => `Write a 2-sentence brief on: ${topic}`),
-  model_step({ engine, model: 'claude-sonnet-4-6', system: 'No preamble.' }),
+  model_step({ engine, model: 'claude-sonnet-5-5', system: 'No preamble.' }),
 ])
 
 try {
@@ -136,7 +136,7 @@ try {
 } finally {
   await engine.dispose()
 }" style="background:transparent; color:#8a8278; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; border:1px solid #4a443c; padding:4px 11px; cursor:pointer;">COPY</button></div>
-            <div style="white-space:pre; overflow-x:auto; background:#211C17; color:#E8DFCD; padding:20px; font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.85;"><span style="color:#A8336A;">import</span> { create_engine, model_step, run, sequence, step } <span style="color:#A8336A;">from</span> <span style="color:#D6982A;">'fascicle'</span><br><br><span style="color:#C0521F;">const</span> engine = <span style="color:#15a39a;">create_engine</span>({<br>  providers: { anthropic: { api_key: process.<span style="color:#15a39a;">env</span>.ANTHROPIC_API_KEY! } },<br>})<br><br><span style="color:#C0521F;">const</span> flow = <span style="color:#15a39a;">sequence</span>([<br>  <span style="color:#15a39a;">step</span>(<span style="color:#D6982A;">'brief'</span>, (topic: <span style="color:#15a39a;">string</span>) =&gt; <span style="color:#D6982A;">`Write a 2-sentence brief on: ${topic}`</span>),<br>  <span style="color:#15a39a;">model_step</span>({ engine, model: <span style="color:#D6982A;">'claude-sonnet-4-6'</span>, system: <span style="color:#D6982A;">'No preamble.'</span> }),<br>])<br><br><span style="color:#A8336A;">try</span> {<br>  console.<span style="color:#15a39a;">log</span>(<span style="color:#A8336A;">await</span> <span style="color:#15a39a;">run</span>(flow, <span style="color:#D6982A;">'Rust ownership'</span>))<br>} <span style="color:#A8336A;">finally</span> {<br>  <span style="color:#A8336A;">await</span> engine.<span style="color:#15a39a;">dispose</span>()<br>}</div>
+            <div style="white-space:pre; overflow-x:auto; background:#211C17; color:#E8DFCD; padding:20px; font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.85;"><span style="color:#A8336A;">import</span> { create_engine, model_step, run, sequence, step } <span style="color:#A8336A;">from</span> <span style="color:#D6982A;">'fascicle'</span><br><br><span style="color:#C0521F;">const</span> engine = <span style="color:#15a39a;">create_engine</span>({<br>  providers: { anthropic: { api_key: process.<span style="color:#15a39a;">env</span>.ANTHROPIC_API_KEY!, transport: <span style="color:#D6982A;">'native'</span> } },<br>})<br><br><span style="color:#C0521F;">const</span> flow = <span style="color:#15a39a;">sequence</span>([<br>  <span style="color:#15a39a;">step</span>(<span style="color:#D6982A;">'brief'</span>, (topic: <span style="color:#15a39a;">string</span>) =&gt; <span style="color:#D6982A;">`Write a 2-sentence brief on: ${topic}`</span>),<br>  <span style="color:#15a39a;">model_step</span>({ engine, model: <span style="color:#D6982A;">'claude-sonnet-5-5'</span>, system: <span style="color:#D6982A;">'No preamble.'</span> }),<br>])<br><br><span style="color:#A8336A;">try</span> {<br>  console.<span style="color:#15a39a;">log</span>(<span style="color:#A8336A;">await</span> <span style="color:#15a39a;">run</span>(flow, <span style="color:#D6982A;">'Rust ownership'</span>))<br>} <span style="color:#A8336A;">finally</span> {<br>  <span style="color:#A8336A;">await</span> engine.<span style="color:#15a39a;">dispose</span>()<br>}</div>
           </div>
 
           <div style="display:flex; gap:16px; margin-top:48px; flex-wrap:wrap;">
@@ -219,15 +219,15 @@ const output = await handle.result" style="background:transparent; color:#8a8278
                 <div style="font-family:'DM Serif Display',serif; font-size:28px; color:#C0521F;">Leaves</div>
                 <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#7A5230;">model_step · model_call · step · define_agent</div>
               </div>
-              <p style="font-size:15px; line-height:1.6; color:#3a342e; margin:10px 0 0;">One boundary each: a model role, a tool, a pure function. <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">model_step</span> is the default model boundary; reach for <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">model_call</span> only when the caller wants the envelope (usage, cost, tool calls). Give each model leaf a stable role id as the first line of its system prompt: stub engines route canned responses on it, and trajectory readers orient by it.</p>
-              <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#15706A; margin-top:10px;">RULE → if it's one call, keep it a leaf. A single leaf wrapped just for a span name is composition theater.</div>
+              <p style="font-size:15px; line-height:1.6; color:#3a342e; margin:10px 0 0;">One boundary each: a model role, a tool, a pure function. <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">model_step</span> is the default model boundary; reach for <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">model_call</span> only when the caller wants the full result (usage, cost, tool calls). Give each model leaf a stable role id as the first line of its system prompt: stub engines route canned responses on it, and trajectory readers orient by it.</p>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#15706A; margin-top:10px;">RULE → if it's one call, keep it a leaf. Don't wrap a single call in a flow just to give it a name in the trace. For example, a flow whose only content is one model_step adds nothing, so call the step directly.</div>
             </div>
             <div style="background:#EFE3CE; border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17; padding:22px 26px;">
               <div style="display:flex; align-items:baseline; gap:14px;">
                 <div style="font-family:'DM Serif Display',serif; font-size:28px; color:#15706A;">Arms</div>
                 <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#7A5230;">retry · timeout · fallback · checkpoint · map · parallel · sequence · ensemble_step · adversarial · consensus</div>
               </div>
-              <p style="font-size:15px; line-height:1.6; color:#3a342e; margin:10px 0 0;">A named composition around leaves: hardening, selection, verification, fan-out, straight pipes. The judgment composites return result envelopes; their <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">project</span> option unwraps at the source, so an arm presents a domain value instead of leaking its machinery downstream.</p>
+              <p style="font-size:15px; line-height:1.6; color:#3a342e; margin:10px 0 0;">A named composition around leaves: hardening, selection, verification, fan-out, straight pipes. Judgment arms such as <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">adversarial</span> and <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">consensus</span> return a result object that holds the answer plus bookkeeping (rounds used, votes, and so on). Their <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">project</span> option picks out the one value you want, so the next step receives, say, the final draft instead of the whole object.</p>
               <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#15706A; margin-top:10px;">RULE → an arm exists when a second primitive genuinely composes around a leaf.</div>
             </div>
             <div style="background:#EFE3CE; border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17; padding:22px 26px;">
@@ -361,6 +361,7 @@ const result = await engine.generate({ prompt: 'hello' })" style="background:tra
               </tbody>
             </table>
           </div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#7A5230; margin-top:14px;">✅ supported · ✅* supported on the ai_sdk transport only (every native transport refuses images) · ✗ not supported (claude_cli has no image input, and ollama and lmstudio drop reasoning effort on their default transport)</div>
 
           <h2 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:32px; margin:48px 0 16px;">Configure a provider</h2>
           <!-- tabs -->
@@ -457,21 +458,33 @@ class Component extends DCLogic {
 
   renderVals() {
     const sec = this.state.section;
+    const GH = 'https://github.com/robmclarty/fascicle/blob/main/docs/';
     const navDef = [
       { title: 'GET STARTED', items: [['getting-started', 'Getting started']] },
       { title: 'CORE', items: [['concepts', 'Concepts'], ['layers', 'Leaf · arm · spine'], ['primitives', 'Primitives']] },
       { title: 'ENGINE', items: [['configuration', 'Configuration'], ['providers', 'Providers'], ['errors', 'Errors']] },
+      { title: 'INTEGRATIONS (ON GITHUB)', items: [
+        ['protocols', 'Which protocol?', GH + 'protocols.md'],
+        ['acp', 'ACP (editors)', GH + 'acp.md'],
+        ['mcp', 'MCP (tools)', GH + 'mcp.md'],
+        ['a2a', 'A2A (agents)', GH + 'a2a.md'],
+        ['web', 'Web tools', GH + 'web.md'],
+        ['durable', 'Durable runs', GH + 'durable-runs.md'],
+        ['hitl', 'Human in the loop', GH + 'human-in-the-loop.md'],
+        ['testing', 'Testing', GH + 'testing.md'],
+        ['viewer', 'Viewer', GH + 'viewer.md'],
+      ] },
     ];
     const nav = navDef.map(g => ({
       title: g.title,
-      items: g.items.map(([key, label]) => {
+      items: g.items.map(([key, label, href]) => {
         const on = key === sec;
         return {
           label, weight: on ? '700' : '500',
           color: on ? '#211C17' : '#5a5249',
           bg: on ? '#EFE3CE' : 'transparent',
           bar: on ? '#C0521F' : 'transparent',
-          onClick: () => this.go(key),
+          onClick: href ? () => window.open(href, '_blank', 'noopener') : () => this.go(key),
         };
       }),
     }));
@@ -481,7 +494,7 @@ class Component extends DCLogic {
     const primDef = [
       ['step', 'LEAF', 'Lift a plain function into a Step<i, o>.', "step('double', (n: number) => n * 2)"],
       ['model_step', 'LEAF', 'The default model boundary: returns the answer itself, schema-validated when schema is set.', "model_step({\n  engine,\n  system: 'app/reviewer',\n  schema: review_schema,\n  id: 'review',\n})"],
-      ['model_call', 'LEAF', 'The envelope variant: returns the full GenerateResult (usage, cost, tool calls), or a slice of it via project.', "model_call({\n  engine,\n  model: 'claude-sonnet-4-6',\n  project: (r) => ({ text: r.content, cost: r.cost }),\n})"],
+      ['model_call', 'LEAF', 'The full-result variant: returns the whole GenerateResult (usage, cost, tool calls), or a slice of it via project.', "model_call({\n  engine,\n  model: 'claude-sonnet-5-5',\n  project: (r) => ({ text: r.content, cost: r.cost }),\n})"],
       ['sequence', 'ARM', 'Run A then B then C, threading each output into the next; literal tuples are joint-checked at compile time.', "sequence([\n  step('add', (n: number) => n + 1),\n  step('double', (n: number) => n * 2),\n])"],
       ['parallel', 'ARM', 'Run a named map of steps concurrently.', "parallel({\n  title: write_title,\n  body:  write_body,\n})"],
       ['map', 'ARM', 'Run do per item of items(input), with an optional concurrency cap.', "map({\n  items: (files: string[]) => files,\n  do: summarize,\n  concurrency: 4,\n})"],
@@ -490,11 +503,11 @@ class Component extends DCLogic {
       ['fallback', 'ARM', 'Run a backup step if the primary throws.', "fallback(primary, backup)"],
       ['timeout', 'ARM', 'Cancel an inner step after N milliseconds.', "timeout(slow_step, 10_000)"],
       ['checkpoint', 'ARM', 'Memoize a named inner step by key, via a store.', "checkpoint(expensive, {\n  key: (spec) => `build:${spec.hash}`,\n})"],
-      ['adversarial', 'ARM', 'Build, critique, loop until accept or max_rounds; project unwraps the envelope at the source.', "adversarial({\n  build:    draft,\n  critique: judge,\n  accept:   (c) => c['approved'] === true,\n  max_rounds: 3,\n  project: (r) => r.candidate,\n})"],
+      ['adversarial', 'ARM', 'Build, critique, loop until accept or max_rounds; project picks the value you want out of the result object.', "adversarial({\n  build:    draft,\n  critique: judge,\n  accept:   (c) => c['approved'] === true,\n  max_rounds: 3,\n  project: (r) => r.candidate,\n})"],
       ['ensemble_step', 'ARM', 'The primary pick-best: the scorer is itself a Step, e.g. a model judge with its own span.', "ensemble_step({\n  members: { a, b, c },\n  score: judge,\n  rank_by: (r) => r.score,\n  project: (e) => e.winner,\n})"],
       ['consensus', 'ARM', 'Run all members each round; accept when your agree(results) predicate holds.', "consensus({\n  members: { a, b, c },\n  agree: (r) => new Set(Object.values(r)).size === 1,\n  max_rounds: 3,\n  project: (r) => r.result,\n})"],
       ['suspend', 'ARM', 'Pause for external input; drive with run.until_suspended and resume via the returned closure.', "suspend({\n  id: 'approve',\n  on: (input) => notify(input),\n  resume_schema: z.object({ approved: z.boolean() }),\n  combine: (input, r) => r.approved ? 'ship' : 'hold',\n})"],
-      ['gate', 'ARM', 'Checkpoint-then-suspend approval envelope: persist paid work, then pause for approval; resume returns the inner result unchanged.', "gate(expensive_build, {\n  id: 'ship',\n  store: filesystem_store({ root_dir: '.gates' }),\n})"],
+      ['gate', 'ARM', 'Checkpoint-then-suspend approval wrapper: persist paid work, then pause for approval; resume returns the inner result unchanged.', "gate(expensive_build, {\n  id: 'ship',\n  store: filesystem_store({ root_dir: '.gates' }),\n})"],
       ['compose', 'ARM', 'Label a composite so it shows up by intent in trajectories.', "compose(sequence([\n  fetch_sources,\n  summarize,\n]), { name: 'research' })"],
       ['chain', 'SPINE', 'Named steps over a growing typed record: .step binds, .stage concludes a phase, .output projects. One per flow.', "chain<string, 'brief'>('brief')\n  .step('outline', ({ brief }, ctx) => ctx.call(outliner, brief), { arm: outliner })\n  .step('draft', ({ outline }, ctx) => ctx.call(writer, outline), { arm: writer })\n  .output(({ brief, draft }) => `${brief}: ${draft}`)"],
       ['branch', 'SPINE', 'Route on when(input): then or otherwise.', "branch({\n  when: (x) => x.score > 0.5,\n  then: ship_step,\n  otherwise: revise_step,\n})"],
@@ -513,12 +526,12 @@ class Component extends DCLogic {
     });
 
     // ---- capability matrix ----
-    const Y = '\u2705', N = '\u2014';
+    const Y = '\u2705', N = '\u2717';
     const accents = ['#C0521F', '#15706A', '#A8336A', '#7A5230'];
     const mrow = (name, i, img, reason) => ({ name, accent: accents[i % 4], bg: i % 2 ? '#EFE3CE' : '#F4EBDB', text: Y, tools: Y, schema: Y, streaming: Y, image: img, reasoning: reason });
     const matrix = [
-      mrow('anthropic', 0, Y, Y), mrow('openai', 1, Y, Y), mrow('google', 2, Y, Y), mrow('openrouter', 3, Y, Y),
-      mrow('bedrock', 0, Y, Y), mrow('ollama', 1, N, N), mrow('lmstudio', 2, N, N), mrow('claude_cli', 3, N, Y),
+      mrow('anthropic', 0, Y + '*', Y), mrow('openai', 1, Y + '*', Y), mrow('google', 2, Y, Y), mrow('openrouter', 3, Y + '*', Y),
+      mrow('bedrock', 0, Y, Y), mrow('ollama', 1, Y + '*', N), mrow('lmstudio', 2, Y + '*', N), mrow('claude_cli', 3, N, Y),
     ];
 
     // ---- effort table ----
@@ -533,13 +546,13 @@ class Component extends DCLogic {
 
     // ---- provider tabs + active panel ----
     const provDef = {
-      anthropic: { peer: 'pnpm add ai @ai-sdk/anthropic', note: "Effort goes to the AI SDK's reasoning option, which @ai-sdk/anthropic maps per model. Pass a concrete model id; no opus/sonnet shorthand on this transport.", code: ['import { create_engine } from \'fascicle\'', '', 'const engine = create_engine({', '  providers: {', '    anthropic: { api_key: process.env.ANTHROPIC_API_KEY! },', '  },', '})', '', 'await engine.generate({', '  model: \'claude-sonnet-4-6\',', '  prompt: \'say hi\',', '  effort: \'medium\',', '})'] },
+      anthropic: { peer: 'pnpm add ai @ai-sdk/anthropic', note: "Effort goes to the AI SDK's reasoning option, which @ai-sdk/anthropic maps per model. Pass a concrete model id; no opus/sonnet shorthand on this transport.", code: ['import { create_engine } from \'fascicle\'', '', 'const engine = create_engine({', '  providers: {', '    anthropic: { api_key: process.env.ANTHROPIC_API_KEY! },', '  },', '})', '', 'await engine.generate({', '  model: \'claude-sonnet-5-5\',', '  prompt: \'say hi\',', '  effort: \'medium\',', '})'] },
       openai: { peer: 'pnpm add ai @ai-sdk/openai', note: "Effort goes to the AI SDK's reasoning option, which @ai-sdk/openai passes on as reasoningEffort; non-reasoning models drop it silently.", code: ['const engine = create_engine({', '  providers: {', '    openai: {', '      api_key: process.env.OPENAI_API_KEY!,', '      organization: process.env.OPENAI_ORGANIZATION,', '    },', '  },', '})', '', 'await engine.generate({', '  provider: \'openai\',', '  model: \'gpt-4o\',', '  prompt: \'say hi\',', '})'] },
-      google: { peer: 'pnpm add ai @ai-sdk/google', note: "Effort goes to the AI SDK's reasoning option, which @ai-sdk/google maps per model: a thinkingLevel for Gemini 3, a thinkingBudget for Gemini 2.5.", code: ['const engine = create_engine({', '  providers: {', '    google: { api_key: process.env.GOOGLE_API_KEY! },', '  },', '})', '', 'await engine.generate({', '  provider: \'google\',', '  model: \'gemini-2.5-pro\',', '  prompt: \'say hi\',', '})'] },
-      openrouter: { peer: 'pnpm add ai @openrouter/ai-sdk-provider', note: "Model ids use the provider/model slug OpenRouter expects. Effort maps to the OpenRouter reasoning.effort field.", code: ['const engine = create_engine({', '  providers: {', '    openrouter: {', '      api_key: process.env.OPENROUTER_API_KEY!,', '      x_title: \'your-app\',', '    },', '  },', '})', '', 'await engine.generate({', '  provider: \'openrouter\',', '  model: \'anthropic/claude-sonnet-4.5\',', '  prompt: \'hi\',', '})'] },
-      bedrock: { peer: 'pnpm add ai @ai-sdk/amazon-bedrock', note: "region is required. Supply a Bedrock API key, SigV4 keys, or use_credential_chain: true for the AWS credential chain; omitting all reads only AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Model ids pass through verbatim, including the trailing :0 version suffix.", code: ['const engine = create_engine({', '  providers: {', '    bedrock: {', '      region: process.env.AWS_REGION!,', '      // or: use_credential_chain: true for the AWS chain', '      access_key_id: process.env.AWS_ACCESS_KEY_ID,', '      secret_access_key: process.env.AWS_SECRET_ACCESS_KEY,', '    },', '  },', '})', '', 'await engine.generate({', '  provider: \'bedrock\',', '  model: \'us.anthropic.claude-sonnet-4-20250514-v1:0\',', '  prompt: \'say hi\',', '  effort: \'low\',', '})'] },
-      ollama: { peer: 'pnpm add ai ai-sdk-ollama', note: "Local only. No API key; base_url required. No reasoning or image input.", code: ['const engine = create_engine({', '  providers: {', '    ollama: { base_url: \'http://localhost:11434\' },', '  },', '})', '', 'await engine.generate({', '  provider: \'ollama\',', '  model: \'llama3.2:3b\',', '  prompt: \'write a haiku\',', '})'] },
-      lmstudio: { peer: 'pnpm add ai @ai-sdk/openai-compatible', note: "OpenAI-compatible local server on a local port (base_url ends in /v1). Same constraints as Ollama.", code: ['const engine = create_engine({', '  providers: {', '    lmstudio: { base_url: \'http://localhost:1234/v1\' },', '  },', '})', '', 'await engine.generate({', '  provider: \'lmstudio\',', '  model: \'qwen2.5-coder-7b-instruct\',', '  prompt: \'refactor this\',', '})'] },
+      google: { peer: 'pnpm add ai @ai-sdk/google', note: "Effort goes to the AI SDK's reasoning option, which @ai-sdk/google maps per model: a thinkingLevel for Gemini 3, a thinkingBudget for Gemini 2.5.", code: ['const engine = create_engine({', '  providers: {', '    google: { api_key: process.env.GOOGLE_API_KEY! },', '  },', '})', '', 'await engine.generate({', '  provider: \'google\',', '  model: \'gemini-3.8-flash\',', '  prompt: \'say hi\',', '})'] },
+      openrouter: { peer: 'pnpm add ai @openrouter/ai-sdk-provider', note: "Model ids use the provider/model slug OpenRouter expects. Effort maps to the OpenRouter reasoning.effort field.", code: ['const engine = create_engine({', '  providers: {', '    openrouter: {', '      api_key: process.env.OPENROUTER_API_KEY!,', '      x_title: \'your-app\',', '    },', '  },', '})', '', 'await engine.generate({', '  provider: \'openrouter\',', '  model: \'anthropic/claude-sonnet-5.5\',', '  prompt: \'hi\',', '})'] },
+      bedrock: { peer: 'pnpm add ai @ai-sdk/amazon-bedrock', note: "region is required. Supply a Bedrock API key, SigV4 keys, or use_credential_chain: true for the AWS credential chain; omitting all reads only AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Model ids pass through verbatim, including the trailing :0 version suffix.", code: ['const engine = create_engine({', '  providers: {', '    bedrock: {', '      region: process.env.AWS_REGION!,', '      // or: use_credential_chain: true for the AWS chain', '      access_key_id: process.env.AWS_ACCESS_KEY_ID,', '      secret_access_key: process.env.AWS_SECRET_ACCESS_KEY,', '    },', '  },', '})', '', 'await engine.generate({', '  provider: \'bedrock\',', '  model: \'us.anthropic.claude-sonnet-5-5\',', '  prompt: \'say hi\',', '  effort: \'low\',', '})'] },
+      ollama: { peer: 'pnpm add ai ai-sdk-ollama', note: "Local only. No API key; base_url required. No reasoning effort. Image input works on the ai_sdk transport only; transport: 'native' refuses images.", code: ['const engine = create_engine({', '  providers: {', '    ollama: { base_url: \'http://localhost:11434\' },', '  },', '})', '', 'await engine.generate({', '  provider: \'ollama\',', '  model: \'llama3.2:3b\',', '  prompt: \'write a haiku\',', '})'] },
+      lmstudio: { peer: 'pnpm add ai @ai-sdk/openai-compatible', note: "OpenAI-compatible local server on a local port (base_url ends in /v1). Same constraints as Ollama: no reasoning effort, and image input on the ai_sdk transport only.", code: ['const engine = create_engine({', '  providers: {', '    lmstudio: { base_url: \'http://localhost:1234/v1\' },', '  },', '})', '', 'await engine.generate({', '  provider: \'lmstudio\',', '  model: \'qwen2.5-coder-7b-instruct\',', '  prompt: \'refactor this\',', '})'] },
       claude_cli: { peer: '# no peer: spawns the `claude` binary', note: "Piggybacks on your local authenticated session. The one transport that resolves bare opus/sonnet/haiku tokens itself.", code: ['const engine = create_engine({', '  providers: {', '    claude_cli: { auth_mode: \'oauth\' },', '  },', '  defaults: { provider: \'claude_cli\', model: \'sonnet\' },', '})', '', 'await engine.generate({ prompt: \'say hi\' })'] },
     };
     const order = ['anthropic', 'openai', 'google', 'openrouter', 'bedrock', 'ollama', 'lmstudio', 'claude_cli'];
@@ -575,6 +588,10 @@ class Component extends DCLogic {
       ['provider_auth_error', 'a 401 on either transport, or a claude_cli session that is not logged in'],
       ['tool_approval_denied_error', "a denied approval under tool_error_policy: 'throw', or a tool that needs approval with no on_tool_approval set"],
       ['claude_cli_error', 'subprocess failure in the claude_cli provider'],
+      ['turn_timeout_error', 'one model turn running past turn_timeout_ms'],
+      ['flow_changed_error', 'a durable run continued on a flow of another shape than the one it started on'],
+      ['run_not_found_error', 'resuming a durable run that was never started'],
+      ['bench_suspend_error', 'a bench case whose flow suspended, because bench cannot resume it'],
     ];
     const errors = edef.map(([name, by], i) => ({ name, by, bg: i % 2 ? '#EFE3CE' : '#F4EBDB' }));
 

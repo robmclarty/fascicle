@@ -49,7 +49,9 @@ type ProviderConfigMap = {
 };
 ```
 
-A provider that's absent from `providers` throws `provider_not_configured_error` at call time — constructing an engine without a provider doesn't fail; the failure is deferred to the first `generate` against it.
+`claude_cli` runs the `claude` binary as a subprocess, so it has settings the others don't, such as `omit_env` (names the subprocess never sees) and `sandbox` (hold its commands to a list of domains and the working directory). [cli.md](./cli.md#provider-config) lists every field, [Env Inheritance](./cli.md#env-inheritance) explains what the subprocess inherits, and [Sandboxing](./cli.md#sandboxing) covers the policy.
+
+A provider that's absent from `providers` throws `provider_not_configured_error` at call time. Constructing an engine without a provider doesn't fail, and the failure is deferred to the first `generate` against it.
 
 Five providers take an optional `transport` selector. `'ai_sdk'` (the default) wraps that provider's AI SDK peer, and `'native'` talks to the provider's own API directly over `fetch` with no peer to install. `anthropic` native targets the Messages API. `openai`, `openrouter`, and `lmstudio` native ride a shared OpenAI Chat Completions core, and `ollama` native targets its own `/api/chat` endpoint. The provider name, pricing keys, and effort levels are the same on either transport, though each one puts a level on the wire its own way. See [providers.md](./providers.md#transport-picking-a-depth-1-backend).
 
@@ -117,7 +119,7 @@ The factory and adapter types (`ProviderFactory`, `ProviderAdapter`, `AiSdkProvi
 
 ## Registering a Provider after Construction: `with_providers`
 
-No mutable runtime registry exists. When a provider only becomes known to you *after* the engine is built — a plugin that loads late, a tenant-supplied backend, a credential resolved by an async bootstrap — derive a new engine instead of mutating the old one:
+No mutable runtime registry exists. When a provider only becomes known to you *after* the engine is built (a plugin that loads late, a tenant-supplied backend, a credential resolved by an async bootstrap), derive a new engine instead of mutating the old one:
 
 ```ts
 const base = create_engine({
@@ -134,7 +136,7 @@ const extended = base.with_providers(
 `with_providers(providers, custom_providers?)` returns a **new** engine whose config is the base engine's config with `providers` and `custom_providers` shallow-merged by name over the originals (a same-named entry overrides). This keeps engines value-like: a mutable registry would make an engine's behavior depend on *when* you call it and blur which engine owns which adapters, so derivation is the answer instead.
 
 - **The original engine is untouched.** `base` keeps exactly the providers, adapters, and pricing it had, and only `extended` sees the additions.
-- **Everything else carries forward.** Construction-time pricing, `defaults`, and retry policy are inherited unchanged. (Runtime `register_price` mutations are *not* — derivation is a pure function of the construction config, so re-register on the derived engine if you need them.)
+- **Everything else carries forward.** Construction-time pricing, `defaults`, and retry policy are inherited unchanged. (Runtime `register_price` mutations are *not*, because derivation is a pure function of the construction config, so re-register on the derived engine if you need them.)
 - **Same rules re-run.** The merged config is re-validated with the same custom-first resolution and the same built-in shadow-throw; adding `{ openai: … }` to `custom_providers` still throws `engine_config_error`.
 - **Fresh adapters, independent disposal.** Every adapter in the derived engine is constructed fresh from the merged config, including the ones the base already had. `extended.dispose()` tears down only the derived engine's adapters; `base` stays live, and vice versa. Dispose each engine you build.
 
@@ -166,10 +168,10 @@ The published library stays free of ambient env reads (the `no-process-env-in-co
 
 ## Model and Provider: Two Axes
 
-A model call has two orthogonal inputs, and they're the *only* inputs — there's no name resolution, alias table, or family catalog in between:
+A model call has two orthogonal inputs, and they're the *only* inputs. No name resolution, alias table, or family catalog sits in between:
 
-- **`model`** — *which* model, as an **opaque string** passed verbatim to the provider as its `model_id`. Use whatever id the provider expects (`claude-opus-4-8`, `gpt-4o`, `us.anthropic.claude-sonnet-4-20250514-v1:0`, `qwen3-coder:30b`). Fascicle doesn't interpret, rewrite, or maintain model names; a bad id surfaces as the provider's own "not found" error.
-- **`provider`** — *how* to reach it (the transport), so `anthropic`, `openai`, `google`, `ollama`, `lmstudio`, `openrouter`, `bedrock`, `claude_cli`.
+- **`model`**: *which* model, as an **opaque string** passed verbatim to the provider as its `model_id`. Use whatever id the provider expects (`claude-opus-5-5`, `gpt-6.1-sol`, `us.anthropic.claude-sonnet-4-20250514-v1:0`, `qwen3-coder:30b`). Fascicle doesn't interpret, rewrite, or maintain model names; a bad id surfaces as the provider's own "not found" error.
+- **`provider`**: *how* to reach it (the transport), so `anthropic`, `openai`, `google`, `ollama`, `lmstudio`, `openrouter`, `bedrock`, `claude_cli`.
 
 Both are accepted per-call on `generate(opts)` / `model_call({ ... })` and as engine defaults (`defaults.model`, `defaults.provider`). The remaining caller-shaped generation knobs (`temperature`, `max_tokens`, `top_p`, `turn_timeout_ms`, `prepare_step`) also ride per-call on both; all but `prepare_step` can be set as engine defaults too, with the per-call value winning.
 
@@ -177,9 +179,9 @@ Both are accepted per-call on `generate(opts)` / `model_call({ ... })` and as en
 
 No resolution step runs. `model` is sent straight through as the provider's `model_id`, and `provider` selects the adapter. The provider axis is resolved first, in this order: per-call `provider`, else `defaults.provider`, else the sole configured provider. With several providers configured and neither a per-call `provider` nor a default, nothing falls back. `generate` throws `provider_required_error` ("no provider specified: pass `provider` to generate() or set `defaults.provider`", naming the configured providers). If `model` is omitted and no `defaults.model` is set, `generate` throws `model_required_error`. A `provider` with no adapter configured on the engine throws `provider_not_configured_error`.
 
-Neither a `provider:model` colon shorthand nor an `opus`/`sonnet` family shorthand exists — pass the provider's real id (look it up in the provider's own docs). One exception: the `claude_cli` transport forwards the bare token to the CLI, which resolves `opus`/`sonnet`/`haiku` to the latest itself, so those still work for that provider.
+Neither a `provider:model` colon shorthand nor an `opus`/`sonnet` family shorthand exists, so pass the provider's real id (look it up in the provider's own docs). One exception: the `claude_cli` transport forwards the bare token to the CLI, which resolves `opus`/`sonnet`/`haiku` to the latest itself, so those still work for that provider.
 
-If you want short names of your own, keep a plain map in your harness and look the id up before you call `generate` — Fascicle owns no such table on purpose.
+If you want short names of your own, keep a plain map in your harness and look the id up before you call `generate`. Fascicle owns no such table on purpose.
 
 ## Pricing
 
@@ -202,17 +204,17 @@ Default pricing ships for a set of common concrete ids (current Claude, GPT, and
 const engine = create_engine({
   providers: { ... },
   pricing: {
-    'anthropic:claude-opus-4-8': {
-      input_per_million: 15,
-      output_per_million: 75,
-      cache_write_per_million: 18.75,
-      cached_input_per_million: 1.5,
+    'anthropic:claude-opus-5-5': {
+      input_per_million: 4,
+      output_per_million: 20,
+      cache_write_per_million: 5,
+      cached_input_per_million: 0.2,
     },
   },
 });
 
-engine.register_price('openai', 'gpt-4o', {
-  input_per_million: 2.5,
+engine.register_price('openai', 'gpt-6.1-sol', {
+  input_per_million: 2,
   output_per_million: 10,
 });
 ```
@@ -295,9 +297,10 @@ The legacy top-level `default_retry`, `default_effort`, and `default_max_steps` 
 
 ## Retry Policy
 
-Retries apply only to provider-side failures — 429 rate limits, 5xx errors, network failures, and turn-timeout expiry. The default:
+Retries apply only to provider-side failures: 429 rate limits, 5xx errors, network failures, and turn-timeout expiry. The built-in default is below. It is not exported, so copy the values into your own `RetryPolicy` if you want to start from them:
 
 ```ts
+// the built-in default (not exported)
 const DEFAULT_RETRY: RetryPolicy = {
   max_attempts: 4,
   initial_delay_ms: 1_000,
@@ -307,6 +310,10 @@ const DEFAULT_RETRY: RetryPolicy = {
 ```
 
 `max_attempts` counts the first try, so the default waits three times, for 1 to 2 s, then 2 to 3 s, then 4 to 5 s, which comes to 7 to 10 s in all before the turn throws. That rides out a short blip. A provider that answers 503 for tens of seconds at a time, as Bedrock can, wants more attempts or a longer base, and a call that passes its own `abort` is cut off mid-wait whatever the policy says.
+
+![Knocks on a door with growing gaps between them](./images/knocks-on-a-door.svg)
+
+*`DEFAULT_RETRY` knocks four times with growing, jittered gaps, a `Retry-After` sign makes it wait longer, and once a chunk reaches `on_chunk` it stops knocking.*
 
 Override it per engine or per call:
 
@@ -334,7 +341,8 @@ The rules:
 - Backoff is exponential with jitter (`initial_delay_ms * 2^attempt + jitter`), capped at `max_delay_ms`. A `Retry-After` on a 429 or a 5xx outranks that cap, so you wait the longer of the computed backoff and the server's value. HTTP defines the header for a 503 as well as a 429, and a server that's shedding load uses it to tell you when to come back.
 - A network failure is one whose error, or an error down its chain of `cause`s, carries the code of a connection that was refused, reset, or timed out, or of a host that didn't resolve, with undici's `UND_ERR_HEADERS_TIMEOUT`, `UND_ERR_BODY_TIMEOUT`, and `UND_ERR_SOCKET` among them. The AI SDK wraps a failed fetch in an error that keeps undici's as its `cause`, so when your `ai_sdk` turn times out waiting for headers, it retries the way a native one does.
 - Abort interrupts backoff waits and throws `aborted_error`.
-- A turn doesn't retry once a chunk has reached your `on_chunk`, since a retry would hand you output that you already have. The orchestrator enforces that boundary, and the turn fails with a `provider_error` whose message opens `stream interrupted` and ends by saying that it wasn't retried because `on_chunk` had already received output, so the whole call is yours to retry. When the server itself reported the failure in its stream, the native transports keep its words on the error as `.provider_message`, with nothing of the engine's around them, so you can show them as they are. The error that the adapter threw is the `.cause`. With no `on_chunk`, nothing reached you, so a turn that fails partway through its stream retries like any other failure, and a stream that ends before its closing event counts as a network failure.
+- **With `on_chunk`:** a turn doesn't retry once a chunk has reached your callback, since a retry would hand you output that you already have. The orchestrator enforces that boundary, and the turn fails with a `provider_error` whose message opens `stream interrupted` and ends by saying that it wasn't retried because `on_chunk` had already received output, so the whole call is yours to retry. When the server itself reported the failure in its stream, the native transports keep its words on the error as `.provider_message`, with nothing of the engine's around them, so you can show them as they are. The error that the adapter threw is the `.cause`.
+- **Without `on_chunk`:** nothing reached you, so a turn that fails partway through its stream retries like any other failure, and a stream that ends before its closing event counts as a network failure.
 - Every `ai_sdk` and native turn asks for a stream, whether or not you pass `on_chunk` (a native one when its adapter supports streaming). Node's `fetch` gives up on a response whose headers take more than 300 seconds, and a turn that streams sends its headers at once, so a long turn outlives that limit. undici still allows 300 seconds of silence between chunks, which a model that's generating doesn't come near.
 - Exhaustion throws `rate_limit_error` (for 429s) or `provider_error` (for 5xx / network). Both carry `.status`, `.attempts`, and `.cause`, which is the error that the last attempt threw, and `provider_error` carries the response `.body` and `.cause_kind` as well. The message says what the retry did, then the status, then what the provider said, as in `provider_5xx after 4 attempts (status 503): Service Unavailable`. On the `ai_sdk` transport `.cause` is the SDK's `APICallError`, which holds the request it sent, so scrub it before you log it whole.
 - A failure whose kind `retry_on` leaves out throws the same typed error after one attempt. Its message says so and ends with the kind to add, as in `provider_5xx left out of retry_on (status 503): Service Unavailable: add 'provider_5xx' to retry.retry_on to retry it`. Two failures arrive as errors of their own and are rethrown as they are, without that ending. One is `turn_timeout_error`, and the other is a native transport's connection failure, whose message opens `<provider> native: network failure`. When you see either with a narrowed `retry_on`, the kind to add is `'timeout'` or `'network'`.
@@ -446,7 +454,7 @@ Local runtimes (Ollama's native API, LM Studio's `/v1`) frequently mis-serialize
 
 - `tool_call_repair_attempts` budgets salvage passes. It defaults to `3` on `ollama` and `lmstudio`, on either transport, and to `0` (off) on every other provider, which includes the `openai` provider pointed at a local server. A value on the call wins, then `defaults.tool_call_repair_attempts`, so a `0` at either place turns salvage off on those two as well. When a step returns text but no structured calls, the engine scans the text for a call in Hermes (`<tool_call>{...}</tool_call>`), bare/`json`-fenced (`{"name":..., "arguments":{...}}`), or Qwen3-Coder XML form. A candidate runs only if its name resolves in that call's tools **and** its arguments validate against the tool's `input_schema`, so an ordinary answer that merely contains JSON never triggers it. A salvaged call runs the normal execute path and is marked `salvaged` on its `ToolCallRecord` (with `salvaged_format`) and via a `tool_call_salvaged` trajectory event. The budget is shared across the whole `generate` call, including schema-repair passes, and each salvaged turn spends one of it. A runtime that never returns a structured call spends the default in three turns, so give it a budget the size of the loop.
 - `max_tool_calls_per_step` (default unlimited, must be `>= 1`) executes only the first N calls of a step and drops the rest for that turn. A call to a tool that's flagged `read_only: true` doesn't count, so a turn can make several reads and still make only one write or command. The first counted call past the cap is dropped, and so is every call after it, read-only or not, so what runs is always the start of what the model asked for. Dropped calls surface as `ToolCallRecord`s with `error.message: 'dropped_max_tool_calls_per_step'` and a `tool_calls_dropped` event. When the loop goes on, one user message after the step's tool results names each dropped call with its input, so the model knows what didn't run, as in `1 call didn't run, because max_tool_calls_per_step allows 1 per turn: write_file({"path":"a.ts"}). Make it again, no more than 1 per turn.` Set it to `1` for runtimes that mishandle parallel tool calls.
-- `truncated_turn_policy` (default `'stop'`) decides what happens to a turn that reaches its output limit before it makes a tool call. The loop stops at the first turn that makes no call, so under `'stop'` such a turn ends the session with `finish_reason: 'length'`, which makes `max_tokens` useless as a per-turn cap on a thinking model. Under `'continue'`, on a call with tools and with a step left, the loop sends back whatever text the turn showed (never its reasoning, and nothing at all when it showed only whitespace), adds a user message that says the turn was cut off at the limit and asks for the next tool call or the final answer, and asks for another turn, which counts toward `max_steps`. The turn's `StepRecord` says `truncated: true`, and a `turn_truncated` event records its `output_tokens` and the `max_tokens` that the call set. Ollama counts a model's thinking against `num_predict`, which is where `max_tokens` goes, so on Ollama a capped turn usually comes back with no text at all.
+- `truncated_turn_policy` (default `'stop'`) decides what happens to a turn that reaches its output limit before it makes a tool call. The loop stops at the first turn that makes no call, so under `'stop'` such a turn ends the session with `finish_reason: 'length'`, which makes `max_tokens` useless as a per-turn cap on a thinking model. Under `'continue'`, on a call with tools and with a step left, the loop sends back whatever text the turn showed (never its reasoning, and nothing at all when it showed only whitespace). It adds a user message that says the turn was cut off at the limit and asks for the next tool call or the final answer, and then it asks for another turn, which counts toward `max_steps`. The turn's `StepRecord` says `truncated: true`, and a `turn_truncated` event records its `output_tokens` and the `max_tokens` that the call set. Ollama counts a model's thinking against `num_predict`, which is where `max_tokens` goes, so on Ollama a capped turn usually comes back with no text at all.
 
 Another lever lives on the tool itself instead of in `generate` options. Flag a designated `finish` tool `ends_turn: true` and a successful call to it ends the loop deterministically instead of feeding the result back for another model turn. This turns a soft `finish` convention into a hard stop, which matters most for weak local models that otherwise waste a turn (or fail to stop). A denied, invalid, dropped, or throwing terminal call doesn't end the loop; only a successful one does, and it wins over a coincident `max_steps` cap. See the [cookbook](./cookbook.md#tool-loops).
 
@@ -568,7 +576,7 @@ const engine = create_engine({
   },
   defaults: {
     provider: 'anthropic',
-    model: 'claude-sonnet-4-6',
+    model: 'claude-sonnet-5-5',
     effort: 'low',
     max_steps: 8,
     retry_policy: { max_attempts: 5, initial_delay_ms: 250, max_delay_ms: 10_000, retry_on: ['rate_limit', 'provider_5xx'] },

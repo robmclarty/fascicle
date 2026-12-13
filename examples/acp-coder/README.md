@@ -9,7 +9,19 @@ first, as often as the session's mode says to, and
 [prompts/coder.md](./prompts/coder.md) is the system prompt that tells the
 model how to work.
 
-![Zed's agent panel running acp-coder: after "Always allow pnpm test this session", the prompts to run the tests again and once more each run pnpm test without asking](./screenshot.png)
+![Zed's agent panel running acp-coder](./screenshot.png)
+
+The screenshot predates the login prompt and the model picker, so Zed's toolbar has changed since.
+
+## What It Teaches
+
+Use this when you want to see a real coding agent in an editor: one model call that holds the workspace tools, a permission prompt before anything risky, and threads that survive a restart. It is the reference for what `serve_acp` can do once you give it file and command tools. If you only need to see a flow answer in Zed, start with [acp-agent](../acp-agent/).
+
+## What You Need
+
+- Zed, with a custom agent server entry (shown below).
+- An OpenRouter key (`OPENROUTER_API_KEY`), or the key for the provider that you pick with `--provider` (the table in [engines.ts](../acp-agent/engines.ts) lists them). You can also leave the key out and use the agent's own login.
+- pnpm and Node 24 or newer.
 
 It answers with `anthropic/claude-sonnet-5.5` on OpenRouter unless `--model`
 names another model. Each `--model` you give adds one to Zed's model picker,
@@ -17,7 +29,7 @@ and a thread starts on the first. `--provider` switches the provider through the
 switch that [acp-agent](../acp-agent/) uses, and its
 [engines.ts](../acp-agent/engines.ts) lists the providers and the key that
 each one reads. [docs/acp.md](../../docs/acp.md) covers what a turn carries
-and where credentials come from.
+and where credentials come from, and [docs/acp-coding.md](../../docs/acp-coding.md) covers the workspace tools, the modes, and the permission prompts.
 
 ## Flow
 
@@ -29,7 +41,7 @@ sequence        built for each session, since its tools and approvals belong to 
                 tools, up to 100 steps a turn
 ```
 
-## What a command can reach
+## What a Command Can Reach
 
 The file tools stop at the workspace. A path outside the folder Zed opened
 comes back as an error that the model reads and passes on. A command is
@@ -42,7 +54,7 @@ Commands inherit the agent's environment, minus the API keys that
 `command_env`, so a command the model runs can't read the key that the model
 runs on.
 
-## MCP servers
+## MCP Servers
 
 The MCP servers you've configured in Zed reach the model beside the
 workspace tools, each tool named `mcp__<server>__<tool>`. A server's call can
@@ -52,7 +64,7 @@ rest of the thread. A server that fails to start is left out of the thread
 with a warning on the agent's stderr, which Zed also shows as a notice at
 the thread's first prompt, and the thread carries on without it.
 
-## Threads and the context ring
+## Threads and the Context Ring
 
 Threads are kept under `~/.local/state/fascicle-acp-coder/sessions`, or
 under `$XDG_STATE_HOME` when that's set, so Zed can open one again after the
@@ -68,7 +80,7 @@ the window that your provider lists for the model. With more than one
 `--model`, the one window stands for all of them, so give the smallest.
 Without the flag, Zed draws no ring.
 
-## Logging in
+## Logging In
 
 The provider's key can sit in the `env` of the agent server entry, as the
 entry below has it, and nothing more is needed. Leave it out, and a new
@@ -90,7 +102,7 @@ pnpm exec tsx examples/acp-coder/main.ts --login
 A client that shows no login prompt for a thread it reopens, as kandev
 doesn't, needs the key in `env`.
 
-## How hard it thinks
+## How Hard It Thinks
 
 `--effort` sets how hard the model thinks before it answers. It takes `low`,
 `medium`, `high`, `xhigh`, or `max`, and it's unset by default. `none` is the
@@ -107,7 +119,9 @@ to think less.
 
 To set it in Zed, add `"--effort", "high"` to the `args` of the entry below.
 
-## Prompt caching
+This agent has no effort picker. It doesn't pass an `efforts` list to `serve_acp`, so Zed shows no effort option in the toolbar, and the effort is fixed for the whole run by the flag. [acp-agent](../acp-agent/) shows the picker, and [docs/acp-sessions.md](../../docs/acp-sessions.md#effort) explains how to add one.
+
+## Prompt Caching
 
 Every step of a coding turn sends the whole session back to the model,
 system prompt and workspace tools included, so a long turn pays for the same
@@ -198,7 +212,7 @@ Two more checks round it out. Switch to Auto, ask for a change and a test
 run, and neither should ask. And start a long command again, quit Zed while it
 runs, and `pgrep` should find nothing left behind.
 
-## Run directly
+## How to Run Directly
 
 The agent waits for an ACP client on stdin and serves until stdin closes, so
 one `initialize` request piped in is a quick check that it starts and answers
@@ -208,3 +222,14 @@ in JSON-RPC:
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1}}' \
   | pnpm exec tsx --env-file=.env examples/acp-coder/main.ts
 ```
+
+## What You'll See
+
+In Zed, the checklist above is the tour: read cards, diffs that ask first, command output, an always-allow choice, and threads that come back after a restart. Run directly, the agent answers the `initialize` request with one line of JSON.
+
+## Read Next
+
+- [docs/acp-coding.md](../../docs/acp-coding.md) covers the workspace tools, the modes, the permission prompts, and MCP servers.
+- [docs/acp.md](../../docs/acp.md) covers what a turn carries, where credentials come from, and every `serve_acp` option.
+- [docs/acp-sessions.md](../../docs/acp-sessions.md) covers models, effort, and keeping threads.
+- [Lesson 14, Give the Model Hands](../../docs/learn/14-give-the-model-hands.md) teaches tools for a model call.

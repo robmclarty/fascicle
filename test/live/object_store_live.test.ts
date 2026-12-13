@@ -2,7 +2,7 @@
  * Opt-in live check of `object_store` against a real bucket.
  *
  * Runs `checkpoint_store_conformance` over `object_store` with the S3 client
- * that `docs/human-in-the-loop.md` prints (`test/fixtures/s3_object_client.ts`
+ * that `docs/durable-runs.md` prints (`test/fixtures/s3_object_client.ts`
  * is the same code). The in-memory client the default suite uses honors every
  * condition by construction. Whether a service checks `If-Match` and
  * `If-None-Match` on a put, and checks them atomically against a racing put

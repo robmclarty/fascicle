@@ -1,4 +1,4 @@
-# 03 — Design log: choices and rejected alternatives
+# 03. Design log: choices and rejected alternatives
 
 Each load-bearing decision below is traced to a finding in [`02-landscape.md`](./02-landscape.md) and a source in [`sources.md`](./sources.md). Format:
 
@@ -13,9 +13,9 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Why.** Reward hacking against an LLM judge is the most-documented and most-undertreated failure mode in the LLM-self-improvement literature (Meta-Rewarding 2407.19594, RLSR 2505.08827, "Are We on the Right Way" 2512.16041, LLM-as-Judge IRT 2602.00521). When the same model proposes and judges, the actor learns the judge's quirks. AlphaEvolve and FunSearch sidestep this by construction: their fitness is a deterministic numerical scorer, not a model rating.
 
-**Rejected.** "Pure LLM-judge" mode (`--judge-only`) was on the table for a one-knob demo. Cut: a self-improvement loop with no programmatic gate is sophistry — there's nothing the loop is grounded against, so the model "improves" by drifting toward whatever the judge tolerates. We don't ship the foot-gun.
+**Rejected.** "Pure LLM-judge" mode (`--judge-only`) was on the table for a one-knob demo. Cut: a self-improvement loop with no programmatic gate is sophistry, there's nothing the loop is grounded against, so the model "improves" by drifting toward whatever the judge tolerates. We don't ship the foot-gun.
 
-**Where.** `src/evaluate.ts:evaluate_candidate` always runs `metric.gate.command` first; non-zero exit short-circuits to a failure score. The judge is plumbed but only invoked on top-of-round ties (and the v1 metric kits don't define one).
+**Where.** `src/services/evaluate.ts:score_candidate` always runs `metric.gate.command` first; non-zero exit short-circuits to a failure score. The judge is plumbed but only invoked on top-of-round ties (and the v1 metric kits don't define one).
 
 ---
 
@@ -35,15 +35,15 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Why.** OpenEvolve, Inspect AI, and Stryker all converge on cheap-filter-first eval. The economic argument: a candidate that doesn't compile shouldn't burn benchmark cost. The robustness argument: each stage's failure mode is different and a per-stage tail is more diagnostic than a single Boolean.
 
-**Rejected.** Gate-only (skip syntax). A non-compiling candidate would still fail the gate, but vitest spends ~1s on tooling startup before failing — the syntax stage catches it in ~50ms. At N candidates per round, this matters.
+**Rejected.** Gate-only (skip syntax). A non-compiling candidate would still fail the gate, but vitest spends ~1s on tooling startup before failing, the syntax stage catches it in ~50ms. At N candidates per round, this matters.
 
 **Rejected.** Measure-then-gate. Defeats the point of the gate; measuring a candidate that breaks tests gives you a Goodhart-friendly score the loop will then chase. We never measure a candidate that didn't pass the gate.
 
-**Where.** `src/evaluate.ts:evaluate_candidate` runs syntax → gate → measure in order, returning a `Score` with `stage_failed` filled in on first failure.
+**Where.** `src/services/evaluate.ts:score_candidate` runs syntax → gate → measure in order, returning a `Score` with `stage_failed` filled in on first failure.
 
 ---
 
-## D4. The metric is `(gate, score, optional judge)` — no further structure
+## D4. The metric is `(gate, score, optional judge)`: no further structure
 
 **Why.** GEPA's `Prediction(score, feedback)` and Inspect AI's `Scorer` are the two most-used external shapes for "what does better mean," and both decompose cleanly into a Boolean and a number. A regression gate is the Boolean, the score function is the number, and both are pluggable.
 
@@ -51,7 +51,7 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Rejected.** Async/sync split for `score`. Just async. The cost of `await` on a sync compute is zero.
 
-**Where.** `src/types.ts:Metric`, loaded by `src/metric.ts:load_metric`. Three builtins ship in `metrics/` as worked examples; custom paths load via dynamic import.
+**Where.** `src/types.ts:Metric`, loaded by `src/services/metric.ts:load_metric`. Three builtins ship in `metrics/` as worked examples; custom paths load via dynamic import.
 
 ---
 
@@ -59,11 +59,11 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Why.** Each candidate is one file's full content. Eval needs that file at a stable path so the test/bench tooling resolves imports. The simplest mechanism that's safe under parallel proposes is: **swap-in before each candidate's eval, restore after, sequential.** The scoring `map` runs at concurrency 1, so this is fs-safe.
 
-**Rejected.** Per-candidate worktree (copy `target/` to `.runs/<run>/cand-K/`). Avoids restore but bloats disk and requires symlinking `node_modules`. Also means the gate command's `cwd` would have to change per candidate — a moving target compared to the simple "always run from `target_dir`" of the swap-in approach.
+**Rejected.** Per-candidate worktree (copy `target/` to `.runs/<run>/cand-K/`). Avoids restore but bloats disk and requires symlinking `node_modules`. Also means the gate command's `cwd` would have to change per candidate, a moving target compared to the simple "always run from `target_dir`" of the swap-in approach.
 
 **Rejected.** A test-side shim resolving via `IMPL_PATH`. Would let parallel eval but pollutes the regression test suite with harness concerns. The regression suite is *the* artifact that should never know about the harness.
 
-**Where.** `src/apply.ts:swap_in` and `src/evaluate.ts` use the resulting `RestoreFn` in a `try/finally`.
+**Where.** `src/services/workspace.ts:swap_in` and `src/services/evaluate.ts` use the resulting `RestoreFn` in a `try/finally`.
 
 ---
 
@@ -75,7 +75,7 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Rejected.** A vector-DB / RAG over past failures. Overkill for a demo. K=5 covers the cases that matter for one run; cross-run learning isn't a v1 goal.
 
-**Where.** `src/lessons.ts:make_lessons` is a ring buffer; `format()` produces the markdown bullet list that gets prepended to the next round's propose prompt.
+**Where.** `src/lessons.ts:append_lessons` keeps a bounded ring buffer, and `format_lessons` produces the markdown bullet list that gets prepended to the next round's propose prompt.
 
 ---
 
@@ -85,7 +85,7 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Rejected.** Max-cost in dollars. Worth adding when the loop is multi-day; not relevant at a few-rounds demo scale.
 
-**Where.** `src/budget.ts:make_budget`, with `exhausted()` ⇒ rounds *or* time limit hit, `plateau()` ⇒ patience exhausted, `note_progress()` / `note_no_progress()` toggle the patience counter.
+**Where.** `src/budget.ts:initial_budget`, with `budget_exhausted()` true once the rounds *or* the time limit are spent, `budget_plateau()` true once patience runs out, and `note_progress()` / `note_no_progress()` toggling the patience counter.
 
 ---
 
@@ -93,31 +93,33 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Why.** The user explicitly asked for online research so the loop "stays up to date." But:
 
-- **One shot is enough.** The research summary is general — names of patterns the model might consider. Per-round web search burns budget for marginal gains; the next-round bottleneck is rarely "I didn't know algorithm X exists" — it's the specific characteristics of the parent.
+- **One shot is enough.** The research summary is general, names of patterns the model might consider. Per-round web search burns budget for marginal gains; the next-round bottleneck is rarely "I didn't know algorithm X exists", it's the specific characteristics of the parent.
 - **Cap the summary.** ~2000 chars (~500 tokens) prepended to every propose prompt. Bigger and we hit context bloat (D6).
 - **Offline fallback.** When the CLI's `WebSearch` tool is unavailable or the call fails, we fall back to the model's training knowledge. Demo still works. Forced via `AMPLIFY_RESEARCH=offline`.
 
-**Rejected.** Per-round re-search with bottleneck-focused queries. Justified design but a v2 polish — adds non-trivial cost and the on-plateau trigger logic isn't load-bearing for the demo.
+**Rejected.** Per-round re-search with bottleneck-focused queries. Justified design but a v2 polish, adds non-trivial cost and the on-plateau trigger logic isn't load-bearing for the demo.
 
-**Where.** `src/research.ts:gather_research`. Mode picked by `pick_mode()`; web mode allows the Claude Code CLI's `WebSearch` tool via `provider_options.claude_cli.allowed_tools: ['WebSearch']`.
+**Where.** `src/stages/researcher.ts` (`make_web_researcher_step` and `make_offline_researcher_step`). `pick_research_mode()` in `src/main.ts` picks between them, and web mode allows the Claude Code CLI's `WebSearch` tool via `provider_options.claude_cli.allowed_tools: ['WebSearch']`.
 
 ---
 
-## D9. Opus 4.7 via the Claude Code CLI at `effort: 'xhigh'` (configurable)
+## D9. The Claude CLI's `opus` at `effort: 'xhigh'` (configurable)
 
-**Why claude_cli, not the Anthropic API.** Opus 4.7 always uses adaptive reasoning ([env-vars docs](https://code.claude.com/docs/en/env-vars)) — there is no fixed thinking-token budget to set. Effort levels (`low | medium | high | xhigh | max`) are how you tune reasoning depth, and `CLAUDE_CODE_EFFORT_LEVEL` is the documented mechanism. The CLI also exposes a richer `WebSearch` tool than the API's hosted web search and uses OAuth via `claude login` (no metered API key for the demo).
+**Why claude_cli, not the Anthropic API.** The current Claude models decide for themselves how long to think, so there is no fixed thinking-token budget to set ([env-vars docs](https://code.claude.com/docs/en/env-vars)). Effort levels (`low | medium | high | xhigh | max`) are how you tune reasoning depth, and `CLAUDE_CODE_EFFORT_LEVEL` is the documented mechanism. The CLI also exposes a richer `WebSearch` tool than the API's hosted web search, and it signs in through OAuth with `claude auth login`, so the demo needs no metered API key.
 
-**Why `xhigh` as default.** It's the most reasoning Opus 4.7 will allocate without saturating the wall-clock; `max` is also exposed via `--effort max`. The proposer is the cognitively hardest call — it reasons about parent code + metric + lessons + research and emits a complete file rewrite — so allocating the highest available effort is the right default. Aider's architect/editor split makes the same argument: the reasoner is expensive, the executor doesn't need to be.
+**Which model.** `src/engine.ts` passes the CLI's own alias `opus`, and the CLI decides which Claude model that names today. The engine forwards the string verbatim, so the example never has to name a version.
 
-**How it flows through Fascicle.** Amplify passes `defaults.effort = cli.effort` to `create_engine`. The `claude_cli` provider's `effort_env_for_claude_cli()` (`src/engine/providers/claude_cli/index.ts`) translates that value to the `CLAUDE_CODE_EFFORT_LEVEL` env var injected into the spawn args. Settings precedence: `--effort` flag → `AMPLIFY_EFFORT` env → `'xhigh'` default.
+**Why `xhigh` as default.** It's a lot of reasoning without saturating the wall-clock, and `max` is also available through `--effort max`. The proposer is the hardest call in the loop, since it reasons about parent code, metric, lessons, and research, then emits a complete file rewrite. So spending the highest effort that fits is the right default. Aider's architect/editor split makes the same argument: the reasoner is expensive, and the executor doesn't need to be.
 
-**Rejected.** Sonnet for proposals. The point of the demo is using the most capable reasoning we can afford.
+**How it flows through Fascicle.** Amplify passes the effort to `create_app_engine`, which sets `defaults.effort` on `create_engine`. The `claude_cli` provider's `effort_env_for_claude_cli()` (`src/engine/providers/claude_cli/index.ts`) translates that value to the `CLAUDE_CODE_EFFORT_LEVEL` env var injected into the spawn args. Settings precedence: `--effort` flag, then `AMPLIFY_EFFORT` env, then the `'xhigh'` default.
+
+**Rejected.** A smaller model for proposals. The point of the demo is using the most capable reasoning we can afford.
 
 **Rejected.** Different effort levels per round (low for round 1, high after plateau). Plausible cost optimization; doesn't generalize. Future knob.
 
 **Rejected.** Anthropic-direct API as a fallback. Subscription billing under the CLI is the right cost model for a hobby/experimentation demo, and dual-path config doubles the test surface for no demo gain.
 
-**Where.** `src/main.ts:run_amplify` passes `effort: cli.effort` to engine defaults. `src/propose.ts:build_propose_step` does NOT override per-call effort — the CLI flag wins. The judge stage (if a metric defines one) should still override with a cheaper level.
+**Where.** `src/main.ts:run_amplify` passes the effort to `create_app_engine` in `src/engine.ts`, which sets it as the engine default. `src/stages/proposer.ts:make_proposer_step` does NOT override per-call effort, so the CLI flag wins. The judge stage (if a metric defines one) should still override with a cheaper level.
 
 ---
 
@@ -127,7 +129,7 @@ Each load-bearing decision below is traced to a finding in [`02-landscape.md`](.
 
 **Rejected.** Diff format. Models emit invalid unified diffs often enough that we'd need a parser + tolerance window. Full file content is more bytes but bulletproof at parse time.
 
-**Where.** `src/propose.ts:PROPOSAL_SCHEMA`, passed via `model_call({ schema })`.
+**Where.** `src/stages/proposer.ts:proposal_schema`, passed via `model_call({ schema })`.
 
 ---
 

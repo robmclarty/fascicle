@@ -1,45 +1,32 @@
 # improve
 
-Bounded online self-improvement with a toy scoring function. The flow
-optimizes a single integer toward a fixed target: the propose step walks
-`parent + 1` each round, and the score step rewards proximity to the target
-via `-(value - TARGET)^2`. Once the loop overshoots, plateau detection trips
-and the run stops.
+**What it teaches:** a bounded self-improvement loop. Each round proposes a change, scores it, and keeps going until the score stops improving.
 
-![terminal output of the improve example: nine rounds of proposals with scores climbing to zero, stopped by plateau detection](./screenshot.png)
+**Use this when** you want a loop that improves something on its own, and you need to see how to stop one.
 
-Every step is pure TypeScript: no engine layer, no network, no LLM calls.
+![Terminal output of the improve example](./screenshot.png)
+
+The toy problem optimizes one integer toward a fixed target. The propose step walks `parent + 1` each round. The score step rewards nearness to the target with `-(value - 7)^2`, which is zero at the target. Once the score stops improving for two rounds in a row, plateau detection ends the run. A run also stops after 12 rounds at most.
+
+Every step is pure TypeScript, so there is no engine, no network, and no model call.
+
+## What You Need
+
+Nothing.
 
 ## Flow
 
+This tree keeps one row per composite. `describe` prints the full tree, including the `scope`, `stash`, and `use` steps that hold state between rounds, and this page leaves those out.
+
 ```text
-improve                                                 compose: stop on 2 flat rounds, or 12 max
-└─ scope
-   ├─ seed                                              start at 0, scored -49
-   ├─ improve_init_state                                step
-   ├─ loop
-   │  ├─ scope
-   │  │  ├─ stash
-   │  │  │  └─ improve_snapshot                         step
-   │  │  ├─ improve_to_round_input                      step
-   │  │  ├─ improve_round                               compose
-   │  │  │  └─ scope
-   │  │  │     ├─ stash
-   │  │  │     │  └─ parallel
-   │  │  │     │     └─ p0  propose                     the lone proposer walks parent + 1
-   │  │  │     ├─ ensemble_step_to_pairs                step
-   │  │  │     ├─ map
-   │  │  │     │  └─ scope
-   │  │  │     │     ├─ stash
-   │  │  │     │     │  └─ ensemble_step_item_snapshot  step
-   │  │  │     │     ├─ ensemble_step_extract_value     step
-   │  │  │     │     ├─ score                           pure: -(value - 7)^2, zero at the target
-   │  │  │     │     └─ use
-   │  │  │     └─ use
-   │  │  ├─ use
-   │  │  └─ use
-   │  └─ guard  improve_guard                           step
-   └─ improve_stop                                      step
+improve                  compose: stop on 2 flat rounds, or 12 max
+└─ scope                 hold the state for the whole run
+   ├─ seed               start at 0, scored -49
+   ├─ loop               one round per pass, until the guard stops it
+   │  ├─ scope           the round: snapshot the state, then run the round
+   │  │  └─ improve_round  compose: propose a value, then score it
+   │  └─ guard           improve_guard: stop on a plateau or the round limit
+   └─ improve_stop       step
 ```
 
 ## Run
@@ -47,3 +34,8 @@ improve                                                 compose: stop on 2 flat 
 ```bash
 pnpm exec tsx examples/improve/main.ts
 ```
+
+## Read Next
+
+- [Advanced composition](../../docs/advanced-composition.md): `improve` and `learn`, the self-improvement pair.
+- [Lesson 9: Many Ways to Think](../../docs/learn/09-many-ways-to-think.md).

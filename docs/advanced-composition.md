@@ -67,14 +67,14 @@ trajectory and returns a structured score. Its two siblings drop parts of that
 machinery:
 
 - **`ensemble({ members, score, select?, project? })`** scores with a plain
-  function `(output) => number`. Right when quality is computable without
-  judgment, like output length, tests passed, or a heuristic. Members run
-  concurrently, and `select: 'min'` inverts the pick. The envelope is
-  `{ winner, scores }`.
+  function `(output) => number`. It's the right choice when you can compute
+  quality without judgment, like output length, tests passed, or a heuristic.
+  Members run concurrently, and `select: 'min'` inverts the pick. Its envelope
+  (the result object that the composite returns) is `{ winner, scores }`.
 - **`tournament({ members, compare, project? })`** skips scoring entirely.
   `compare(a, b)` returns `'a' | 'b'`, and a single-elimination bracket
-  reduces the members pairwise. Right when there's no absolute scale, only
-  a preference between two candidates. The envelope is
+  reduces the members pairwise. It's the right choice when no absolute scale
+  exists, only a preference between two candidates. Its envelope is
   `{ winner, bracket }`, with every match recorded.
 
 Both take the same `project` option as every envelope composite, so you unwrap
@@ -111,11 +111,12 @@ Neither belongs in an everyday flow, and both are specialized enough that you
 should know why you're reaching for them.
 
 **`improve({ seed, propose, score, budget, project? })`** is an online
-hill-climb. `seed` produces the starting `{ content, score }`, and each round
+hill-climb, which means that it keeps the best candidate so far and tries to
+beat it, one round at a time. `seed` produces the starting `{ content, score }`, and each round
 `propose` emits a candidate from `{ parent, parent_score, round, lessons }`
 while `score` returns a verdict. Acceptance requires both the scorer's
-`accepted` gate and an epsilon improvement over the parent's score; rejected
-rounds feed their `reason` back into the next round as lessons. The loop
+`accepted` gate and a score that beats the parent's by more than `epsilon`
+(0 unless you set it). Rejected rounds feed their `reason` back into the next round as lessons. The loop
 stops on `budget.max_rounds`, `budget.max_wallclock_ms`, or a plateau
 (`patience` rounds without progress), and the envelope is
 `{ best, rounds_used, stopped_by, history }`.

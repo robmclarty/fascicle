@@ -5,7 +5,7 @@
  * A lesson holds everything a learner types: the files they write, the
  * commands they run, and what each command prints. The walk builds a
  * workbench from lesson 0, writes each lesson's files in order through
- * lesson 14 (with the in-place edits that lessons 5, 8, 9, and 13 ask for),
+ * lesson 15 (with the in-place edits that lessons 5, 8, 9, and 13 ask for),
  * runs the commands, and holds what they print to the lesson's text, the
  * type errors that lessons 2 and 4 show for a mistake included. Then it
  * compiles and runs the fragments that a lesson shows inside a larger file,
@@ -75,7 +75,7 @@ const SEVEN = ['06', 5];
 // the network.
 const COMMAND_TIMEOUT_MS = 120_000;
 
-/** Every fenced block in the course, by lesson: `00` through `14`, and `primer`. */
+/** Every fenced block in the course, by lesson: `00` through `15`, and `primer`. */
 function read_lessons() {
   const lessons = new Map();
   const names = readdirSync(LEARN_DIR)
@@ -455,6 +455,38 @@ function walk_hands(wb) {
 }
 
 /**
+ * Lesson 15: a flow that pauses for a person, a checkpoint that keeps the
+ * model from running again on the resume, a gate, and a durable run that a
+ * second process finishes from a SQLite file. The stub prints a line for each
+ * draft it writes, so the lesson's output counts the model calls.
+ */
+function walk_pause(wb) {
+  wb.apply('15', 0, 'pause/stub.ts');
+  wb.apply('15', 1, 'pause/flow.ts');
+  wb.apply('15', 2, 'pause/main.ts');
+  wb.expect('L15 resume replays the draft', `${TSX} pause/main.ts`, wb.text('15', 4));
+  wb.apply('15', 5, 'pause/replays.ts');
+  wb.expect('L15 replays names the model step', `${TSX} pause/replays.ts`, wb.text('15', 7));
+  wb.apply('15', 8, 'pause/flow.ts');
+  wb.apply('15', 9, 'pause/main.ts');
+  wb.expect('L15 checkpoint keeps the draft', `${TSX} pause/main.ts`, wb.text('15', 11));
+  wb.expect('L15 replays comes back empty', `${TSX} pause/replays.ts`, wb.text('15', 12));
+  wb.apply('15', 13, 'pause/gated.ts');
+  wb.expect('L15 gate', `${TSX} pause/gated.ts`, wb.text('15', 15));
+  wb.apply('15', 16, 'pause/keep.ts');
+  wb.expect('L15 durable on memory_store', `${TSX} pause/keep.ts`, wb.text('15', 18));
+  wb.apply('15', 19, 'pause/runs.ts');
+  wb.append('.gitignore', wb.text('15', 20));
+  wb.apply('15', 21, 'pause/start.ts');
+  wb.apply('15', 22, 'pause/answer.ts');
+  wb.sh('rm -f runs.db runs.db-wal runs.db-shm');
+  wb.expect('L15 durable start', `${TSX} pause/start.ts`, wb.text('15', 24));
+  wb.expect('L15 durable answer in a new process', `${TSX} pause/answer.ts`, wb.text('15', 26));
+  wb.check('L15 git ignores the run database', wb.sh('git check-ignore -q runs.db').code === 0);
+  wb.tsc('L15 tsc');
+}
+
+/**
  * The fragments a learner pastes into a file they already have, each given
  * the context its lesson implies, and the agent primer's sketches. They all
  * compile together, each one runs, and where its lesson shows the output, it
@@ -537,6 +569,7 @@ function main() {
     walk_tools(wb);
     walk_blueprint(wb);
     walk_hands(wb);
+    walk_pause(wb);
     walk_fragments(wb);
   } catch (err) {
     console.error(`\ncheck-learn: ${err instanceof Error ? err.message : String(err)}`);

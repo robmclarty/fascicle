@@ -7,14 +7,18 @@ of its own. Fascicle's [blueprint](../blueprint.md) describes that layout, and
 this lesson walks the solver into it, explaining why each piece lives where it
 does. About twenty minutes.
 
+![A cabin that grows rooms as they are needed](../images/learn/plate-13-the-house-grows.svg)
+
+*Your app grows into the blueprint the way a cabin gains rooms only when it needs them, so `flow.ts` keeps the shape, and every detail that moves out gets a room of its own.*
+
 ## Grow into It, Don't Start from It
 
-The blueprint says it plainly: a single-role agent can be one file, and the
-full layout earns its keep only when roles multiply, when prompts deserve their
-own review, or when a second person needs to change one piece without reading
-the rest. Don't start a new tool by laying out every file in the blueprint. Start with one file,
-and move pieces out as they ask to be moved. This lesson does the moving, so
-you'll recognize the moment when it comes.
+The blueprint says it plainly: a single-role agent can be one file, and the full
+layout earns its keep only when roles multiply, when prompts deserve their own
+review, or when a second person needs to change one piece without reading the
+rest. Don't start a new tool by laying out every file in the blueprint. Start
+with one file, and move pieces out as they ask to be moved. This lesson does the
+moving, so you'll recognize the moment when it comes.
 
 ## The Layout
 

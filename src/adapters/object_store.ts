@@ -9,7 +9,7 @@
  * `If-None-Match: *` creates a key only while it's absent, and `If-Match`
  * replaces one only while its ETag still matches. Fascicle ships no client
  * and depends on no cloud SDK. `ObjectClient` is the seam, and
- * `docs/human-in-the-loop.md` shows one for `@aws-sdk/client-s3`.
+ * `docs/durable-runs.md` shows one for `@aws-sdk/client-s3`.
  *
  * A scope is a key prefix, which makes `clear` a paginated list and a delete
  * per key, with the scope's own claims deleted last, so whoever holds a claim

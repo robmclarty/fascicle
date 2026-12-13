@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img" aria-labelledby="p2-title p2-desc">
+  <title id="p2-title">Plate II: Steps in a row</title>
+  <desc id="p2-desc">An anatomy notebook plate. Three fibers, the steps add, double, and say, are coupled end to end on an assembly belt, and red chalk rings mark each joint. That row is sequence([add, double, say]). One bubble holding 2 and 3 goes in at the left, 5 and then 10 pass the joints, and a slip reading the answer is 10 comes out at the right. A brace under the row reads Step&lt;Pair, string&gt;, because the whole row is itself a step. Pinned above the belt is a blueprint: the tree that describe.diagram prints before anything runs, sequence over add, double, and say, beside a dotted plan of the same three fibers. In the margin a square outlet labelled say meets a round inlet labelled double, a string where a number should go, and a red cross marks the SequenceJointMismatch that TypeScript reports.</desc>
+  <defs>
+    <style>
+      .ink { stroke: #4a2e17; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .fine { stroke: #4a2e17; stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+      .lead { stroke: #7a5534; stroke-width: 0.8; stroke-linecap: round; }
+      .chalk { stroke: #a4492e; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+      .ink:not([fill]), .fine:not([fill]), .lead:not([fill]), .chalk:not([fill]) { fill: none; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .hand { font-family: "Bradley Hand", "Segoe Print", "Comic Neue", cursive; fill: #7a5534; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .key { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; font-weight: 700; font-size: 17px; fill: #a4492e; }
+    </style>
+    <filter id="p2-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="p2-grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="4" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.24  0 0 0 0 0.1  0 0 0 0.12 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <radialGradient id="p2-age" cx="50%" cy="48%" r="70%">
+      <stop offset="55%" stop-color="#c9a46a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#b48a4e" stop-opacity="0.45"/>
+    </radialGradient>
+    <radialGradient id="p2-fox" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#b98a4f" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#b98a4f" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#b98a4f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="p2-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#4a2e17" stroke-width="0.7" opacity="0.45"/>
+    </pattern>
+    <pattern id="p2-xhatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M 0 0 L 0 4 M 0 0 L 4 0" stroke="#4a2e17" stroke-width="0.6" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="#efe0bd"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="#e6d3a8" filter="url(#p2-grain)"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="url(#p2-age)"/>
+  <ellipse cx="820" cy="560" rx="70" ry="50" fill="url(#p2-fox)"/>
+  <ellipse cx="110" cy="90" rx="50" ry="36" fill="url(#p2-fox)"/>
+  <rect x="8" y="8" width="904" height="624" rx="16" fill="none" stroke="#8a6536" stroke-width="1.2"/>
+  <rect x="24" y="24" width="872" height="592" rx="4" class="ink" stroke-width="1.4"/>
+  <rect x="30" y="30" width="860" height="580" rx="2" class="fine" stroke-width="0.6"/>
+  <path d="M 616 122 L 616 566" stroke="#a8865c" stroke-width="0.7" stroke-dasharray="2 5" stroke-linecap="round"/>
+  <g filter="url(#p2-wobble)">
+    <path d="M 254 48 C 236 48 234 74 252 76 L 252 98 C 234 96 228 70 244 58" class="ink" fill="#e9d6ab"/>
+    <path d="M 666 48 C 684 48 686 74 668 76 L 668 98 C 686 96 692 70 676 58" class="ink" fill="#e9d6ab"/>
+    <path d="M 252 42 Q 460 34 668 42 L 668 98 Q 460 90 252 98 Z" class="ink" fill="#f4e8cb"/>
+    <path d="M 264 50 Q 460 43 656 50 M 264 90 Q 460 83 656 90" class="fine" stroke-width="0.6"/>
+  </g>
+  <text class="serif" x="460" y="63" text-anchor="middle" font-size="13" letter-spacing="0.32em" fill="#a4492e">PLATE II</text>
+  <text class="serif" x="460" y="85" text-anchor="middle" font-size="21" font-style="italic" fill="#4a2e17">Steps in a row</text>
+  <g filter="url(#p2-wobble)">
+    <g transform="rotate(-1.2 292.0 188.0)">
+    <rect x="92" y="124" width="400" height="128" rx="2" class="ink" fill="#f3e9cc"/>
+    <path d="M 108 127 L 108 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 124 127 L 124 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 140 127 L 140 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 156 127 L 156 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 172 127 L 172 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 188 127 L 188 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 204 127 L 204 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 220 127 L 220 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 236 127 L 236 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 252 127 L 252 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 268 127 L 268 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 284 127 L 284 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 300 127 L 300 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 316 127 L 316 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 332 127 L 332 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 348 127 L 348 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 364 127 L 364 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 380 127 L 380 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 396 127 L 396 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 412 127 L 412 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 428 127 L 428 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 444 127 L 444 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 460 127 L 460 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 476 127 L 476 249" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 140 L 489 140" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 156 L 489 156" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 172 L 489 172" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 188 L 489 188" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 204 L 489 204" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 220 L 489 220" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 95 236 L 489 236" stroke="#daa05a" stroke-width="0.5" opacity="0.35"/>
+    <path d="M 466 252 L 492 228 L 492 252 Z" fill="url(#p2-xhatch)"/>
+    <path d="M 466 252 Q 472 234 492 228" class="fine" fill="#e8d7ae"/>
+    <path d="M 290 191 L 342 191 L 342 209 L 290 209 Z" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <ellipse cx="290" cy="200" rx="3.5" ry="11" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <path d="M 350 191 L 402 191 L 402 209 L 350 209 Z" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <ellipse cx="350" cy="200" rx="3.5" ry="11" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <path d="M 410 191 L 462 191 L 462 209 L 410 209 Z" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <ellipse cx="410" cy="200" rx="3.5" ry="11" fill="none" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+    <path d="M 264 200 L 282 200 M 462 200 L 480 200" stroke="#7a5534" stroke-width="0.9"/>
+    <path d="M 475 196 L 480 200 L 475 204" stroke="#7a5534" stroke-width="0.9" fill="none"/>
+    </g>
+    <circle cx="106" cy="134" r="5" class="fine" fill="#a4492e"/>
+    <circle cx="478" cy="134" r="5" class="fine" fill="#a4492e"/>
+  </g>
+  <g transform="rotate(-1.2 292.0 188.0)">
+    <text class="mono" x="112" y="156" font-size="14" font-weight="700" text-anchor="start" fill="#4a2e17" xml:space="preserve">sequence</text>
+    <text class="mono" x="112" y="177" font-size="14" font-weight="400" text-anchor="start" fill="#4a2e17" xml:space="preserve">├─ add     step</text>
+    <text class="mono" x="112" y="198" font-size="14" font-weight="400" text-anchor="start" fill="#4a2e17" xml:space="preserve">├─ double  step</text>
+    <text class="mono" x="112" y="219" font-size="14" font-weight="400" text-anchor="start" fill="#4a2e17" xml:space="preserve">└─ say     step</text>
+  <text class="hand" x="300" y="170" font-size="15" text-anchor="start">the plan, drawn first</text>
+  </g>
+  <path d="M 316 212 L 165 304" stroke="#a8865c" stroke-width="0.7" stroke-dasharray="1 4" stroke-linecap="round"/>
+  <path d="M 376 212 L 291 304" stroke="#a8865c" stroke-width="0.7" stroke-dasharray="1 4" stroke-linecap="round"/>
+  <path d="M 436 212 L 417 304" stroke="#a8865c" stroke-width="0.7" stroke-dasharray="1 4" stroke-linecap="round"/>
+  <g filter="url(#p2-wobble)">
+    <rect x="70" y="380" width="440" height="16" rx="8" class="ink" fill="#b89668"/>
+    <rect x="70" y="388" width="440" height="8" rx="4" fill="url(#p2-hatch)"/>
+    <circle cx="86" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="120" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="154" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="188" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="222" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="256" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="290" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="324" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="358" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="392" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="426" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="460" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <circle cx="494" cy="388" r="4.2" class="fine" fill="#8d6c40"/>
+    <path d="M 96 396 L 90 426 M 96 396 L 102 426" class="ink" stroke-width="1.3"/>
+    <path d="M 484 396 L 478 426 M 484 396 L 490 426" class="ink" stroke-width="1.3"/>
+    <g transform="translate(110 352)"><g><path d="M 0 -22 C 33 -23.8 77 -23.8 110 -22 L 110 22 C 77 23.8 33 23.8 0 22 Z" class="ink" fill="#f2e4c4"/><path d="M 2 7.7 C 33 11 77 11 108 7.7 L 108 22 C 77 23.8 33 23.8 2 22 Z" fill="url(#p2-hatch)"/><path d="M 7.3 -20.5 Q 10.3 -5.5 7.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 14.7 -20.5 Q 17.7 -5.5 15.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 22 -20.5 Q 25 -5.5 22.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 29.3 -20.5 Q 32.3 -5.5 29.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 36.7 -20.5 Q 39.7 -5.5 37.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 44 -20.5 Q 47 -5.5 44.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 51.3 -20.5 Q 54.3 -5.5 51.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 58.7 -20.5 Q 61.7 -5.5 59.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 66 -20.5 Q 69 -5.5 66.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 73.3 -20.5 Q 76.3 -5.5 73.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 80.7 -20.5 Q 83.7 -5.5 81.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 88 -20.5 Q 91 -5.5 88.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 95.3 -20.5 Q 98.3 -5.5 95.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 102.7 -20.5 Q 105.7 -5.5 103.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 6.6 -13.6 C 38.5 -15.4 71.5 -15.4 103.4 -13.6" stroke="#fbf5e2" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="9.2" ry="25" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="5.7" ry="20" fill="#5a3a1e" class="fine"/><path d="M 110 -25 C 122 -25 122 25 110 25" class="ink" fill="#e2c999"/><path d="M 110 -25 L 110 25" class="fine"/><path d="M 118.3 -9.9 L 125.3 -7.9 L 125.3 7.9 L 118.3 9.9" class="ink" fill="#ead9b4" stroke-width="1.2"/></g></g>
+    <g transform="translate(236 352)"><g><path d="M 0 -22 C 33 -23.8 77 -23.8 110 -22 L 110 22 C 77 23.8 33 23.8 0 22 Z" class="ink" fill="#f2e4c4"/><path d="M 2 7.7 C 33 11 77 11 108 7.7 L 108 22 C 77 23.8 33 23.8 2 22 Z" fill="url(#p2-hatch)"/><path d="M 7.3 -20.5 Q 10.3 -5.5 7.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 14.7 -20.5 Q 17.7 -5.5 15.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 22 -20.5 Q 25 -5.5 22.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 29.3 -20.5 Q 32.3 -5.5 29.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 36.7 -20.5 Q 39.7 -5.5 37.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 44 -20.5 Q 47 -5.5 44.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 51.3 -20.5 Q 54.3 -5.5 51.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 58.7 -20.5 Q 61.7 -5.5 59.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 66 -20.5 Q 69 -5.5 66.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 73.3 -20.5 Q 76.3 -5.5 73.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 80.7 -20.5 Q 83.7 -5.5 81.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 88 -20.5 Q 91 -5.5 88.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 95.3 -20.5 Q 98.3 -5.5 95.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 102.7 -20.5 Q 105.7 -5.5 103.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 6.6 -13.6 C 38.5 -15.4 71.5 -15.4 103.4 -13.6" stroke="#fbf5e2" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="9.2" ry="25" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="5.7" ry="20" fill="#5a3a1e" class="fine"/><path d="M 110 -25 C 122 -25 122 25 110 25" class="ink" fill="#e2c999"/><path d="M 110 -25 L 110 25" class="fine"/><path d="M 118.3 -9.9 L 125.3 -7.9 L 125.3 7.9 L 118.3 9.9" class="ink" fill="#ead9b4" stroke-width="1.2"/></g></g>
+    <g transform="translate(362 352)"><g><path d="M 0 -22 C 33 -23.8 77 -23.8 110 -22 L 110 22 C 77 23.8 33 23.8 0 22 Z" class="ink" fill="#f2e4c4"/><path d="M 2 7.7 C 33 11 77 11 108 7.7 L 108 22 C 77 23.8 33 23.8 2 22 Z" fill="url(#p2-hatch)"/><path d="M 7.3 -20.5 Q 10.3 -5.5 7.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 14.7 -20.5 Q 17.7 -5.5 15.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 22 -20.5 Q 25 -5.5 22.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 29.3 -20.5 Q 32.3 -5.5 29.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 36.7 -20.5 Q 39.7 -5.5 37.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 44 -20.5 Q 47 -5.5 44.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 51.3 -20.5 Q 54.3 -5.5 51.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 58.7 -20.5 Q 61.7 -5.5 59.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 66 -20.5 Q 69 -5.5 66.5 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 73.3 -20.5 Q 76.3 -5.5 73.8 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 80.7 -20.5 Q 83.7 -5.5 81.2 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 88 -20.5 Q 91 -5.5 88.5 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 95.3 -20.5 Q 98.3 -5.5 95.8 9.2" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 102.7 -20.5 Q 105.7 -5.5 103.2 9.2" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 6.6 -13.6 C 38.5 -15.4 71.5 -15.4 103.4 -13.6" stroke="#fbf5e2" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="9.2" ry="25" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="5.7" ry="20" fill="#5a3a1e" class="fine"/><path d="M 110 -25 C 122 -25 122 25 110 25" class="ink" fill="#e2c999"/><path d="M 110 -25 L 110 25" class="fine"/><path d="M 118.3 -9.9 L 125.3 -7.9 L 125.3 7.9 L 118.3 9.9" class="ink" fill="#ead9b4" stroke-width="1.2"/></g></g>
+    <ellipse cx="229" cy="352" rx="6.5" ry="29" fill="#e9c9a8" stroke="#a4492e" stroke-width="1.6"/>
+    <path d="M 226 326 L 226 378 M 232 326 L 232 378" stroke="#a4492e" stroke-width="0.8"/>
+    <ellipse cx="355" cy="352" rx="6.5" ry="29" fill="#e9c9a8" stroke="#a4492e" stroke-width="1.6"/>
+    <path d="M 352 326 L 352 378 M 358 326 L 358 378" stroke="#a4492e" stroke-width="0.8"/>
+    <circle cx="66" cy="352" r="20" class="ink" fill="#f6ecd2"/>
+    <circle cx="58" cy="355" r="8.5" class="ink" fill="#ead2a2" stroke-width="1.2"/>
+    <path d="M 53.8 352 Q 56.3 349.1 59.3 349.9" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="74" cy="354" r="8.5" class="ink" fill="#ead2a2" stroke-width="1.2"/>
+    <path d="M 69.8 351 Q 72.3 348.1 75.3 348.9" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="229" cy="304" r="12" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 223 299.8 Q 226.6 295.6 230.8 296.8" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M 229 317 L 229 322" class="fine"/>
+    <circle cx="355" cy="304" r="12" class="ink" fill="#e8c88f" stroke-width="1.2"/>
+    <path d="M 349 299.8 Q 352.6 295.6 356.8 296.8" stroke="#fbf0d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M 355 317 L 355 322" class="fine"/>
+    <path d="M 490 352 C 502 358 508 392 518 424" class="chalk" stroke-dasharray="1 4"/>
+    <g transform="rotate(6 538 446)"><rect x="478" y="430" width="122" height="30" rx="2" class="ink" fill="#fbf0d8"/><path d="M 478 454 L 600 454 L 600 460 L 478 460 Z" fill="url(#p2-hatch)"/></g>
+    <path d="M 104 426 Q 104 436 120 436 L 280 436 Q 292 436 294 446 Q 296 436 308 436 L 454 436 Q 470 436 470 426" class="chalk" stroke-width="1.4"/>
+  </g>
+  <text class="mono" x="165" y="318" font-size="15" font-weight="700" text-anchor="middle" fill="#4a2e17">add</text>
+  <text class="mono" x="291" y="318" font-size="15" font-weight="700" text-anchor="middle" fill="#4a2e17">double</text>
+  <text class="mono" x="417" y="318" font-size="15" font-weight="700" text-anchor="middle" fill="#4a2e17">say</text>
+  <text class="hand" x="58" y="360.5" font-size="15" text-anchor="middle" style="fill:#4a2e17">2</text>
+  <text class="hand" x="74" y="359.5" font-size="15" text-anchor="middle" style="fill:#4a2e17">3</text>
+  <text class="hand" x="229" y="309.5" font-size="15" text-anchor="middle" style="fill:#4a2e17">5</text>
+  <text class="hand" x="355" y="309.5" font-size="15" text-anchor="middle" style="fill:#4a2e17">10</text>
+  <g transform="rotate(6 538 446)"><text class="hand" x="539" y="450" font-size="15" text-anchor="middle" style="fill:#4a2e17">the answer is 10</text></g>
+  <text class="mono" x="294" y="464" font-size="15" font-weight="700" text-anchor="middle" fill="#6a2517">Step&lt;Pair, string&gt;</text>
+  <text class="mono" x="294" y="540" font-size="16" font-weight="700" text-anchor="middle" fill="#4a2e17">sequence([add, double, say])</text>
+  <path d="M 74.7 298.3 L 104 326" class="lead"/>
+  <text class="key" x="66" y="296" text-anchor="middle">A</text>
+  <path d="M 510.2 146.9 L 486 164" class="lead"/>
+  <text class="key" x="520" y="146" text-anchor="middle">B</text>
+  <path d="M 198.7 405.8 L 226 380" class="lead"/>
+  <text class="key" x="190" y="420" text-anchor="middle">C</text>
+  <path d="M 446 465.6 L 430 438" class="lead"/>
+  <text class="key" x="452" y="482" text-anchor="middle">D</text>
+  <g filter="url(#p2-wobble)">
+    <circle cx="754" cy="210" r="80" class="ink" fill="#f3e6c6"/>
+    <circle cx="754" cy="210" r="75" class="fine" stroke-width="0.6"/>
+    <g transform="translate(680 214)"><g><path d="M 0 -14 C 12.6 -15.8 29.4 -15.8 42 -14 L 42 14 C 29.4 15.8 12.6 15.8 0 14 Z" class="ink" fill="#f2e4c4"/><path d="M 2 4.9 C 12.6 7 29.4 7 40 4.9 L 40 14 C 29.4 15.8 12.6 15.8 2 14 Z" fill="url(#p2-hatch)"/><path d="M 7 -12.5 Q 10 -3.5 7.5 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 14 -12.5 Q 17 -3.5 14.5 5.9" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 21 -12.5 Q 24 -3.5 21.5 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 28 -12.5 Q 31 -3.5 28.5 5.9" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 35 -12.5 Q 38 -3.5 35.5 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 2.5 -8.7 C 14.7 -9.8 27.3 -9.8 39.5 -8.7" stroke="#fbf5e2" stroke-width="1.7" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="5.9" ry="17" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="3.6" ry="12" fill="#5a3a1e" class="fine"/><path d="M 42 -17 C 49.6 -17 49.6 17 42 17" class="ink" fill="#e2c999"/><path d="M 42 -17 L 42 17" class="fine"/></g></g>
+    <rect x="724" y="204" width="16" height="20" class="ink" fill="#ead9b4" stroke-width="1.3"/>
+    <g transform="translate(772 214)"><g><path d="M 0 -14 C 13.2 -15.8 30.8 -15.8 44 -14 L 44 14 C 30.8 15.8 13.2 15.8 0 14 Z" class="ink" fill="#f2e4c4"/><path d="M 2 4.9 C 13.2 7 30.8 7 42 4.9 L 42 14 C 30.8 15.8 13.2 15.8 2 14 Z" fill="url(#p2-hatch)"/><path d="M 7.3 -12.5 Q 10.3 -3.5 7.8 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 14.7 -12.5 Q 17.7 -3.5 15.2 5.9" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 22 -12.5 Q 25 -3.5 22.5 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 29.3 -12.5 Q 32.3 -3.5 29.8 5.9" class="fine" stroke-width="0.6" opacity="0.25"/><path d="M 36.7 -12.5 Q 39.7 -3.5 37.2 5.9" class="fine" stroke-width="0.6" opacity="0.42"/><path d="M 2.6 -8.7 C 15.4 -9.8 28.6 -9.8 41.4 -8.7" stroke="#fbf5e2" stroke-width="1.7" stroke-linecap="round" fill="none" opacity="0.9"/><ellipse cx="0" cy="0" rx="5.9" ry="17" class="ink" fill="#e2c999"/><ellipse cx="0" cy="0" rx="3.6" ry="12" fill="#5a3a1e" class="fine"/><path d="M 44 -17 C 51.6 -17 51.6 17 44 17" class="ink" fill="#e2c999"/><path d="M 44 -17 L 44 17" class="fine"/><path d="M 49.3 -6.3 L 56.3 -5 L 56.3 5 L 49.3 6.3" class="ink" fill="#ead9b4" stroke-width="1.2"/></g></g>
+  </g>
+  <path d="M 747 204 L 763 224 M 763 204 L 747 224" stroke="#a4492e" stroke-width="2.4" stroke-linecap="round"/>
+  <text class="hand" x="716" y="246" font-size="15" text-anchor="middle">string</text>
+  <text class="hand" x="790" y="246" font-size="15" text-anchor="middle">number</text>
+  <text class="mono" x="708" y="188" font-size="14" font-weight="700" text-anchor="middle" fill="#4a2e17">say</text>
+  <text class="mono" x="794" y="188" font-size="14" font-weight="700" text-anchor="middle" fill="#4a2e17">double</text>
+  <text class="hand" x="754" y="314" text-anchor="middle" font-size="16">a string meets a number:</text>
+  <text class="hand" x="754" y="334" text-anchor="middle" font-size="16">tsc stops it at the joint</text>
+  <text class="key" x="634" y="356" font-size="16">A.</text>
+  <text class="mono" x="656" y="356" font-size="14" font-weight="700" fill="#4a2e17">sequence</text>
+  <text class="hand" x="656" y="374" font-size="15">each one feeds the next</text>
+  <text class="key" x="634" y="398" font-size="16">B.</text>
+  <text class="mono" x="656" y="398" font-size="14" font-weight="700" fill="#4a2e17">describe.diagram</text>
+  <text class="hand" x="656" y="416" font-size="15">the shape, before anything runs</text>
+  <text class="key" x="634" y="440" font-size="16">C.</text>
+  <text class="mono" x="656" y="440" font-size="14" font-weight="700" fill="#4a2e17">SequenceJointMismatch</text>
+  <text class="hand" x="656" y="458" font-size="15">tsc checks every joint</text>
+  <text class="key" x="634" y="482" font-size="16">D.</text>
+  <text class="mono" x="656" y="482" font-size="14" font-weight="700" fill="#4a2e17">Step&lt;Pair, string&gt;</text>
+  <text class="hand" x="656" y="500" font-size="15">the whole row is a step too</text>
+  <text class="serif" x="48" y="597" font-size="13" font-style="italic" fill="#7a5534">Lesson 2: steps in a row</text>
+  <text class="serif" x="872" y="597" text-anchor="end" font-size="13" font-style="italic" fill="#7a5534">fig. II</text>
+</svg>

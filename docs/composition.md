@@ -97,43 +97,45 @@ That one invariant buys you the rest:
 
 ## The 23 Primitives
 
-Copy these one-liners into an LLM's system prompt and it will write you flows
-from English specifications:
+This is the one full list of primitives, the building blocks that you compose
+steps with. Each entry gives the signature, then says what the primitive does.
+The list is short enough that you can copy it into an LLM's system prompt, and
+the model will write you flows from plain English descriptions:
 
-- `step(id, fn)` / `step(id, fn, { name })` / `step(fn)` — atomic unit. The id
+- `step(id, fn)` / `step(id, fn, { name })` / `step(fn)` is the atomic unit. The id
   is identity and must be identifier-shaped, `meta.name` is the free-prose
   display label, and the anonymous form can't be checkpointed.
-- `sequence([a, b, c])` — run in order, thread output into input. Literal
+- `sequence([a, b, c])` runs its children in order, and threads each output into the next input. Literal
   tuples are joint-checked at compile time, so each child must accept its
   predecessor's output, and a mismatch errors on the offending element
   (an array built at runtime has to be a homogeneous `Step<t, t>[]`, and it
   gives you a `Step<t, t>`). A straight pipe belongs in `sequence`; reach
   for `chain` when a step needs fan-in, phases, or named per-joint types.
-- `parallel({ a, b, c })` — run concurrently, return `{ a, b, c }`.
-- `branch({ when, then, otherwise })` — route on `when(input)`. The output
+- `parallel({ a, b, c })` runs its children concurrently and returns `{ a, b, c }`.
+- `branch({ when, then, otherwise })` routes on `when(input)`. The output
   type is the union of the two arms' outputs. If your
   linter runs `unicorn/no-thenable`, it flags the `then` key, because an
   object with a `then` method looks like a promise. You never await the
   config, so the warning is a false positive here. Turn the rule off for
   that line, or for your whole project the way Fascicle's own
   `.oxlintrc.json` does.
-- `map({ items, do, concurrency?, settle? })` — run `do` per item; cap in-flight.
+- `map({ items, do, concurrency?, settle? })` runs `do` per item, with an optional cap on how many run at once.
   The first item that throws fails the map. With `settle: true` every item
   runs instead, and each slot holds `{ ok: true, value }` or
   `{ ok: false, error }`, where `error` is the error reduced to plain data
   (see [the cookbook](./cookbook.md#keep-every-outcome-when-items-fail)).
-- `pipe(inner, fn)` — post-process `inner`'s output. Strictly binary, so one
+- `pipe(inner, fn)` post-processes `inner`'s output. Strictly binary, so one
   Step, one plain mapping function. To chain Steps use `sequence([...])`;
   passing a Step as `fn` throws at construction.
 - `retry(inner, { max_attempts, backoff_ms?, max_delay_ms?, jitter?, when?, on_error?, project? })`
-  — re-run on failure with exponential backoff, jittered by up to one
+  re-runs on failure with exponential backoff, jittered by up to one
   `backoff_ms` and clamped to `max_delay_ms` (default 30s). `jitter`
   defaults on. When only some errors deserve another attempt, pass
   `when(err, attempt)`, and an error that it rejects propagates at once,
   untouched, the same way a control-flow signal does. If you pass `project`,
   it receives `{ value, attempts, errors }`, so your output can record how
   many tries the value took. Without it you get the value itself.
-- `fallback(primary, backup, { when?, handoff?, project? })` — run `backup`
+- `fallback(primary, backup, { when?, handoff?, project? })` runs `backup`
   if `primary` throws. `handoff(input, err)` builds the backup's input, so
   the backup can be told why the primary failed; without it the backup gets
   the original input. Control-flow signals (suspend, abort) propagate
@@ -144,44 +146,44 @@ from English specifications:
   `{ value, source, primary_error }`, where `source` is `'primary'` or
   `'backup'`, so you never have to let a backup's answer pass for the
   primary's. Without it you get the value itself.
-- `timeout(inner, ms)` — cancel `inner` after `ms`.
-- `loop({ init, body, guard?, finish, max_rounds })` — bounded iteration
-  with carry-state, returning whatever `finish` projects. Non-convergence is
+- `timeout(inner, ms)` cancels `inner` after `ms`.
+- `loop({ init, body, guard?, finish, max_rounds })` iterates a bounded
+  number of times with carry-state, returning whatever `finish` projects. Non-convergence is
   data, not error, and `finish(state, { converged, rounds })` receives it, so a
   projection folds in as much or as little of the outcome as it needs
   (`finish: (s) => s` to carry the state straight out,
   `finish: (s, outcome) => ({ value: s, ...outcome })` for the whole thing).
-- `compose(inner, { name, parts? })` — label a composite step so it shows up by
+- `compose(inner, { name, parts? })` labels a composite step so it shows up by
   intent in trajectories and `describe` output. The label is free prose and
   stays out of the id, which is `compose_<n>`. `parts` names the steps inside
   `inner` that `describe.diagram` draws in the composite's place.
-- `adversarial({ build, critique, accept, max_rounds, project? })` — propose,
-  critique, loop.
-- `ensemble({ members, score, select?, project? })` — pick the best of several.
-- `ensemble_step({ members, score, rank_by, select?, project? })` — pick-best
-  where scoring is itself a `Step` (a model judge with its own span); returns
-  the winner plus its structured score.
-- `tournament({ members, compare, project? })` — single-elimination bracket.
-- `consensus({ members, agree, max_rounds, project? })` — multi-round
-  concurrent agreement.
+- `adversarial({ build, critique, accept, max_rounds, project? })` proposes,
+  critiques, and loops.
+- `ensemble({ members, score, select?, project? })` picks the best of several.
+- `ensemble_step({ members, score, rank_by, select?, project? })` picks the
+  best where scoring is itself a `Step` (a model judge with its own span), and
+  returns the winner plus its structured score.
+- `tournament({ members, compare, project? })` runs a single-elimination bracket.
+- `consensus({ members, agree, max_rounds, project? })` runs its members
+  concurrently, round after round, until they agree.
   Each of these five returns a result envelope; the optional `project` maps
   it into the step's output at the source (`project: (r) => r.winner`), so
   no downstream unwrap step is needed.
-- `checkpoint(inner, { key, on_write_error?, on_read_error? })` — memoize
+- `checkpoint(inner, { key, on_write_error?, on_read_error? })` memoizes
   `inner` by key. Pass `on_write_error: 'fail'` and `on_read_error: 'fail'`
   when a `suspend` shows its result to an approver, so a failed write fails
   the run instead of being recorded, and a failed read fails it instead of
   running `inner` again.
-- `suspend({ id, on, resume_schema, combine })` — pause for external input.
-- `gate(inner, { id, store?, format?, name? })` — persist paid work, then
-  pause for approval. A resume serves the stored result unchanged or fails
+- `suspend({ id, on, resume_schema, combine })` pauses for external input.
+- `gate(inner, { id, store?, format?, name? })` persists paid work, then
+  pauses for approval. A resume serves the stored result unchanged or fails
   with `gate_result_error`, and never runs `inner` again, so a gate needs a
   store (its own or the run's `checkpoint_store`) to resume.
-- `scope([...])` / `stash(key, source)` / `use(keys, fn)` — named state at
-  the key-value level; `chain` is the typed front door over the same idea.
+- `scope([...])` / `stash(key, source)` / `use(keys, fn)` hold named state at
+  the key-value level, and `chain` is the typed front door over the same idea.
 - `chain<i>(input_name?)` with `.step(name, arm, select)` /
-  `.step(name, fn, options?)` / `.stage(name, project?)` / `.output(fn)` —
-  named steps over a growing typed record. State the input type as
+  `.step(name, fn, options?)` / `.stage(name, project?)` / `.output(fn)`
+  runs named steps over a growing typed record. State the input type as
   `chain<i>()` or `chain('name').input<i>()` (unannotated chains default to
   `never` and fail at `run`). `.step` merges its output under `name`, and the
   arm form dispatches a composed `Step` on the selected slice of the record
@@ -191,12 +193,20 @@ from English specifications:
   projects the final result and returns an ordinary `Step`. A body that must
   wrap the call itself uses `ctx.call` and passes the same value as
   `options.arm` so `describe` still renders the subtree.
-- `improve({ seed, propose, score, budget, project? })` — bounded online
+- `improve({ seed, propose, score, budget, project? })` runs a bounded online
   self-improvement loop of propose → score → accept/reject with plateau
-  detection; `project` maps the result envelope (for example,
+  detection, and `project` maps the result envelope (for example,
   `(r) => r.best.content`).
-- `learn({ flow, source, analyzer })` — offline reflection over recorded
-  trajectories; returns the analyzer's proposals plus summary metadata.
+- `learn({ flow, source, analyzer })` reflects offline over recorded
+  trajectories, and returns the analyzer's proposals plus summary metadata.
+
+One more export sits beside the list, although it isn't a primitive, because
+it drives a run rather than composing steps:
+
+- `durable({ store, lease_ms?, on_flow_change? })` keeps runs in a store and
+  drives each one an event at a time, across restarts and hosts. It returns
+  `start`, `resume`, `get`, and `delete`, and a lease keeps two events from
+  driving one run at once. See [durable-runs.md](./durable-runs.md).
 
 Not all 23 are peers. The primary vocabulary and the decision rules for
 choosing at each layer live in [leaf-arm-spine.md](./leaf-arm-spine.md);
@@ -204,6 +214,26 @@ the advanced tier (`scope`/`stash`/`use`, plain `ensemble`, `tournament`,
 `improve`/`learn`) is covered in
 [advanced-composition.md](./advanced-composition.md), where each entry is
 paired with the primary primitive that you should try first.
+
+When you know what you want a flow to do and not which primitive does it,
+start from this table:
+
+| You want to | Reach for |
+| --- | --- |
+| run steps in order, each one feeding the next | `sequence` |
+| read an earlier result by name, or combine two results | `chain` |
+| run several steps at once on the same input | `parallel` |
+| run one step over every item in an array | `map` |
+| take one path or another, based on the input | `branch` |
+| try again when a step fails, or fall back to another | `retry`, `fallback` |
+| keep the best of several attempts, judged by a model | `ensemble_step` |
+| draft, critique, and redraft until a critic accepts | `adversarial` |
+| stop and wait for a person | `suspend`, or `gate` when the step before the pause cost money |
+| keep a waiting run alive across restarts | `durable` |
+
+![A track meet showing retry, timeout, and fallback](./images/retry-timeout-fallback.svg)
+
+*`retry` rests longer after each miss, `timeout` only signals through `ctx.abort`, `fallback` hands the backup a note from `handoff(input, err)`, and the nesting order decides whether each attempt or the whole run gets the deadline.*
 
 ## Two Ways to Write a Flow
 
@@ -283,7 +313,7 @@ and await the final result. The underlying graph is identical to
 
 Your `checkpoint` keys share a single namespace across every flow that reuses
 the same `checkpoint_store`. Two unrelated flows that both write
-`{ key: 'build' }` will collide — the second one reads the first's value.
+`{ key: 'build' }` will collide, and the second one reads the first's value.
 That's on purpose, because keys are data and namespacing is your call, but
 it means you should prefix keys with a flow name or a content hash:
 
@@ -393,5 +423,5 @@ the opt-in slots.
 
 ## Further Reading
 
-- [concepts.md](./concepts.md) — the mental model behind these primitives.
-- [getting-started.md](./getting-started.md) — install and run your first flow.
+- [concepts.md](./concepts.md) explains the mental model behind these primitives.
+- [getting-started.md](./getting-started.md) shows you how to install Fascicle and run your first flow.

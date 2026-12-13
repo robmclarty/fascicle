@@ -12,6 +12,10 @@ agent alongside you. It's the most important lesson in the course, and the one
 that you'll come back to. About forty-five minutes, plus however long you spend
 on the exercise at the end, which is where the learning happens.
 
+![A paragraph dissected into a flow](../images/learn/plate-12-anatomy-of-a-thought.svg)
+
+*A thought is dissected like a schoolroom sentence. Its verbs become leaves, the shape word each becomes a `map`, fan-in makes the spine a `chain`, and the printed diagram shows the code was built as drawn.*
+
 ## Six Moves
 
 1. **Say it in a paragraph.** Plain words, no code. What goes in, what comes

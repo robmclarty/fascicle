@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-labelledby="nr-title nr-desc">
+  <title id="nr-title">The newsroom example as a newsroom floor</title>
+  <desc id="nr-desc">A newsroom floor seen from the front. One copy line runs overhead from left to right: it is the chain, the spine that carries one record from desk to desk, and tags clipped to it name the bindings in order: inputs, outline, article, verified, headline, and signed. Below it, each desk is an arm. At the research desk a reporter works two telephones at once, which is map with two calls in flight, and an archive cabinet stands behind as the fallback when a page fails. A glass partition marks the gathered stage. At the copy desk two writers draft the same story in a formal and a breezy voice, an ensemble_step keeps the draft a judge scores best, and a critic with a red pencil sends it back until it says ship, which is adversarial with up to three rounds. At the fact desk three checkers each tick the piece, which is consensus: all three must agree. At the headline desk one writer is a model_call, which returns its token usage for the cost line. The last room, behind the editorial stage door, is the editor's office, where the article waits on an empty desk for a signature: that is suspend. A lit green lamp on a desk marks a model_step, one call to a model, so the lamps are the leaves.</desc>
+
+  <defs>
+    <style>
+      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+      .name { font-size: 16px; font-weight: 700; }
+    </style>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+
+    <!-- A seated figure seen over a desk, origin at the desk top. -->
+    <g id="sitter">
+      <path class="ink" fill="currentColor" d="M -19 0 C -19 -18 -14 -28 -6 -30 L 6 -30 C 14 -28 19 -18 19 0 Z"/>
+      <path fill="url(#hatch)" d="M 9 -28 C 15 -22 17 -12 17 0 L 10 0 C 11 -12 11 -22 9 -28 Z"/>
+      <path class="fine" fill="#fbf0d8" d="M -6 -30 L 0 -22 L 6 -30 Z"/>
+      <circle class="ink" cx="0" cy="-42" r="11" fill="#fbeedb"/>
+      <path class="fine" fill="#5e3a1e" d="M -11 -44 C -11 -55 4 -58 10 -50 C 11 -48 11 -46 11 -44 C 6 -50 -2 -52 -11 -44 Z"/>
+      <path class="fine" d="M -5 -42 q 2 1.6 4 0 M 2 -42 q 2 1.6 4 0"/>
+    </g>
+    <!-- A banker's lamp, lit; origin at its base on the desk. -->
+    <g id="lamp">
+      <circle cx="0" cy="-16" r="15" fill="#daa05a" opacity="0.32"/>
+      <path class="fine" fill="#9a5f1f" d="M -6 0 L 6 0 L 4 -3 L -4 -3 Z"/>
+      <path class="fine" d="M 0 -3 L 0 -18"/>
+      <path class="ink" fill="#9aac63" d="M -11 -17 C -11 -24 -6 -27 0 -27 C 6 -27 11 -24 11 -17 Z"/>
+      <path fill="url(#hatch)" d="M 4 -26 C 9 -24 11 -21 11 -17 L 5 -17 Z"/>
+      <path d="M -7 -15 L 7 -15" stroke="#f0c88e" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="526" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+<g filter="url(#wobble)">
+<path class="ink" fill="#e2c38c" d="M 34 428 L 886 428 L 888 436 L 32 436 Z"/>
+<path fill="url(#hatch)" d="M 32 436 L 888 436 L 882 442 L 38 442 Z"/>
+<path class="fine" d="M 46 96 L 46 120 M 874 96 L 874 120"/>
+<path d="M 46 128 L 874 128" stroke="#2c1d10" stroke-width="4.4" stroke-linecap="round"/>
+<path d="M 46 128 L 874 128" stroke="#a4492e" stroke-width="2.4" stroke-linecap="round"/>
+<circle class="ink" cx="46" cy="128" r="8" fill="#8d6c40"/><circle class="ink" cx="874" cy="128" r="8" fill="#8d6c40"/>
+<circle cx="46" cy="128" r="2.4" fill="#2c1d10"/><circle cx="874" cy="128" r="2.4" fill="#2c1d10"/>
+<path d="M 217 122 L 225 128 L 217 134" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 453 122 L 461 128 L 453 134" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 627 122 L 635 128 L 627 134" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 737 122 L 745 128 L 737 134" fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="fine" d="M 128 128 L 128 142"/><path class="fine" fill="#9a5f1f" d="M 124 125 L 132 125 L 130 133 L 126 133 Z"/><rect class="ink" x="94.8" y="142" width="66.4" height="23" rx="2" fill="#fbf3dc"/>
+<path class="fine" d="M 292 128 L 292 142"/><path class="fine" fill="#9a5f1f" d="M 288 125 L 296 125 L 294 133 L 290 133 Z"/><rect class="ink" x="254.6" y="142" width="74.8" height="23" rx="2" fill="#fbf3dc"/>
+<path class="fine" d="M 390 128 L 390 142"/><path class="fine" fill="#9a5f1f" d="M 386 125 L 394 125 L 392 133 L 388 133 Z"/><rect class="ink" x="352.6" y="142" width="74.8" height="23" rx="2" fill="#fbf3dc"/>
+<path class="fine" d="M 545 128 L 545 142"/><path class="fine" fill="#9a5f1f" d="M 541 125 L 549 125 L 547 133 L 543 133 Z"/><rect class="ink" x="503.4" y="142" width="83.2" height="23" rx="2" fill="#fbf3dc"/>
+<path class="fine" d="M 688 128 L 688 142"/><path class="fine" fill="#9a5f1f" d="M 684 125 L 692 125 L 690 133 L 686 133 Z"/><rect class="ink" x="646.4" y="142" width="83.2" height="23" rx="2" fill="#fbf3dc"/>
+<path class="fine" d="M 815 128 L 815 142"/><path class="fine" fill="#9a5f1f" d="M 811 125 L 819 125 L 817 133 L 813 133 Z"/><rect class="ink" x="781.8" y="142" width="66.4" height="23" rx="2" fill="#fbf3dc"/>
+<path class="ink" fill="#d5b27a" d="M 52 350 L 162 350 L 166 360 L 48 360 Z"/><path class="ink" fill="#b89668" d="M 48 360 L 166 360 L 166 428 L 48 428 Z"/><path fill="url(#hatch)" d="M 150 362 L 164 362 L 164 426 L 150 426 Z"/><path class="fine" d="M 56 378 L 146 378" opacity="0.5"/>
+<use href="#sitter" transform="translate(104 352) scale(1.0)" color="#daa05a"/>
+<path class="fine" fill="#2c1d10" d="M 62 350 L 86 350 L 83 340 L 65 340 Z"/>
+<path class="fine" fill="#2c1d10" d="M 122 350 L 146 350 L 143 340 L 125 340 Z"/>
+<path class="fine" d="M 90 340 q -3 -4 -6 0 q -3 4 -6 0 q -3 -4 -6 0"/>
+<path class="fine" d="M 118 340 q 3 -4 6 0 q 3 4 6 0 q 3 -4 6 0"/>
+<polyline points="90,350 77,336 82,318" fill="none" stroke="#2c1d10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="90,350 77,336 82,318" fill="none" stroke="#daa05a" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 89 304 C 80 312 82 326 92 334" fill="none" stroke="#2c1d10" stroke-width="5" stroke-linecap="round"/>
+<path class="fine" fill="#2c1d10" d="M 93 297 L 85 299 L 85 309 L 93 311 Z"/>
+<path class="fine" fill="#2c1d10" d="M 98 332 L 88 330 L 90 340 L 98 340 Z"/>
+<circle class="fine" cx="82" cy="318" r="4.2" fill="#fbeedb"/>
+<polyline points="118,350 131,336 126,318" fill="none" stroke="#2c1d10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="118,350 131,336 126,318" fill="none" stroke="#daa05a" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 119 304 C 128 312 126 326 116 334" fill="none" stroke="#2c1d10" stroke-width="5" stroke-linecap="round"/>
+<path class="fine" fill="#2c1d10" d="M 115 297 L 123 299 L 123 309 L 115 311 Z"/>
+<path class="fine" fill="#2c1d10" d="M 110 332 L 120 330 L 118 340 L 110 340 Z"/>
+<circle class="fine" cx="126" cy="318" r="4.2" fill="#fbeedb"/>
+<use href="#lamp" transform="translate(158 350)"/>
+<rect class="ink" x="172" y="300" width="42" height="128" rx="2" fill="#8d6c40"/>
+<path fill="url(#hatch)" d="M 202 302 L 212 302 L 212 426 L 202 426 Z"/>
+<path class="ink" fill="#b89668" d="M 166 334 L 208 334 L 208 360 L 166 360 Z"/>
+<path class="fine" fill="#fbf3dc" d="M 172 334 L 196 334 L 194 322 L 174 324 Z"/>
+<path class="fine" d="M 178 300 L 178 300 M 172 392 L 214 392 M 180 380 L 192 380 M 180 410 L 192 410 M 174 347 L 186 347"/>
+<path class="ink" fill="#8d6c40" d="M 215 262 L 231 262 L 231 428 L 215 428 Z"/>
+<path class="fine" fill="#efe0bd" d="M 218 266 L 228 266 L 228 336 L 218 336 Z"/>
+<path class="fine" fill="#b89668" d="M 218 342 L 228 342 L 228 424 L 218 424 Z"/>
+<path d="M 221 274 L 221 326" stroke="#ffffff" stroke-width="1.6" opacity="0.8"/>
+<path class="ink" fill="#d5b27a" d="M 242 350 L 416 350 L 420 360 L 238 360 Z"/><path class="ink" fill="#b89668" d="M 238 360 L 420 360 L 420 428 L 238 428 Z"/><path fill="url(#hatch)" d="M 404 362 L 418 362 L 418 426 L 404 426 Z"/><path class="fine" d="M 246 378 L 400 378" opacity="0.5"/>
+<use href="#sitter" transform="translate(282 352) scale(1.0)" color="#a4492e"/>
+<use href="#sitter" transform="translate(366 352) scale(1.0)" color="#9aac63"/>
+<use href="#lamp" transform="translate(252 352)"/>
+<use href="#lamp" transform="translate(398 352)"/>
+<path class="fine" fill="#5e4424" d="M 270 354 L 294 354 L 291 345 L 273 345 Z"/><path class="fine" fill="#fbf3dc" d="M 275 345 L 289 345 L 288 335 L 276 335 Z"/>
+<path class="fine" fill="#5e4424" d="M 354 354 L 378 354 L 375 345 L 357 345 Z"/><path class="fine" fill="#fbf3dc" d="M 359 345 L 373 345 L 372 335 L 360 335 Z"/>
+<g transform="translate(440 428)">
+  <path class="ink" fill="#5e4424" d="M -10 -62 L -13 -4 L -4 -4 L 0 -52 L 4 -4 L 13 -4 L 10 -62 Z"/>
+  <path class="fine" fill="#2c1d10" d="M -16 0 L -3 0 L -4 -5 L -15 -5 Z M 3 0 L 16 0 L 15 -5 L 4 -5 Z"/>
+  <path class="ink" fill="#fbf0d8" d="M -13 -62 C -15 -84 -12 -100 -6 -106 L 7 -106 C 13 -100 15 -84 13 -62 Z"/>
+  <path fill="url(#hatch)" d="M 6 -102 C 11 -94 12 -80 11 -62 L 5 -62 C 7 -80 7 -94 6 -102 Z"/>
+  <circle class="ink" cx="0" cy="-118" r="11" fill="#fbeedb"/>
+  <path class="fine" fill="#a8865c" d="M -11 -120 C -10 -132 10 -132 11 -120 C 6 -126 -6 -126 -11 -120 Z"/>
+  <circle class="fine" cx="-5" cy="-118" r="3.4"/><circle class="fine" cx="4" cy="-118" r="3.4"/>
+  <polyline points="-8,-100 -22,-84 -30,-100" fill="none" stroke="#2c1d10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="-8,-100 -22,-84 -30,-100" fill="none" stroke="#fbf0d8" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="fine" fill="#a4492e" d="M -32 -102 L -26 -124 L -22 -123 L -27 -101 Z"/>
+  <path class="fine" fill="#fbeedb" d="M -26 -124 L -23 -131 L -22 -123 Z"/>
+</g>
+<path class="ink" fill="#fbf3dc" d="M 396 258 Q 396 244 410 244 L 456 244 Q 470 244 470 258 Q 470 272 456 272 L 446 272 L 444 286 L 432 272 L 410 272 Q 396 272 396 258 Z"/>
+<path class="ink" fill="#d5b27a" d="M 474 350 L 620 350 L 624 360 L 470 360 Z"/><path class="ink" fill="#b89668" d="M 470 360 L 624 360 L 624 428 L 470 428 Z"/><path fill="url(#hatch)" d="M 608 362 L 622 362 L 622 426 L 608 426 Z"/><path class="fine" d="M 478 378 L 604 378" opacity="0.5"/>
+<use href="#sitter" transform="translate(492 352) scale(0.92)" color="#b89668"/>
+<use href="#lamp" transform="translate(512 352)"/>
+<path d="M 484 284 L 490 292 L 502 274" fill="none" stroke="#2c1d10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 484 284 L 490 292 L 502 274" fill="none" stroke="#9aac63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#sitter" transform="translate(544 352) scale(0.92)" color="#daa05a"/>
+<use href="#lamp" transform="translate(564 352)"/>
+<path d="M 536 284 L 542 292 L 554 274" fill="none" stroke="#2c1d10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 536 284 L 542 292 L 554 274" fill="none" stroke="#9aac63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#sitter" transform="translate(596 352) scale(0.92)" color="#9aac63"/>
+<use href="#lamp" transform="translate(616 352)"/>
+<path d="M 588 284 L 594 292 L 606 274" fill="none" stroke="#2c1d10" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 588 284 L 594 292 L 606 274" fill="none" stroke="#9aac63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="ink" fill="#d5b27a" d="M 644 350 L 728 350 L 732 360 L 640 360 Z"/><path class="ink" fill="#b89668" d="M 640 360 L 732 360 L 732 428 L 640 428 Z"/><path fill="url(#hatch)" d="M 716 362 L 730 362 L 730 426 L 716 426 Z"/><path class="fine" d="M 648 378 L 712 378" opacity="0.5"/>
+<use href="#sitter" transform="translate(674 352) scale(1.0)" color="#8d6c40"/>
+<path class="fine" fill="#5e4424" d="M 678 352 L 702 352 L 699 343 L 681 343 Z"/><path class="fine" fill="#fbf3dc" d="M 683 343 L 697 343 L 696 333 L 684 333 Z"/>
+<use href="#lamp" transform="translate(714 352)"/>
+<path class="fine" fill="#fbf3dc" d="M 692 333 C 704 326 716 336 722 348 L 728 348 L 728 360 C 734 380 726 400 736 424 L 728 426 C 718 402 726 382 720 362 L 716 352 C 712 340 702 336 694 338 Z"/>
+<path class="fine" d="M 724 372 l 4 0 M 724 386 l 4 0 M 726 400 l 4 0" opacity="0.6"/>
+<rect class="ink" x="750" y="212" width="128" height="216" fill="#efe0bd" fill-opacity="0.5"/>
+<rect class="ink" x="750" y="212" width="128" height="24" fill="#5e4424"/>
+<path class="ink" d="M 750 236 L 878 236 M 814 236 L 814 428 M 750 330 L 878 330"/>
+<path class="fine" d="M 756 240 L 808 240 L 808 326 L 756 326 Z M 820 240 L 872 240 L 872 326 L 820 326 Z" opacity="0.6"/>
+<path class="ink" fill="#6a2517" d="M 786 360 L 786 334 Q 806 326 826 334 L 826 360 Z"/>
+<path class="ink" fill="#d5b27a" d="M 766 360 L 862 360 L 866 368 L 762 368 Z"/>
+<path class="ink" fill="#b89668" d="M 766 368 L 862 368 L 862 428 L 766 428 Z"/>
+<path fill="url(#hatch)" d="M 848 370 L 860 370 L 860 426 L 848 426 Z"/>
+<path class="fine" fill="#fbf3dc" d="M 794 362 L 836 362 L 832 352 L 798 352 Z"/>
+<path class="fine" stroke="#a4492e" d="M 802 357 l 4 3 m 0 -3 l -4 3 M 810 360 L 828 360"/>
+<path class="fine" fill="#2c1d10" d="M 840 360 L 856 350 L 858 352 L 842 361 Z"/>
+<path d="M 760 316 L 790 246 M 824 316 L 846 266" stroke="#ffffff" stroke-width="2.4" opacity="0.6" stroke-linecap="round"/>
+<circle class="fine" cx="820" cy="390" r="3" fill="#9a5f1f"/>
+</g>
+<text x="128" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">inputs</text>
+<text x="292" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">outline</text>
+<text x="390" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">article</text>
+<text x="545" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">verified</text>
+<text x="688" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">headline</text>
+<text x="815" y="158" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">signed</text>
+
+  <!-- on-scene labels -->
+  <text x="433" y="263" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#566532">'ship'</text>
+  <text x="814" y="229" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#fbf0d8">editorial</text>
+  <text x="223" y="226" text-anchor="middle" class="serif note">stage</text>
+  <text x="223" y="246" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2c1d10">gathered</text>
+  <text x="324" y="214" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2c1d10">ensemble_step</text>
+  <text x="324" y="232" text-anchor="middle" class="serif note">formal or breezy,</text>
+  <text x="324" y="250" text-anchor="middle" class="serif note">a judge keeps one</text>
+
+  <!-- the copy line -->
+  <text x="62" y="116" class="mono name" fill="#6a2517">chain</text>
+
+  <!-- arm labels under the floor -->
+  <g text-anchor="middle">
+    <text x="128" y="464" class="mono name" fill="#2c1d10">map</text>
+    <text x="128" y="483" class="serif note">two pages at once, the</text>
+    <text x="128" y="501" class="serif note">archive as <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">fallback</tspan></text>
+    <text x="336" y="464" class="mono name" fill="#2c1d10">adversarial</text>
+    <text x="336" y="483" class="serif note">redrafts until the critic</text>
+    <text x="336" y="501" class="serif note">says ship, up to 3 rounds</text>
+    <text x="547" y="464" class="mono name" fill="#2c1d10">consensus</text>
+    <text x="547" y="483" class="serif note">three checkers</text>
+    <text x="547" y="501" class="serif note">must all agree</text>
+    <text x="688" y="464" class="mono name" fill="#566532">model_call</text>
+    <text x="688" y="483" class="serif note">the headline,</text>
+    <text x="688" y="501" class="serif note">with its usage</text>
+    <text x="815" y="464" class="mono name" fill="#2c1d10">suspend</text>
+    <text x="815" y="483" class="serif note">waits for the</text>
+    <text x="815" y="501" class="serif note">editor to sign</text>
+  </g>
+
+  <!-- heading and lamp key -->
+  <g class="serif">
+    <text x="40" y="54" font-size="25" font-style="italic" fill="#2c1d10">A newsroom floor</text>
+    <path d="M 42 66 C 100 61 170 68 236 62" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="260" y="54" font-size="14.5" fill="#5a3f22">A brief comes in at the left and leaves signed at the right.</text>
+  </g>
+  <g filter="url(#wobble)"><use href="#lamp" transform="translate(268 90)"/></g>
+  <text x="288" y="86" class="serif note">a lit lamp is a <tspan class="mono" font-style="normal" font-weight="700" fill="#566532">model_step</tspan>, one call to a model</text>
+
+  <!-- bottom line -->
+  <path d="M 120 516 L 800 516" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="539" text-anchor="middle" class="serif" font-size="16" font-style="italic" fill="#2c1d10">Leaves at the lamps, arms at the desks, and one <tspan class="mono" font-style="normal" font-weight="700" fill="#6a2517">chain</tspan> running overhead.</text>
+</svg>

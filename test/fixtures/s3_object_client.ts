@@ -1,6 +1,6 @@
 /**
  * The `ObjectClient` over `@aws-sdk/client-s3` that
- * `docs/human-in-the-loop.md` prints for readers to paste.
+ * `docs/durable-runs.md` prints for readers to paste.
  *
  * The doc's copy is typechecked by the `snippets` slot against the built
  * package, and this one by `tsc` with the rest of the tests, so neither can

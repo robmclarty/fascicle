@@ -1,15 +1,66 @@
 # pr-improve
 
-Automated PR improvement pipeline. Triggered (eventually) by a `fascicle-improve` label on a GitHub PR; runs a 4-stage agent pipeline that reviews the diff, distills a pragmatic subset of changes, builds them in a new branch, and reviews the build before opening an improvement PR.
+Give `pr-improve` the number of a GitHub pull request, and it reviews the diff, picks a few changes that are worth making, builds them on a new branch, and has a second reviewer check the build. If the build passes, it opens an improvement PR against the original PR's branch and links the two with a comment. It runs on your machine, from a checkout of the repo that the PR belongs to.
 
-![terminal output of the stub run: trajectory events from the four-stage pipeline, ending in improvement_ready](./screenshot.png)
+![Terminal output of the pr-improve example](./screenshot.png)
 
-- [CLOUD_SPEC.md](./CLOUD_SPEC.md) — **active spec** for the remaining cloud-deployment work (Fargate worker, webhook Lambda, Terraform module under `infra/`).
-- [SPEC.md](./SPEC.md) — original end-to-end design, preserved as historical context for the shipped phases. Superseded by `CLOUD_SPEC.md` for everything still to build.
-- [docs/architecture.md](./docs/architecture.md) — why `flow.ts` is pure Fascicle composition, and the module split that keeps it that way.
-- [../../docs/blueprint.md](../../docs/blueprint.md) — the generalized app architecture distilled from this example (and others); this app's [`rules/`](./rules/) are its canonical machine-checked copy.
+## What It Teaches
+
+pr-improve is the reference app for the [blueprint](../../docs/blueprint.md), the layout that Fascicle recommends for a real agent. Its `flow.ts` holds only composition (`chain`, `branch`, `loop`, and model steps), and everything else lives in small modules next to it: markdown prompts, message builders, tools, and GitHub helpers. The same flow runs on three providers with no code change.
+
+Use this when you want to see a complete app, not a single feature, and when you want something to copy. The app's [`rules/`](./rules/) directory holds the machine-checked version of the blueprint's rules, and you can copy it into your own project.
+
+## What You Need
+
+- `gh` (the GitHub CLI), signed in with `gh auth login`, and `git`.
+- A key for one provider, or a Claude subscription:
+  - `OPENROUTER_API_KEY` for the default provider, `openrouter`.
+  - `ANTHROPIC_API_KEY` for `--provider anthropic`.
+  - The `claude` command, signed in, for `--provider claude_cli`. This one needs no key.
+- pnpm and Node 24 or newer.
+- For the stub run below, nothing at all. It uses a canned model and a sample diff.
+
+## How to Run
+
+Try the stub first. It runs the whole pipeline against a fixture diff with a stub engine, so it needs no GitHub, no key, and no network:
+
+```sh
+pnpm --filter @repo/example-pr-improve improve:stub
+```
+
+Then run it on a real PR. Install the command once:
+
+```sh
+gh repo clone robmclarty/fascicle ~/src/fascicle
+cd ~/src/fascicle && pnpm install
+ln -s "$PWD/examples/pr-improve/bin/pr-improve" ~/.local/bin/pr-improve
+```
+
+Run it from inside any local checkout of a GitHub-hosted repo:
+
+```sh
+cd ~/projects/some-repo
+pr-improve 1234                          # default provider: openrouter, needs OPENROUTER_API_KEY
+pr-improve 1234 --provider anthropic     # needs ANTHROPIC_API_KEY
+pr-improve 1234 --provider claude_cli    # your logged-in claude CLI, no key
+```
+
+If you run it against a repo where you don't want the worktree folder tracked, add `.fascicle/` to that repo's `.gitignore`.
+
+## What You'll See
+
+1. The pipeline pulls the PR with `gh`, sets up an isolated `git worktree` at `.fascicle/<run-id>/`, and runs the reviewer, the pragmatist, the builder, and the build-reviewer on the provider you picked.
+2. A review comment with the reviewer's suggestions is posted on the PR.
+3. If the build-reviewer's verdict is `pass`, a new improvement PR is opened against the original PR's head branch, and a follow-up comment links the two.
+4. Otherwise (no pragmatic improvements, or the build didn't converge), only the review comment and a short follow-up that explains why are posted.
+
+Each run writes its files under `.runs/<run-id>/`: `REVIEW_COMMENT.md`, `HANDOFF.md`, `PR_COMMENT.md`, `result.json`, and `trajectory.jsonl`. Open the trajectory in `fascicle-viewer` to see every step.
 
 ## Flow
+
+![A repair garage with four stations](../../docs/images/examples/pr-improve.svg)
+
+*The reviewer writes up faults, the pragmatist keeps at most three, and the builder works in its own worktree until the build reviewer passes it or the three rounds of the `build_review` loop run out.*
 
 ```text
 chain
@@ -43,58 +94,25 @@ The `output` rows close each chain: the innermost folds a round's verdict into
 the loop state, the next reports whether the build converged, and the outer two
 pass the result through.
 
-## Status
+## Provider Portability
 
-**Phase C, PR B** (current): single-command demo against a real GitHub PR with full provider portability. The builder dispatches by provider — `claude_cli` uses the CLI's built-in Read/Write/Edit, while API providers (`anthropic`, `openrouter`) get explicit worktree-scoped tools. Same `flow.ts`, same `Step<string, Handoff>` contract, no code changes between runs.
+Every stage routes through the Fascicle engine via `model_step`. The provider is OpenRouter on the native transport unless `--provider <name>` or the `FASCICLE_PROVIDER` env var picks another, and the flag wins over the env var. Three providers work:
 
-```sh
-pr-improve <pr-number>                        # default: openrouter; requires OPENROUTER_API_KEY
-pr-improve <pr-number> --provider anthropic   # requires ANTHROPIC_API_KEY
-pr-improve <pr-number> --provider claude_cli  # your logged-in claude CLI; no key
-```
+| Provider | Key | How the builder edits files |
+| --- | --- | --- |
+| `openrouter` (default) | `OPENROUTER_API_KEY` | Explicit worktree-scoped tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `run_shell`) that `make_builder_tools(worktree_root)` builds. It needs no AI SDK package. |
+| `anthropic` | `ANTHROPIC_API_KEY` | The same explicit tools as `openrouter`. |
+| `claude_cli` | none (your logged-in Claude) | The CLI's own Read, Write, and Edit tools, working in the worktree. |
 
-**Phase A** (still works): local end-to-end against a fixture diff with a stub engine. No GitHub, no real model calls.
+`FASCICLE_PROVIDER` can't select `claude_cli`. Only the `--provider claude_cli` flag can, so an env var that your shell exports never moves every run onto the CLI.
 
-```sh
-pnpm --filter @repo/example-pr-improve improve:stub
-```
+Each role has a default model for each provider, kept in one table in [`src/engine.ts`](./src/engine.ts). The reviewer and the builder get a mid-size model, and the pragmatist and the build-reviewer get a larger one, since those two make the judgment calls. Override any of them with `FASCICLE_MODEL_REVIEWER`, `FASCICLE_MODEL_PRAGMATIST`, `FASCICLE_MODEL_BUILDER`, or `FASCICLE_MODEL_BUILD_REVIEWER`.
 
-The remaining cloud-deployment work (Fargate worker, webhook Lambda, Terraform-managed AWS infra under `infra/`) is described in `CLOUD_SPEC.md`.
+The test of the design is simple. The same PR run with `--provider claude_cli` and with `--provider anthropic` produces the same kind of result, with no changes to the code.
 
-## Demo: install + run
+## Read Next
 
-Prerequisites: `gh auth login`, and `OPENROUTER_API_KEY` exported in your shell (or the key for the provider that you pick with `--provider`, as [Provider portability proof](#provider-portability-proof) lists).
-
-```sh
-gh repo clone robmclarty/fascicle ~/src/fascicle
-cd ~/src/fascicle && pnpm install
-ln -s "$PWD/examples/pr-improve/bin/pr-improve" ~/.local/bin/pr-improve
-```
-
-Then, from inside any local checkout of a GitHub-hosted repo:
-
-```sh
-cd ~/projects/some-repo
-pr-improve 1234        # → review comment + improvement PR + linking comment on PR #1234
-```
-
-What happens:
-
-1. The pipeline pulls the PR via `gh`, sets up an isolated `git worktree` at `.fascicle/<run-id>/`, and runs reviewer → pragmatist → builder → build-reviewer through the engine for your provider, which is OpenRouter unless you pick another.
-2. A review comment with the reviewer's suggestions is posted on the target PR.
-3. If the build-reviewer's verdict is `pass`, a new improvement PR is opened against the target PR's head branch and a follow-up comment links the two.
-4. Otherwise (no pragmatic improvements / failed to converge), only the review comment + a brief follow-up explaining why is posted.
-
-Per-run artifacts are written under `.runs/<run-id>/` for inspection: `REVIEW_COMMENT.md`, `HANDOFF.md`, `PR_COMMENT.md`, `result.json`, `trajectory.jsonl`.
-
-If you're running this against a third-party repo where you don't want the worktree dir tracked, add `.fascicle/` to that repo's `.gitignore`.
-
-## Provider portability proof
-
-Every stage routes through the Fascicle engine via `model_step`. The provider is OpenRouter on the native transport unless `--provider <name>` or the `FASCICLE_PROVIDER` env var picks another, and the flag wins over the env var. Three providers coexist:
-
-- `openrouter` is the default. It requires `OPENROUTER_API_KEY` and runs on the native transport, so it needs no AI SDK package. The builder gets explicit worktree-scoped tools (`read_file`, `write_file`, `edit_file`, `list_dir`, `run_shell`) that `make_builder_tools(worktree_root)` wires.
-- `anthropic` requires `ANTHROPIC_API_KEY` and takes the same explicit-tool path as `openrouter`.
-- `claude_cli` runs only under `--provider claude_cli`. `FASCICLE_PROVIDER` can't select it, so an env var that your shell exports never moves every run onto the CLI. It uses the developer's logged-in Claude (no API key), and the CLI's built-in Read/Write/Edit tools handle file edits in the worktree's cwd.
-
-Acceptance criterion (live as of Phase C, PR B): the same PR run with `--provider claude_cli` and `--provider anthropic` produces the same end-to-end result with no code changes.
+- [docs/architecture.md](./docs/architecture.md) explains why `flow.ts` is pure Fascicle composition, and the module split that keeps it that way.
+- [docs/blueprint.md](../../docs/blueprint.md) is the general version of this architecture. This app's [`rules/`](./rules/) are its machine-checked copy.
+- [Lesson 13, Grow into the Blueprint](../../docs/learn/13-grow-into-the-blueprint.md) walks the same layout on a small app, and [lesson 14, Give the Model Hands](../../docs/learn/14-give-the-model-hands.md) covers the builder's tools.
+- [SPEC.md](./SPEC.md) is the original design document, kept as history. [CLOUD_SPEC.md](./CLOUD_SPEC.md) is a parked proposal for running the pipeline from a webhook. Neither one describes code that exists today beyond the local command.

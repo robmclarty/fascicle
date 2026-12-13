@@ -23,7 +23,7 @@ Short, worked patterns you can copy straight into your harness. Each one assumes
 
 ## Retries on Flaky Work
 
-`retry(inner, policy)` re-runs on failure with exponential backoff. Use it for composition-level transients (a downstream service being unhealthy, not a 429 — the engine handles 429s itself via its own `RetryPolicy`).
+`retry(inner, policy)` re-runs on failure with exponential backoff. Use it for composition-level transients (a downstream service being unhealthy, not a 429, since the engine handles 429s itself via its own `RetryPolicy`).
 
 ```ts
 import { retry, step } from 'fascicle';
@@ -110,10 +110,10 @@ import { z } from 'zod';
 const score_schema = z.object({ score: z.number().min(0).max(1) });
 
 const draft = (id: string, system: string) =>
-  model_step({ engine, id, model: 'claude-sonnet-4-6', system });
+  model_step({ engine, id, model: 'claude-sonnet-5-5', system });
 
 const style_judge = model_step({
-  engine, model: 'claude-haiku-4-5', id: 'style_judge', schema: score_schema,
+  engine, model: 'claude-haiku-5-5', id: 'style_judge', schema: score_schema,
   system: 'Score the draft 0..1 for clarity and fit.',
 });
 
@@ -128,7 +128,7 @@ const best_draft = ensemble_step({
 });
 ```
 
-`run(best_draft, brief)` hands you the winning draft, and if you omit `project` you get the full `{ winner_id, winner, winner_scored, scored }` envelope. [`examples/newsroom/main.ts`](../examples/newsroom/main.ts) runs this shape as its drafting arm (`examples/ensemble-judge` is the plain-`ensemble` version). When quality is computable by a plain function (length, pass rate, a heuristic) rather than a model, plain `ensemble` does the same with less machinery — see [advanced-composition.md](./advanced-composition.md#ensemble-and-tournament-the-other-pick-bests).
+`run(best_draft, brief)` hands you the winning draft, and if you omit `project` you get the full `{ winner_id, winner, winner_scored, scored }` envelope. [`examples/newsroom/main.ts`](../examples/newsroom/main.ts) runs this shape as its drafting arm (`examples/ensemble-judge` is the plain-`ensemble` version). When quality is computable by a plain function (length, pass rate, a heuristic) rather than a model, plain `ensemble` does the same with less machinery (see [advanced-composition.md](./advanced-composition.md#ensemble-and-tournament-the-other-pick-bests)).
 
 ## Build-and-Critique with `adversarial`
 
@@ -147,11 +147,11 @@ const critique_schema = z.object({
 const build = sequence([
   step('build_prompt', (b: AdversarialBuildInput<string, string>) =>
     b.critique === undefined ? b.input : `${b.input}\n\nRevise per: ${b.critique}`),
-  model_step({ engine, model: 'claude-sonnet-4-6', id: 'build',
+  model_step({ engine, model: 'claude-sonnet-5-5', id: 'build',
     system: 'Draft a 2-sentence explainer.' }),
 ]);
 
-const critique = model_step({ engine, model: 'claude-haiku-4-5', id: 'critique', schema: critique_schema,
+const critique = model_step({ engine, model: 'claude-haiku-5-5', id: 'critique', schema: critique_schema,
   system: 'Return {verdict:"pass"|"fail", notes:""}. Be strict.' });
 
 const explain = adversarial({
@@ -186,9 +186,9 @@ const classify = (id: string, model: string) =>
 
 const flow = consensus({
   members: {
-    a: classify('a', 'claude-sonnet-4-6'),
-    b: classify('b', 'claude-opus-4-8'),
-    c: classify('c', 'claude-haiku-4-5'),
+    a: classify('a', 'claude-sonnet-5-5'),
+    b: classify('b', 'claude-opus-5-5'),
+    c: classify('c', 'claude-haiku-5-5'),
   },
   // agree receives the per-member results keyed by member name and returns a
   // boolean. Accept once a strict majority return the same verdict.
@@ -208,7 +208,7 @@ The step's output is the `{ result, converged }` envelope, and when you want dow
 ## Tournament of Candidates (Advanced)
 
 Single-elimination bracket, comparing pairs until a winner remains. `compare(a, b)`
-is a plain function over two member *results* that returns `'a'` or `'b'` — the
+is a plain function over two member *results* that returns `'a'` or `'b'`, the
 result that advances. Reach for this only when quality is pairwise-comparable
 and no absolute score exists; when a judge can score candidates,
 `ensemble_step` is the primary pick-best
@@ -298,7 +298,7 @@ if (outcome.kind === 'suspended') {
 }
 ```
 
-The resume closure re-runs your flow from the original input with the decision merged into `resume_data`. A closure can't outlive the process, so a durable harness persists the input and rebuilds the outcome after a restart.
+The resume closure re-runs your flow from the original input with the decision merged into `resume_data`. A closure can't outlive the process, so a durable harness persists the input and rebuilds the outcome after a restart. [`durable`](./durable-runs.md) does that for you, in a store that you choose.
 
 See [`examples/suspend-resume/main.ts`](../examples/suspend-resume/main.ts) for the
 mechanical version, [`examples/hitl-http/main.ts`](../examples/hitl-http/main.ts) for an
@@ -329,7 +329,7 @@ const get_weather = define_tool({
 
 const ask = model_step({
   engine,
-  model: 'claude-sonnet-4-6',
+  model: 'claude-sonnet-5-5',
   tools: [get_weather],
   system: 'You have a weather tool. Use it.',
   max_steps: 4,
@@ -390,7 +390,7 @@ const plan_schema = z.object({
 const plan = model_step({
   engine,
   provider: 'openai',
-  model: 'gpt-4o-mini',
+  model: 'gpt-6-luna',
   schema: plan_schema,
   system: 'Return a plan object. No prose outside JSON.',
 });
@@ -487,7 +487,7 @@ const flow = chain<string, 'email'>('email')
   .output(({ published }) => published);
 ```
 
-Each `.step` merges its result under its name, and later bindings destructure whatever earlier names they need, checked at compile time. `.stage(name, project?)` concludes a phase (with `project`, it narrows the record so earlier bindings go out of scope). The raw string-keyed tier underneath (`scope` / `stash` / `use`) remains for the shapes that bindings can't express — see [advanced-composition.md](./advanced-composition.md#scope-stash-use-named-state-without-types).
+Each `.step` merges its result under its name, and later bindings destructure whatever earlier names they need, checked at compile time. `.stage(name, project?)` concludes a phase (with `project`, it narrows the record so earlier bindings go out of scope). The raw string-keyed tier underneath (`scope` / `stash` / `use`) remains for the shapes that bindings can't express (see [advanced-composition.md](./advanced-composition.md#scope-stash-use-named-state-without-types)).
 
 ## Multi-Provider Fallback
 
@@ -496,8 +496,8 @@ Prefer Anthropic, and fall back to OpenAI if it fails. With more than one provid
 ```ts
 import { fallback, model_step } from 'fascicle';
 
-const primary  = model_step({ engine, provider: 'anthropic', model: 'claude-sonnet-4-6', id: 'primary' });
-const backup   = model_step({ engine, provider: 'openai',    model: 'gpt-4o',            id: 'backup'  });
+const primary  = model_step({ engine, provider: 'anthropic', model: 'claude-sonnet-5-5', id: 'primary' });
+const backup   = model_step({ engine, provider: 'openai',    model: 'gpt-6.1-sol',            id: 'backup'  });
 
 const ask = fallback(primary, backup);
 ```
@@ -543,7 +543,7 @@ const engine = create_engine({
 type Answer = { readonly text: string; readonly retries: number; readonly degraded: boolean };
 
 const local = model_step({ engine, provider: 'ollama', model: 'qwen3:8b', id: 'local' });
-const cloud = model_step({ engine, provider: 'anthropic', model: 'claude-sonnet-4-6', id: 'cloud' });
+const cloud = model_step({ engine, provider: 'anthropic', model: 'claude-sonnet-5-5', id: 'cloud' });
 
 // A transport failure is worth another try; a schema failure or a bug is not.
 const is_transport_failure = (err: unknown): boolean => err instanceof provider_error;
@@ -605,9 +605,9 @@ type Turn = {
 // engine has two providers, so every call names its transport.
 const weak_draft = model_step({ engine, provider: 'ollama', model: 'llama3.2:3b', id: 'weak_draft' });
 
-const strong_answer = model_step({ engine, provider: 'anthropic', model: 'claude-opus-4-8', id: 'strong_answer' });
+const strong_answer = model_step({ engine, provider: 'anthropic', model: 'claude-opus-5-5', id: 'strong_answer' });
 
-const judge = model_step({ engine, provider: 'anthropic', model: 'claude-haiku-4-5', id: 'judge', schema: verdict_schema,
+const judge = model_step({ engine, provider: 'anthropic', model: 'claude-haiku-5-5', id: 'judge', schema: verdict_schema,
   system: 'Judge the draft against the request. Escalate only on real trouble.' });
 
 // A judge that dies must not escalate: fail open to "serve the draft".
@@ -731,7 +731,7 @@ const do_research = model_step({
 const judge = model_step({
   engine,
   provider: 'anthropic',
-  model: 'claude-haiku-4-5',
+  model: 'claude-haiku-5-5',
   id: 'judge',
   system: 'Be terse. Reply pass or fail.',
 });

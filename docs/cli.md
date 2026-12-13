@@ -161,14 +161,14 @@ claude -p \
 Plus, conditionally:
 
 - `--settings <json>` and `--strict-mcp-config`, right after `--setting-sources`, when `sandbox` is a `claude_code` sandbox. The JSON is the policy that [Sandboxing](#sandboxing) describes.
-- `--allowedTools <name>` — repeated, one per allowlisted tool (union of `provider_options.claude_cli.allowed_tools` and `opts.tools[].name`).
-- `--resume <session_id>` — when `provider_options.claude_cli.session_id` is set.
-- `--agents <json>` — when `provider_options.claude_cli.agents` is set.
-- `--plugin-dir <path>` — repeated, one per `provider_config.plugin_dirs` entry.
-- `--json-schema <json>` — when either `opts.schema` is set (compiled to JSON Schema) or `provider_options.claude_cli.output_json_schema` is a string; `opts.schema` wins.
-- `--append-system-prompt <text>` — the merged system prompt (`opts.system` + `append_system_prompt`, joined by `\n\n`).
+- `--allowedTools <name>`, repeated, one per allowlisted tool (union of `provider_options.claude_cli.allowed_tools` and `opts.tools[].name`).
+- `--resume <session_id>`, when `provider_options.claude_cli.session_id` is set.
+- `--agents <json>`, when `provider_options.claude_cli.agents` is set.
+- `--plugin-dir <path>`, repeated, one per `provider_config.plugin_dirs` entry.
+- `--json-schema <json>`, when either `opts.schema` is set (compiled to JSON Schema) or `provider_options.claude_cli.output_json_schema` is a string; `opts.schema` wins.
+- `--append-system-prompt <text>`, carrying the merged system prompt (`opts.system` + `append_system_prompt`, joined by `\n\n`).
 - Any `extra_args` appended verbatim to the tail.
-- `CLAUDE_CODE_EFFORT_LEVEL=<level>` — set in the subprocess env when `opts.effort` is anything but `'none'`; the level (`low` … `max`) is forwarded verbatim.
+- `CLAUDE_CODE_EFFORT_LEVEL=<level>`, set in the subprocess env when `opts.effort` is anything but `'none'`; the level (`low` … `max`) is forwarded verbatim.
 
 The prompt goes to stdin, either as the first user message's text or as the whole string when `opts.prompt` is a string.
 
@@ -181,7 +181,7 @@ The idiomatic pattern is to capture the `session_id` that the first call reports
 ```ts
 import { claude_cli_reported } from 'fascicle';
 
-const first = await engine.generate({ provider: 'claude_cli', model: 'claude-sonnet-4-6', prompt: 'Start a plan.' });
+const first = await engine.generate({ provider: 'claude_cli', model: 'claude-sonnet-5-5', prompt: 'Start a plan.' });
 const session_id = claude_cli_reported(first)?.session_id;
 ```
 
@@ -189,12 +189,12 @@ The CLI's `duration_api_ms` also gives each step a blended `timing`, which is wh
 
 ## Tool Bridging
 
-Fascicle tools (`Tool<i, o>` with an `input_schema` and an `execute` closure) can't run under the CLI subprocess — there's no RPC for invoking your in-process executor from inside the child's tool loop. Two modes handle that for you:
+Fascicle tools (`Tool<i, o>` with an `input_schema` and an `execute` closure) can't run under the CLI subprocess, because there's no RPC for invoking your in-process executor from inside the child's tool loop. Two modes handle that for you:
 
 | `tool_bridge`       | Behaviour                                                                                                       |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `allowlist_only`    | Default. Adds each tool's `name` to `--allowedTools` so the CLI may use its own built-in tools of that name. Tools with an `execute` closure are silently dropped; a `cli_tool_bridge_allowlist_only` trajectory event lists them. |
-| `forbid`            | Reject at call time — if any tool has an `execute` closure, throws `provider_capability_error('tool_execute')`. |
+| `forbid`            | Reject at call time. If any tool has an `execute` closure, throws `provider_capability_error('tool_execute')`. |
 
 Use `allowlist_only` when you want the CLI to use its built-in tools and you declared them in `tools` for documentation. Use `forbid` when you want a hard guarantee that no `execute` closure of yours silently becomes a no-op.
 
@@ -214,8 +214,8 @@ Under `run.stream` (or any call with `on_chunk`), the adapter parses the CLI's `
 
 Two deadlines, both reset on forward progress:
 
-- `startup_timeout_ms` (default 120s) — time from spawn to the first parseable chunk.
-- `stall_timeout_ms` (default 300s) — time between chunks.
+- `startup_timeout_ms` (default 120s), the time from spawn to the first parseable chunk.
+- `stall_timeout_ms` (default 300s), the time between chunks.
 
 Whichever one fires kills the subprocess and throws `claude_cli_error` with `reason: 'startup_timeout' | 'stall_timeout'`, and the message names the option to raise.
 
@@ -302,7 +302,7 @@ A missing sandbox binary triggers `claude_cli_error` with `reason: 'sandbox_unav
 
 ## Debugging
 
-- Set `trajectory` and watch for `cli_tool_bridge_allowlist_only` events — those list every tool that got dropped.
+- Set `trajectory` and watch for `cli_tool_bridge_allowlist_only` events, which list every tool that got dropped.
 - Read the `stderr_snippet` field on any `claude_cli_error`, because the adapter captures the first 512 bytes of stderr for you.
 - Set `binary` to an absolute path when `claude` isn't on the subprocess's `PATH`.
 - `--verbose` is always on in the CLI invocation; combine with a filesystem trajectory logger to see the full back-and-forth.

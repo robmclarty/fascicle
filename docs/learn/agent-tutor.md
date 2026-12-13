@@ -71,11 +71,10 @@ failed session, however good the code is.
 loaded. *Check:* `pnpm exec tsx hello.ts` prints `hello, world`. *Stumbles:* a
 missing `"type": "module"` shows up as an error about top-level await in the
 "cjs" output format. pnpm may report that it ignored esbuild's build scripts,
-which is harmless. pnpm 11 and later also hold back a release that's less than
-a day old (the `minimumReleaseAge` setting), so the day after a release they
-install the one before it, and `@latest` doesn't get past that. The course
-needs 0.18.0 or later, so check `pnpm list fascicle` when a lesson doesn't
-match, and install by number (`pnpm add fascicle@0.18.0`) when it's older.
+which is harmless. The lessons match 0.20.3, so when a lesson doesn't match
+what they see, check `pnpm list fascicle`. If it's older than 0.20.3, have them
+run `pnpm add fascicle@0.20.3`. (pnpm 11 waits a day before it installs a new
+release, and asking by number is what gets past the wait.)
 
 **1. A step.** *Goal:* wrap a function as a step and run it. *Introduces:*
 `step`, `run`, and `Step<i, o>`. *Keep out:* composers. *Check:* they can say
@@ -168,3 +167,14 @@ one before it, and why a capped call's text isn't an answer. *Stumbles:* a
 script that runs out because the loop asked for one more turn than they
 scripted, and a tool that needs approval with no handler, which throws
 `tool_approval_denied_error` rather than run.
+
+**15. Pause and pick up later.** *Goal:* a flow that pauses at `suspend` or
+`gate`, resumes without paying for the model twice, and keeps its run in
+`durable` on `sqlite_store`, so that a second process can finish it.
+*Introduces:* `run.until_suspended`, `checkpoint` with its two `fail` options,
+`describe.replays`, `gate`, `durable`, and `sqlite_store`. *Check:* they can
+say which steps a resume runs again, and why the checkpointed model step costs
+nothing the second time. *Stumbles:* surprise that a resume runs the earlier
+steps again, which is the point of the lesson, so let them see it happen before
+you explain why. Watch, too, for a checkpoint wrapped around the suspend as
+well, which can't protect the model step.

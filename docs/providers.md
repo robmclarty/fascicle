@@ -2,24 +2,32 @@
 
 Per-provider adapter notes, covering installation, capabilities, credentials, effort mapping, and gotchas.
 
-Eight adapters ship with the engine layer, and you install a peer only for the ones you use:
+Eight adapters ship with the engine layer, and you install a peer only for the ones you use. The last column says whether you can run a provider with no AI SDK packages at all.
 
-| Name          | Kind                 | Peer dep                      | Credentials required     |
-| ------------- | -------------------- | ----------------------------- | ------------------------ |
-| `anthropic`   | `ai_sdk` or `native` | `ai` + `@ai-sdk/anthropic` (ai_sdk only) | `api_key`  |
-| `openai`      | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai` (ai_sdk only)    | `api_key`  |
-| `google`      | `ai_sdk`             | `ai` + `@ai-sdk/google`       | `api_key`                |
-| `openrouter`  | `ai_sdk` or `native` | `ai` + `@openrouter/ai-sdk-provider` (ai_sdk only) | `api_key` |
-| `bedrock`     | `ai_sdk`             | `ai` + `@ai-sdk/amazon-bedrock` | `region` + AWS creds   |
-| `ollama`      | `ai_sdk` or `native` | `ai` + `ai-sdk-ollama` (ai_sdk only) | none, `base_url` only |
-| `lmstudio`    | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai-compatible` (ai_sdk only) | none, `base_url` only |
-| `claude_cli`  | `external`           | none (spawns `claude`)        | `oauth` session or key   |
+| Name          | Kind                 | Peer dep                      | Credentials required     | Runs with no SDK? |
+| ------------- | -------------------- | ----------------------------- | ------------------------ | ----------------- |
+| `anthropic`   | `ai_sdk` or `native` | `ai` + `@ai-sdk/anthropic` (ai_sdk only) | `api_key`  | yes, on `native` (Messages API) |
+| `openai`      | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai` (ai_sdk only)    | `api_key`  | yes, on `native` (Chat Completions) |
+| `google`      | `ai_sdk`             | `ai` + `@ai-sdk/google`       | `api_key`                | no |
+| `openrouter`  | `ai_sdk` or `native` | `ai` + `@openrouter/ai-sdk-provider` (ai_sdk only) | `api_key` | yes, on `native` (Chat Completions) |
+| `bedrock`     | `ai_sdk`             | `ai` + `@ai-sdk/amazon-bedrock` | `region` + AWS creds   | no |
+| `ollama`      | `ai_sdk` or `native` | `ai` + `ai-sdk-ollama` (ai_sdk only) | none, `base_url` only | yes, on `native` (`/api/chat`) |
+| `lmstudio`    | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai-compatible` (ai_sdk only) | none, `base_url` only | yes, on `native` (Chat Completions) |
+| `claude_cli`  | `external`           | none (spawns `claude`)        | `oauth` session or key   | yes, always |
 
-The `ai_sdk` adapters wrap Vercel's AI SDK, so you install both the shared `ai` package and their own per-provider `@ai-sdk/*` (or equivalent) package — `pnpm add ai @ai-sdk/anthropic`, not `@ai-sdk/anthropic` alone. Six providers are entirely **SDK-free**, pulling in neither `ai` nor any `@ai-sdk/*` package: five via `transport: 'native'` — `anthropic` targets the Messages API, `openai` / `openrouter` / `lmstudio` share one OpenAI Chat Completions core, and `ollama` targets its own `/api/chat` endpoint (see [`transport`](#transport-picking-a-depth-1-backend)) — and `claude_cli`, which spawns the `claude` binary and parses its `--output-format stream-json` stream instead of calling any SDK; see [cli.md](./cli.md) for the full guide. `google` and `bedrock` remain `ai_sdk`-only, so they always need `ai`.
+The `ai_sdk` adapters wrap Vercel's AI SDK, so you install two things: the shared `ai` package, and the package that belongs to your provider. That means `pnpm add ai @ai-sdk/anthropic`, not `@ai-sdk/anthropic` alone.
+
+Six providers need none of that. Five of them get there through `transport: 'native'`, where Fascicle talks to the provider's HTTP API itself. `anthropic` uses the Messages API. `openai`, `openrouter`, and `lmstudio` share one OpenAI Chat Completions core. `ollama` uses its own `/api/chat` endpoint. (See [`transport`](#transport-picking-a-depth-1-backend) for how to switch.) The sixth is `claude_cli`, which spawns the `claude` binary and reads its `--output-format stream-json` output instead of calling an SDK. [cli.md](./cli.md) has the full guide.
+
+`google` and `bedrock` have no native transport, so they always need `ai`.
 
 ## Three Integration Depths
 
 Every provider plugs into `generate` at one of three depths. The engine dispatches on the adapter's `kind`, and everything above the seam (multi-step tool loop, approval, salvage, `Tool.ends_turn`, retry, cost, trajectory) is shared and identical across kinds, so a provider inherits the whole Fascicle loop by implementing only its depth's contract.
+
+![One laptop plugged in three different ways](./images/plug-adapters.svg)
+
+*Both depth-1 kinds share one charger (the Fascicle loop with retry, salvage, and cost), while `claude_cli` hands the whole job to an agent and the engine's loop sits out.*
 
 | Kind       | Depth | Contract                                        | You own                          | The engine owns                                    |
 | ---------- | ----- | ----------------------------------------------- | -------------------------------- | -------------------------------------------------- |
@@ -28,7 +36,7 @@ Every provider plugs into `generate` at one of three depths. The engine dispatch
 | `external` | 2     | `generate(opts, resolved) -> GenerateResult`    | the entire loop                  | nothing below the call                              |
 
 - **Depth 1, `ai_sdk` kind.** The adapter builds an AI SDK model object and translates Fascicle parameters, and the actual `streamText` call, which every turn makes, lives in one engine-internal module (`src/engine/providers/ai_sdk/invoke.ts`), the only place in the engine that's allowed to import from `ai` (rule-enforced). `generate.ts` itself is SDK-agnostic.
-- **Depth 1, `native` kind.** The adapter implements a single model turn against the provider's own API using global `fetch` and hand-rolled streaming, with zero `ai` / `@ai-sdk/*` imports (also rule-enforced). The engine wraps `invoke_turn` in retry, shared error classification, and abort; a native adapter must never retry internally. It may override classification via an optional `classify_error`, and may define `dispose` for connection teardown.
+- **Depth 1, `native` kind.** The adapter implements a single model turn against the provider's own API using the provider's `fetch` (the global one unless you pass your own, see [`fetch`](#fetch-reading-a-responses-headers)) and hand-rolled streaming, with zero `ai` / `@ai-sdk/*` imports (also rule-enforced). The engine wraps `invoke_turn` in retry, shared error classification, and abort; a native adapter must never retry internally. It may override classification via an optional `classify_error`, and may define `dispose` for connection teardown.
 - **Depth 2, `external` kind.** The adapter owns the whole generate call, including any looping. This is for backends that are themselves agents, which today means the `claude_cli` subprocess. A remote A2A agent doesn't come in this way. It's a step in your flow, [`a2a_step`](./a2a.md#calling-a-remote-agent), because a remote agent can stop to ask a question, and only a step can suspend the run for the answer. The engine's shared tool loop doesn't run, so loop-level options like `tool_call_repair_attempts` are ignored and recorded as `option_ignored`.
 
 Both depth-1 kinds produce the same neutral `TurnResult`, which is what lets one loop serve every transport.
@@ -52,9 +60,25 @@ The provider name stays stable across transports, so your pricing keys (`<provid
 
 `openai`, `openrouter`, and `lmstudio` native all ride one shared OpenAI Chat Completions core, parameterized per dialect (auth, attribution headers, token-limit field, usage tolerance, effort field, reasoning field, reported cost); `ollama` native is a separate adapter on its own `/api/chat` wire. `google` and `bedrock` remain `ai_sdk`-only (SigV4 and low leverage, respectively).
 
+### Native vs `ai_sdk`: When to Pick Which
+
+Both transports run the same loop, so your flow does not change. What changes is the code under one model turn.
+
+| You want | Pick | Why |
+| --- | --- | --- |
+| The fewest packages to install | `native` | No `ai` and no `@ai-sdk/*` package, only `fetch`. |
+| Images sent to the model | `ai_sdk` | No native transport claims `image_input`. |
+| A provider that has no native transport (`google`, `bedrock`) | `ai_sdk` | It is the only transport there. |
+| Prompt caching on Anthropic with the fewest moving parts | either | Both declare `'with_tools'` and send the same `cache_control`. |
+| The raw wire format on your own options (`provider_options`) | `native` | You see the exact fields that go out, and `capture: 'wire'` records the body. |
+| OpenRouter's reported cost without a pricing row | `native` | Only the native transport reads the cost that OpenRouter reports. |
+| Whatever the AI SDK community already supports | `ai_sdk` | A new provider package often works with no code of yours. |
+
+When you cannot decide, start with `ai_sdk`, which is the default, and move to `native` when a row above applies to you.
+
 ## OpenAI-Compatible Servers (the Compat Recipe)
 
-You reach any server that speaks the OpenAI Chat Completions wire by pointing the `openai` provider's `base_url` at it and running `transport: 'native'` — no new adapter, no peer to install. This is the supported path for Ollama's built-in `/v1` compatibility endpoint:
+You reach any server that speaks the OpenAI Chat Completions wire by pointing the `openai` provider's `base_url` at it and running `transport: 'native'`, with no new adapter and no peer to install. This is the supported path for Ollama's built-in `/v1` compatibility endpoint:
 
 ```ts
 const engine = create_engine({
@@ -79,6 +103,10 @@ The same recipe reaches vLLM, LiteLLM, or any other OpenAI-compatible gateway, a
 A thinking model behind the recipe streams what it thinks. Ollama's `/v1` endpoint sends it as a `reasoning` string beside `content` in each delta, and the core passes each one to `on_chunk` as a `reasoning` chunk, ahead of the text. The text isn't kept on the turn, since the server takes none of it back.
 
 Tool-call salvage is off under the `openai` name, where it's on by default under `ollama` and `lmstudio`. Set [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability) yourself when the server behind the recipe is a local runtime.
+
+![A foreman reading a scribbled tool call](./images/salvage-foreman.svg)
+
+*Tool-call salvage reads a call the model wrote into its text and files it properly, with three tries by default on `ollama` and `lmstudio` and none under the `openai` name.*
 
 ## `fetch`: Reading a Response's Headers
 
@@ -114,22 +142,59 @@ Fascicle uses the AI SDK strictly as a single-turn provider layer, so every AI S
 | Provider            | text | tools | schema | streaming | image_input | reasoning |
 | ------------------- | ---- | ----- | ------ | --------- | ----------- | --------- |
 | anthropic           | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| anthropic (native)  | ✅   | ✅    | ✅     | ✅        | —           | ✅        |
+| anthropic (native)  | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | openai              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| openai (native)     | ✅   | ✅    | ✅     | ✅        | —           | ✅        |
+| openai (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | google              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openrouter          | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| openrouter (native) | ✅   | ✅    | ✅     | ✅        | —           | ✅        |
+| openrouter (native) | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | bedrock             | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | —         |
-| ollama (native)     | ✅   | ✅    | ✅     | ✅        | —           | —         |
-| lmstudio            | ✅   | ✅    | ✅     | ✅        | ✅          | —         |
-| lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | —           | ✅        |
-| claude_cli          | ✅   | ✅    | ✅     | ✅        | —           | ✅        |
+| ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
+| ollama (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ❌        |
+| lmstudio            | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
+| lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| claude_cli          | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 
-Call `supports(capability)` on any adapter and you get this table back. Two things to read off the native rows. **No native transport claims `image_input`** (image parts throw `provider_capability_error`; use `transport: 'ai_sdk'` for vision in v1, where every provider that has a native transport also claims `image_input` and forwards the part. On `ollama` and `lmstudio` the claim covers the transport, and the model you loaded decides whether the image is read, so a model without vision fails at the server instead of at the capability check), and the OpenAI-compatible core (openai / openrouter / lmstudio native) always forwards effort, so those three report `reasoning` on native even where their `ai_sdk` row doesn't. A model that doesn't reason, a local one included, drops the field server-side. `ollama` native ignores effort entirely. The table omits one more capability: `structured_output`, meaning the provider constrains decoding to the schema natively. Every provider satisfies `schema` (via the engine's prompt + parse + repair loop when the provider can't constrain the decode); no native transport claims `structured_output`, so schema requests there always ride the repair loop.
+Call `supports(capability)` on any adapter and you get this table back. Four things are worth reading off it.
+
+**No native transport claims `image_input`.** An image part sent on a native transport throws `provider_capability_error`. If you need vision, use `transport: 'ai_sdk'`. Every provider that has a native transport also claims `image_input` on its `ai_sdk` transport and forwards the part.
+
+**On `ollama` and `lmstudio`, the claim covers the transport and not the model.** The model you loaded decides whether it can read the image. A model without vision answers with an error of its own, and the engine turns that into a `provider_capability_error` after one attempt (see [Refused Images](#refused-images)).
+
+**The OpenAI-compatible core always forwards effort.** That core serves `openai`, `openrouter`, and `lmstudio` on native, so those three report `reasoning` on native even where their `ai_sdk` row does not. A model that does not reason, a local one included, drops the field on the server. `ollama` native ignores effort entirely.
+
+**The table leaves out `structured_output`.** That capability means the provider constrains decoding to your schema. Every provider satisfies `schema`, through the engine's prompt, parse, and repair loop when the provider cannot constrain the decode. No native transport claims `structured_output`, so a schema request there always rides the repair loop.
 
 The `reasoning` column says that a provider takes `effort`. Seeing what the model reasoned is a separate matter. `openrouter` and `anthropic` on native stream it to `on_chunk` as `reasoning` chunks whenever the model sends some text, the way the `ai_sdk` transport does, and inside a tool loop they send it back to the model with the next request (see [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop)). `openai` and `lmstudio` native stream a `delta.reasoning` string as `reasoning` chunks when the server sends one, which Ollama's `/v1` endpoint does for a thinking model and OpenAI's own API doesn't. They keep none of it on the turn and send none of it back, and a response that isn't streamed carries no reasoning. `ollama` native streams the daemon's `message.thinking` as `reasoning` chunks and sends none of it back.
+
+## Provider by Feature
+
+Use this table when you are choosing a provider and want to see what each one needs and gives you. The Capability Matrix above covers what `supports()` says. This one adds the practical side.
+
+| Provider | Needs a peer | Vision | Reasoning (`effort`) | Salvage on by default | Prompt caching | Reports its own cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| `anthropic` | `ai_sdk` only | `ai_sdk` only | yes | no | `'with_tools'` | no |
+| `openai` | `ai_sdk` only | `ai_sdk` only | yes | no | `'automatic'` | no |
+| `google` | yes | yes | yes | no | `'automatic'` | no |
+| `openrouter` | `ai_sdk` only | `ai_sdk` only | yes | no | `'opt_in'` on `native`, none on `ai_sdk` | `native` only |
+| `bedrock` | yes | yes | yes | no | `'opt_in'` | no |
+| `ollama` | `ai_sdk` only | `ai_sdk` only (the model decides) | no | yes, budget 3 | none | no |
+| `lmstudio` | `ai_sdk` only | `ai_sdk` only (the model decides) | native only | yes, budget 3 | none | no |
+| `claude_cli` | none | no | yes | not applicable | the CLI caches itself | no |
+
+"Salvage" means pulling a tool call out of the model's text when the model wrote it there instead of returning it properly (see [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability)). "Needs a peer" means an npm package you install yourself. The `claude_cli` row follows its own rules, so read [cli.md](./cli.md) before you count on it.
+
+## Refused Images
+
+Sometimes you send an image to a model that cannot read one. Local runtimes are the usual case, since the model you loaded decides. The server answers with an error such as `image input is not supported` or `does not support images`, and the status may be a 500.
+
+The engine recognizes those messages on every transport. It throws `provider_capability_error` after the first attempt instead of retrying, because the same request would fail the same way. The error message reads:
+
+```text
+provider 'ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part
+```
+
+The provider name and the server's own words change, and the rest stays. The error has `provider` and `capability` fields, and the server's error is kept as its `cause`. The fix is to pick a model that takes images, or to remove the image part.
 
 ## Effort Translation
 
@@ -204,7 +269,7 @@ const engine = create_engine({
 });
 
 await engine.generate({
-  model: 'claude-sonnet-4-6',     // or 'claude-opus-4-8', 'claude-haiku-4-5', ...
+  model: 'claude-sonnet-5-5',     // or 'claude-opus-5-5', 'claude-haiku-5-5', ...
   system: 'Be terse.',
   prompt: 'say hi',
   effort: 'medium',               // the peer maps it per model
@@ -217,11 +282,11 @@ Effort goes to the AI SDK's `reasoning` option, and `@ai-sdk/anthropic` maps it 
 
 Current Claude models refuse a non-default `temperature`, `top_p`, or `top_k`. Claude 4.7 and every later model return a 400 for one, on either transport, and Fascicle reads no model id, so it can't drop them for you. Leave `temperature` and `top_p` unset for those models, and keep `top_k` out of `provider_options.anthropic`.
 
-Pass a concrete model id of your own (`claude-opus-4-8`, `claude-sonnet-4-6`, `claude-haiku-4-5`, …). Fascicle doesn't expand `opus`/`sonnet` shorthands on this transport — the `model` string is sent to the API verbatim.
+Pass a concrete model id of your own (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, …). Fascicle doesn't expand `opus`/`sonnet` shorthands on this transport, so the `model` string is sent to the API verbatim.
 
 ### `transport: 'native'`
 
-Set `transport: 'native'` on the init to talk to the Messages API directly over global `fetch`, with no `@ai-sdk/anthropic` peer to install and zero AI SDK code in the path:
+Set `transport: 'native'` on the init to talk to the Messages API directly over `fetch` (the global one unless you pass your own), with no `@ai-sdk/anthropic` peer to install and zero AI SDK code in the path:
 
 ```ts
 const engine = create_engine({
@@ -246,7 +311,7 @@ Everything call-facing carries over, with the same provider name, the same prici
 - **A paused turn continues.** When a long server-tool turn stops with `pause_turn`, the turn keeps `finish_reason: 'stop'` and sets `paused`, and the loop sends its assistant message back with nothing after it, which is how Anthropic says to resume, and asks for another turn. That turn counts toward `max_steps`, a pause on the last model turn that `max_steps` allows ends with `'max_steps'` and the paused turn's text, and the call's text joins the paused turns' texts with the final one's. The `ai_sdk` transport doesn't continue a paused turn, so there a pause still ends the call.
 - **A tool loop caches by default.** A call with tools sends a top-level `cache_control: { type: 'ephemeral' }`, so every turn after the first reads the conversation back from Anthropic's cache instead of paying the full input price for it again. A call without tools asks for no cache unless you set `cache`. [Prompt Caching](#prompt-caching) covers the option, and `cache: 'off'` turns it off.
 - **`max_tokens` defaults to 4096, plus room for thinking.** The Messages API requires `max_tokens` on every request, and thinking spends from it, so with effort set the default adds that level's room on top: 1024 for `low`, 5000 for `medium`, 20000 for `high`, 32000 for `xhigh`, and 64000 for `max`. Pass `max_tokens` explicitly to override.
-- **`provider_options.anthropic` is raw wire format.** On the native transport, keys under `provider_options.anthropic` are Messages-API fields as Anthropic documents them (snake_case: `thinking`, `max_tokens`, `top_k`, `stop_sequences`, ...), shallow-merged last over the engine-computed request body. An explicit key beats every derived field, including the `thinking` and `output_config` that effort sets and the `max_tokens` default. Keys don't port verbatim from the `ai_sdk` transport, which uses `@ai-sdk/anthropic`'s camelCase spellings — `budgetTokens` there is `thinking: { type: 'enabled', budget_tokens: n }` here. The merge is shallow and unreconciled: pass a whole `thinking` object, not a fragment, and combinations that the API rejects (say, `temperature` alongside thinking) are rejected by the API, not repaired by Fascicle.
+- **`provider_options.anthropic` is raw wire format.** On the native transport, keys under `provider_options.anthropic` are Messages-API fields as Anthropic documents them (snake_case: `thinking`, `max_tokens`, `top_k`, `stop_sequences`, ...), shallow-merged last over the engine-computed request body. An explicit key beats every derived field, including the `thinking` and `output_config` that effort sets and the `max_tokens` default. Keys don't port verbatim from the `ai_sdk` transport, which uses `@ai-sdk/anthropic`'s camelCase spellings, so `budgetTokens` there is `thinking: { type: 'enabled', budget_tokens: n }` here. The merge is shallow and unreconciled: pass a whole `thinking` object, not a fragment, and combinations that the API rejects (say, `temperature` alongside thinking) are rejected by the API, not repaired by Fascicle.
 - **Auth headers are `x-api-key` plus `anthropic-version`.** OAuth isn't supported here, and that's `claude_cli` territory.
 - **Retry belongs to the engine.** 429 and 5xx (each honoring `retry-after`) and network failures are classified by the shared classifier and retried by the engine's retry policy, exactly as on the `ai_sdk` transport.
 
@@ -272,7 +337,7 @@ const engine = create_engine({
 
 Effort goes to the AI SDK's `reasoning` option, which `@ai-sdk/openai` passes on as `reasoningEffort` with every level as it is, and non-reasoning models drop it silently. Inside a tool loop, earlier turns go back as references to the responses that OpenAI stored, so read [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop) if your organization doesn't store them.
 
-Pass a concrete model id like `gpt-4o` or `gpt-4o-mini`, and your `model` string reaches the API verbatim.
+Pass a concrete model id like `gpt-6.1-sol` or `gpt-6-luna`, and your `model` string reaches the API verbatim.
 
 ### `transport: 'native'`
 
@@ -298,7 +363,7 @@ Everything call-facing carries over, with the same provider name, the same prici
 - **`provider_options.openai` is raw wire format.** On the native transport, keys under `provider_options.openai` are Chat Completions fields exactly as OpenAI documents them (**snake_case**: `reasoning_effort`, `max_completion_tokens`, `top_p`, `stop`, `logprobs`, `response_format`, ...), shallow-merged last over the engine-computed body, so an explicit key beats every derived field (the effort-derived `reasoning_effort`, the token limit, sampling params). Keys do **not** port from the `ai_sdk` transport, which uses `@ai-sdk/openai`'s camelCase spellings: `reasoningEffort` there is `reasoning_effort` here, and the SDK's `maxOutputTokens` is `max_completion_tokens` on the wire. The merge is shallow and unreconciled: pass whole objects, and combinations that the API rejects are rejected by the API, not repaired by Fascicle.
 - **Retry belongs to the engine.** 429 and 5xx (each honoring `Retry-After`) and network failures, undici's timeout and socket codes included, are classified by the shared classifier and retried by the engine's policy, exactly as on `ai_sdk`. A 401 throws `provider_auth_error` without a retry, as it does on `ai_sdk`, and its message names the key to check.
 
-The same core powers any OpenAI-compatible server via `base_url` — see [the compat recipe](#openai-compatible-servers-the-compat-recipe).
+The same core powers any OpenAI-compatible server via `base_url` (see [the compat recipe](#openai-compatible-servers-the-compat-recipe)).
 
 ## `google`
 
@@ -341,14 +406,14 @@ const engine = create_engine({
 
 await engine.generate({
   provider: 'openrouter',
-  model: 'anthropic/claude-sonnet-4.5',
+  model: 'anthropic/claude-sonnet-5.5',
   prompt: 'hi',
 });
 ```
 
-Model ids use the `provider/model` slug OpenRouter expects (for example, `anthropic/claude-sonnet-4.5`), and you pass it as `model` with `provider: 'openrouter'`. Effort maps to the OpenRouter `reasoning.effort` field; whether the upstream honours it depends on the model.
+Model ids use the `provider/model` slug OpenRouter expects (for example, `anthropic/claude-sonnet-5.5`), and you pass it as `model` with `provider: 'openrouter'`. Effort maps to the OpenRouter `reasoning.effort` field; whether the upstream honours it depends on the model.
 
-Pass the full OpenRouter slug as `model` with `provider: 'openrouter'` — for example, `{ provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct' }`.
+Pass the full OpenRouter slug as `model` with `provider: 'openrouter'`, for example `{ provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct' }`.
 
 ### `transport: 'native'`
 
@@ -413,11 +478,11 @@ await engine.generate({
 | --- | --- |
 | `api_key` | Bedrock bearer token. Replaces SigV4 entirely, so it wins over everything below. |
 | `access_key_id` / `secret_access_key` / `session_token` | Explicit SigV4 keys. Any one of them present means you're driving credentials, so no dynamic source is attached. |
-| `use_credential_chain: true` | The AWS credential chain — env vars, `~/.aws/credentials` and `~/.aws/config` profiles, SSO, ECS/EC2 instance roles. Requires the `@aws-sdk/credential-providers` optional peer. |
+| `use_credential_chain: true` | The AWS credential chain, which covers env vars, `~/.aws/credentials` and `~/.aws/config` profiles, SSO, and ECS/EC2 instance roles. Requires the `@aws-sdk/credential-providers` optional peer. |
 | `credential_provider` | A function you supply, called once per request, returning `{ accessKeyId, secretAccessKey, sessionToken? }`. The escape hatch for assume-role flows that already hold a provider. |
 | none of the above | `@ai-sdk/amazon-bedrock` reads `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` **from the environment only**, and throws if they're unset. |
 
-> **Omitting credentials is not the credential chain.** `@ai-sdk/amazon-bedrock` reads the two AWS env vars and nothing else — it never opens `~/.aws/credentials`. A profile that works with `aws` CLI commands will still fail here unless you set `use_credential_chain: true` or export the keys into the environment first. The failure surfaces as a SigV4 credentials error that reads like a missing IAM grant.
+> **Omitting credentials is not the credential chain.** `@ai-sdk/amazon-bedrock` reads the two AWS env vars and nothing else, and it never opens `~/.aws/credentials`. A profile that works with `aws` CLI commands will still fail here unless you set `use_credential_chain: true` or export the keys into the environment first. The failure surfaces as a SigV4 credentials error that reads like a missing IAM grant.
 
 ```bash
 pnpm add @aws-sdk/credential-providers   # only needed for use_credential_chain
@@ -425,9 +490,9 @@ pnpm add @aws-sdk/credential-providers   # only needed for use_credential_chain
 
 Every turn streams, so the peer calls Bedrock's ConverseStream, and the IAM role or user behind your credentials needs `bedrock:InvokeModelWithResponseStream` on the model, not only the `bedrock:InvokeModel` that Converse takes. Without it every turn fails with a 403 (see [troubleshooting.md](./troubleshooting.md#a-bedrock-turn-fails-with-a-403-that-names-invokemodelwithresponsestream)). AWS lists, model by model, which models support tool use while streaming, so check that list before you hand a model tools.
 
-`use_credential_chain` is a fallback rather than an override, so it's safe to set unconditionally. On a laptop it picks up your profile, and in Lambda the execution role's env-var credentials take precedence if you forward them. Setting both `use_credential_chain` and `credential_provider` is an `engine_config_error` — they're two answers to the same question, not a fallback pair.
+`use_credential_chain` is a fallback rather than an override, so it's safe to set unconditionally. On a laptop it picks up your profile, and in Lambda the execution role's env-var credentials take precedence if you forward them. Setting both `use_credential_chain` and `credential_provider` is an `engine_config_error`, because they're two answers to the same question, not a fallback pair.
 
-Model ids are AWS Bedrock ids passed verbatim — on-demand ids like `anthropic.claude-3-5-sonnet-20241022-v2:0` or cross-region inference profiles like `us.anthropic.claude-sonnet-4-20250514-v1:0`. The trailing `:0` version suffix rides through untouched. Effort goes to the AI SDK's `reasoning` option, which the Bedrock peer turns into a `reasoningConfig` per model: adaptive thinking with an effort for Claude 4.6 and later, a thinking budget for older Claude models, and an effort for the other models that reason. Models without reasoning drop it.
+Model ids are AWS Bedrock ids passed verbatim, such as on-demand ids like `anthropic.claude-3-5-sonnet-20241022-v2:0` or cross-region inference profiles like `us.anthropic.claude-sonnet-4-20250514-v1:0`. The trailing `:0` version suffix rides through untouched. Effort goes to the AI SDK's `reasoning` option, which the Bedrock peer turns into a `reasoningConfig` per model: adaptive thinking with an effort for Claude 4.6 and later, a thinking budget for older Claude models, and an effort for the other models that reason. Models without reasoning drop it.
 
 Guardrails ride `provider_options.bedrock.guardrailConfig`, engine-wide via `defaults` or per call. The two-level merge keeps it beside any other `bedrock` key you pass, the peer adds the `reasoningConfig` that effort asks for, and the guardrail lands at the top level of the Converse request:
 
@@ -543,7 +608,7 @@ await engine.generate({
 });
 ```
 
-No API key; `base_url` is required (the adapter throws `engine_config_error` otherwise). No reasoning support — `effort` is silently dropped and the trajectory records `effort_ignored`. Image parts are forwarded as the daemon's `images` field, so a vision model (one whose `ollama show` lists the `vision` capability) reads them. A model without vision is refused by the daemon with a 500 that says `image input is not supported`, which surfaces as a `provider_error` once the retries run out. Cache tokens are stripped from usage — local models don't report them. The daemon's own `eval_duration` reaches `provider_reported.ollama` from the provider's metadata, and `throughput()` takes it as each step's window.
+No API key; `base_url` is required (the adapter throws `engine_config_error` otherwise). No reasoning support, so `effort` is silently dropped and the trajectory records `effort_ignored`. Image parts are forwarded as the daemon's `images` field, so a vision model (one whose `ollama show` lists the `vision` capability) reads them. A model without vision is refused by the daemon with a 500 that says `image input is not supported`. The engine reads that message and throws `provider_capability_error` after one attempt, with no retries, because no retry can give the model eyes (see [Refused Images](#refused-images)). Cache tokens are stripped from usage, because local models don't report them. The daemon's own `eval_duration` reaches `provider_reported.ollama` from the provider's metadata, and `throughput()` takes it as each step's window.
 
 Tool-call salvage is on by default here, with a budget of 3, because a local runtime is where a model writes its call into the text instead of returning it. [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability) changes the budget, and `0` turns it off.
 
@@ -626,18 +691,18 @@ await engine.generate({ prompt: 'say hi' });
 
 The full guide is [cli.md](./cli.md).
 
-The CLI resolves the bare tokens `opus`/`sonnet`/`haiku` to the latest itself, so passing one as `model` works for this transport — the single place a short name is honored. Concrete ids pass through too.
+The CLI resolves the bare tokens `opus`/`sonnet`/`haiku` to the latest itself, so passing one as `model` works for this transport. It's the single place where a short name is honored. Concrete ids pass through too.
 
 ## Model and Provider Resolution
 
-`model` is an opaque string sent to the provider verbatim as its `model_id`; `provider` names the transport. Both can be set per call and as engine `defaults`. No resolution step runs — no colon shorthand, no family expansion, no alias table:
+`model` is an opaque string sent to the provider verbatim as its `model_id`; `provider` names the transport. Both can be set per call and as engine `defaults`. No resolution step runs, so there's no colon shorthand, no family expansion, and no alias table:
 
 - `provider` resolves in this order: per-call `provider`, else `defaults.provider`, else the sole configured provider. Nothing falls back beyond that. With several providers configured and neither a per-call `provider` nor a default, `generate` throws `provider_required_error` ("no provider specified: pass `provider` to generate() or set `defaults.provider`", naming the configured providers).
 - `model` resolves in this order: per-call `model`, else `defaults.model`, else a thrown `model_required_error`.
 
 The provider receives `model` as-is and rejects an unknown id itself (a 404 or validation error). A 404's message says to check the id against the provider's model list and that `base_url` points at its API, and a 400 passes on the provider's own reason. A `provider` with no adapter registered on the engine throws `provider_not_configured_error`. (Exception: the `claude_cli` transport forwards `opus`/`sonnet`/`haiku` to the CLI, which resolves them to the latest.)
 
-Need short names? Keep a plain `Record<string, string>` in your own code and resolve it before calling `generate` — Fascicle owns no model-name catalog.
+Need short names? Keep a plain `Record<string, string>` in your own code and resolve it before calling `generate`. Fascicle owns no model-name catalog.
 
 ## Optional Peer Loading
 
@@ -647,7 +712,7 @@ Every peer is loaded lazily on first `generate` against that provider. Missing p
 missing peer dependency '@ai-sdk/anthropic'. Install it with your package manager, e.g., `pnpm add @ai-sdk/anthropic` or `npm install @ai-sdk/anthropic`. Cause: …
 ```
 
-This means constructing an engine with all eight providers doesn't force you to install their seven SDKs — only the ones you actually call. `ai`, the package that the `ai_sdk` kind calls `streamText` on, is itself an optional peer for the same reason: it's only imported from the one `ai_sdk` turn seam, so a `transport: 'native'` or `claude_cli` call never loads it. Missing it reports the same way:
+This means constructing an engine with all eight providers doesn't force you to install their seven SDKs, only the ones you actually call. `ai`, the package that the `ai_sdk` kind calls `streamText` on, is itself an optional peer for the same reason: it's only imported from the one `ai_sdk` turn seam, so a `transport: 'native'` or `claude_cli` call never loads it. Missing it reports the same way:
 
 ```text
 missing peer dependency 'ai'. Install it with your package manager, e.g., `pnpm add ai` or `npm install ai`. Cause: …
@@ -690,7 +755,7 @@ Two properties are worth knowing:
 
 For an `ai_sdk` provider this is the SDK's `providerMetadata` passed through, so it works for every provider on that transport, including custom ones, with no per-provider code. A `native` adapter fills the same field by setting `provider_reported` on the `TurnResult` it returns. The `claude_cli` provider, which owns its whole loop, reports `session_id`, `duration_ms`, and (when the CLI reports it) `duration_api_ms` under a `claude_cli` key, and `claude_cli_reported(result)` reads that entry back already typed (see [cli.md](./cli.md#multi-turn-is-via-session_id)).
 
-One gap is worth naming. When the AI SDK rejects a structured-output response before Fascicle's own schema repair sees it, the recovered turn has no payload to report, because the SDK's error doesn't carry one. The repair turn that follows reports normally. This affects only the providers that declare the `structured_output` capability (`ollama`, `lmstudio`); everywhere else the schema rides the prompt and the turn reports as usual. On those two, if the recovered turn also carries a non-`stop` finish reason there's no repair turn at all — the call throws `incomplete_generation_error` with `provider_reported` undefined for the same reason.
+One gap is worth naming. When the AI SDK rejects a structured-output response before Fascicle's own schema repair sees it, the recovered turn has no payload to report, because the SDK's error doesn't carry one. The repair turn that follows reports normally. This affects only the providers that declare the `structured_output` capability (`ollama`, `lmstudio`); everywhere else the schema rides the prompt and the turn reports as usual. On those two, if the recovered turn also carries a non-`stop` finish reason there's no repair turn at all, and the call throws `incomplete_generation_error` with `provider_reported` undefined for the same reason.
 
 ## Prompt Caching
 
@@ -717,6 +782,10 @@ What the setting does depends on how the provider caches, which its adapter decl
 | nothing | no cache request, and an explicit `'5m'` or `'1h'` records `option_ignored` with the reason "this adapter doesn't request prompt caching" |
 
 The default follows the price. A cache write costs more than reading the same tokens plainly (1.25 times the input price for a five-minute write on Anthropic, and twice the input price for a one-hour one), and it pays back only when a later request reads it. A one-shot call never does, so it doesn't cache unless it asks. A tool loop reads its prefix back on every turn after the first, which is why tools turn caching on where the adapter declares `'with_tools'`.
+
+![A coat check with short and long tickets](./images/coat-check-cache.svg)
+
+*Prompt caching works like a coat check: checking the prefix in costs extra, every later turn picks it up cheaply, and a router that sends a turn to another upstream finds nothing there.*
 
 The built-in adapters declare this:
 
@@ -820,6 +889,8 @@ Rules of the road for native adapters:
 - **Return what the provider wants back.** When a turn holds reasoning, or a part that carries your provider's data, set `TurnResult.content` to the turn's parts in the order that the provider sent them, with that data under your provider's name in each part's `provider_options`. Leave it out otherwise. The tool loop builds the next assistant message from it, and `text` and `tool_calls` stay what everything else reads.
 - **Give the `reasoning` and `opaque` part kinds branches of their own.** An assistant message's parts are `text`, `tool_call`, `reasoning`, and `opaque`. A mapper that's written as `if (part.type === 'text') … else` sends a reasoning or opaque part down its tool-call branch, which TypeScript usually catches, since neither part has an `id`. Send an opaque part back only when it carries a block under your provider's name, and skip it otherwise. Send a reasoning part back only when `part.provider_options?.[your_name]` is set, and drop it otherwise, so another vendor's signature, or text with no signature, never reaches your wire.
 - **Say when a turn was paused.** If your provider can stop a turn partway through its response and expect you to continue it, set `TurnResult.paused: true` and leave `finish_reason` at `'stop'`. The loop sends the turn's assistant message back with nothing after it and asks for another turn.
+- **Put a mid-stream server message on `provider_message`.** When the provider sends an error event in the middle of a stream, throw an error that carries the event's own text, and nothing else, as `provider_message` (for a status the engine retries, `Object.assign(new Error(detail), { status, provider_message })`; otherwise `new provider_error(detail, { provider_message })`). A caller who wants to show the server's own reason reads that field off the final error. The built-in `anthropic`, `openai`, and `ollama` native adapters all do this.
+- **Take the caller's `fetch`.** `ProviderInit` has an optional `fetch`. Call `(init.fetch ?? fetch)(...)` where the example above calls `fetch(...)`, so a caller can read a response's headers, or a test can answer without a server, the way they can with the built-in adapters (see [`fetch`](#fetch-reading-a-responses-headers)).
 - **Hand every body you send to `req.on_wire`.** When a call captures at `'wire'`, the request carries `on_wire`. Call `req.on_wire?.({ url, body })` with the body object just before you serialize it, once for each attempt, and never pass a header, since a header carries the key. The loop records it as `request_wire` from a copy, so nothing that a redactor does reaches your request. An adapter that never calls it simply records no body.
 - **Report a cost you're given.** If your provider reports what a turn cost, set `TurnResult.reported_cost_usd` in US dollars. The loop records it in place of a pricing-table estimate, split across the token types by their weight.
 - `NativeProviderAdapter`, `TurnRequest`, and `TurnResult` are exported from `fascicle`, so you can type the adapter and its mapping helpers explicitly instead of relying on `ProviderFactory`'s contextual check, and so are `AssistantContentPart` and `ProviderOptions` for the parts.

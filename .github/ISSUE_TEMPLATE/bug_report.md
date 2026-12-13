@@ -8,7 +8,7 @@ labels: bug
 ## What happened
 
 A clear description of the bug, including the error name if one was thrown
-(for example `provider_not_configured_error`, `schema_validation_error`,
+(for example, `provider_not_configured_error`, `schema_validation_error`,
 `claude_cli_error`).
 
 ## Expected behavior
@@ -28,8 +28,10 @@ beats a description.
 
 - Fascicle version:
 - Node version (`node -v`):
-- Provider(s) involved:
-- Installed provider SDK version(s):
+- Provider(s) involved (for example `anthropic`, `openrouter`, `ollama`, `claude_cli`):
+- Transport (`native`, `ai_sdk`, or `claude_cli`), and the model id you passed:
+- Installed provider SDK version(s), if the transport is `ai_sdk`:
+- For a `claude_cli` bug, the Claude Code version (`claude --version`):
 
 ## Trajectory (optional)
 

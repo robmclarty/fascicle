@@ -6,7 +6,7 @@ you compare along. This page lays out the axes, places Fascicle on them, and is
 honest about when another tool is the better fit.
 
 It reflects Fascicle's own design view. The only way to know whether the
-ergonomics fit your taste is to try it — start with
+ergonomics fit your taste is to try it, so start with
 [getting-started.md](./getting-started.md).
 
 ## Six Axes That Matter
@@ -65,7 +65,7 @@ quickly. Here's how Fascicle answers them:
   fan-outs, and loops are all composers that take steps and return a step.
 - **What does it do beyond the basics?** It reaches providers at three depths,
   retries, prices each call, records trajectories, checkpoints and suspends
-  runs, speaks MCP and ACP, and ships test doubles that need no network.
+  runs, speaks MCP, ACP, and A2A, fetches and searches the web (`fascicle/web`), and ships test doubles that need no network.
 
 ## At a Glance
 
@@ -96,7 +96,7 @@ integration tail), and it treats TypeScript as a port of the Python line.
 Observability is a separate product (LangSmith) that you send traces to.
 
 **Choose it when** you want the biggest integration bin and someone else
-maintaining it — for example, a bot that's wired to a managed vector index, a
+maintaining it, for example a bot that's wired to a managed vector index, a
 memory store, and several SaaS integrations.
 
 ### Mastra
@@ -121,12 +121,14 @@ ability to score a run.
 The nearest philosophical neighbor. It's small, TS-first, library-shaped, and
 step-ish, and it hands you an `Agent`, a `Network`, and a router. Durability is
 baked in via Inngest's runtime (retries, queueing, scheduling, scaling), so you
-buy into Inngest as infrastructure. Fascicle runs in-process and asks for no
-infrastructure at all, so durability is a per-step choice that you make with the
-`checkpoint` primitive and a `CheckpointStore`.
+buy into Inngest as managed infrastructure. Fascicle is a library, so it asks
+for no service of its own. It can still keep a run alive across processes and
+hosts: wrap a flow in `durable`, point it at a store (a folder, a database, or
+an object bucket through `object_store`), and any process that reaches the store
+can resume the run when an answer arrives. What you don't get is the hosted
+queue, scheduler, and dashboard. You bring those, or you don't need them.
 
-**Choose it when** you already run on Inngest, or you want durable execution as
-infrastructure rather than a per-step choice.
+**Choose it when** you already run on Inngest, or you want durable execution, scheduling, and scaling handed to a managed service instead of a library plus a store.
 
 ### OpenAI Agents SDK
 
@@ -136,7 +138,7 @@ It's agent-centric, so the unit is an `Agent` and `Runner.run(agent, input)`
 drives the loop. Fascicle's unit is a `Step` that *might* contain an LLM call and
 tool loop, or be a plain function, or a composition of both.
 
-**Choose it when** the whole product is "an agent with tools and handoffs" — a
+**Choose it when** the whole product is "an agent with tools and handoffs." It's a
 simpler path until you want to wrap that agent in retry, fan it across an
 `ensemble_step`, or pipe it into a judge loop with a different model.
 
@@ -178,7 +180,7 @@ A2A) batteries-included, or you're in the AWS / Bedrock ecosystem.
   competing implementation of what Fascicle owns rather than a substrate for it.
   Fascicle's stance is to depend on the turn driver and decline the agent layer;
   see [the agent-layer boundary](./providers.md#the-agent-layer-boundary).
-- **Claude Agent SDK** is a *lower* layer — Anthropic's SDK for building directly
+- **Claude Agent SDK** is a *lower* layer, Anthropic's SDK for building directly
   on Claude Code's tool loop. Fascicle's `claude_cli` provider sits on the same
   territory but presents it as one more provider behind `generate`. A Fascicle step
   could drop down to the Agent SDK.
@@ -209,7 +211,7 @@ A2A) batteries-included, or you're in the AWS / Bedrock ecosystem.
   Python-first, ecosystem-coupled). Adjacent, not the same bet. (LlamaIndex.TS was
   archived in April 2026; the Python line continues.)
 - **Langfuse, LangSmith, Phoenix, Helicone, Braintrust** are tracing/eval
-  products — they consume the event stream that a composition library emits.
+  products, and they consume the event stream that a composition library emits.
   Fascicle's `TrajectoryLogger` is designed so any of them can be implemented as
   an adapter.
 
@@ -221,7 +223,7 @@ None of these is unprecedented alone; the concentration is the point.
    `Step<i, o>`; every composer takes steps and returns a step. Substitution always
    holds.
 2. **Adapters per run, not per process.** `run(flow, input, { trajectory,
-   checkpoint_store, abort })`. No global config, no `configure()`, no singleton —
+   checkpoint_store, abort })`. No global config, no `configure()`, no singleton, so
    two concurrent runs in one process don't interfere. The library leaves
    `process.env` alone.
 3. **Streaming as observation, not a second vocabulary.** `run` and `run.stream`
@@ -234,7 +236,7 @@ None of these is unprecedented alone; the concentration is the point.
    nothing about. The tool loop, salvage, approval, retry, cost, and trajectory
    above them are identical.
 5. **A small, hand-picked surface.** 23 composition primitives and one `generate`
-   function, shipped as a single npm package — no "pick four packages and align
+   function, shipped as a single npm package, with no "pick four packages and align
    their versions" tax. The primitives are layered instead of flat, and
    [leaf-arm-spine.md](./leaf-arm-spine.md) names the leaf / arm / spine roles
    and the decision rules for choosing at each one.

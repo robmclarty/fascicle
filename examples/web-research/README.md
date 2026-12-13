@@ -5,12 +5,16 @@ Answer a question from the web and cite the pages it read. The example hands
 does the rest: it searches, fetches the pages that look useful, and writes an
 answer that ends with the URLs it leaned on.
 
-![terminal output of the web-research example: the question, one Wikipedia search, two fetched pages, and the answer with its sources](./screenshot.png)
+![Terminal output of the web-research example](./screenshot.png)
 
 This is the real network with a real model. Each tool call prints as it
 happens (the query for a search, the URL for a fetch and how many characters
 came back), so you can watch what the model went looking for before you read
 what it concluded.
+
+## What It Teaches
+
+Use this when you want a model to look things up itself, without a pipeline that you design in advance. The whole example is one `generate` call with web tools attached, plus the rules that keep those tools safe (a host allow-list, and refusing private addresses).
 
 ## Flow
 
@@ -23,18 +27,25 @@ engine            openrouter, openai/gpt-4o-mini by default
    └─ output      the answer and its sources, 12 turns max
 ```
 
-## Run
+## What You Need
 
-Prereq: `OPENROUTER_API_KEY` exported, or set in the root `.env` (see
-`.env.example`).
+- An `OPENROUTER_API_KEY`, exported in your shell or set in the root `.env` (see `.env.example`).
+- pnpm and Node 24 or newer.
+- Network access. This example makes real web requests.
+
+## How to Run
 
 ```bash
 pnpm exec tsx --env-file=.env examples/web-research/main.ts
-pnpm exec tsx --env-file=.env examples/web-research/main.ts "What changed in the latest Node release?"
+pnpm exec tsx --env-file=.env examples/web-research/main.ts "When was the Eiffel Tower built, and who designed it?"
 ```
 
 That's all it needs. With no other variable set, the search is Wikipedia, so
 ask it something an encyclopedia would know.
+
+## What You'll See
+
+The first line on stderr names the search it took. After that, one line for each tool call as it happens, then the answer with the URLs it used. A run stops after 12 turns at most.
 
 ## Which Search It Uses
 
@@ -122,3 +133,9 @@ that the tools reach the real web.
 The two fit together. To put that agent on the real web, give it a `search`
 that calls an adapter such as `brave_search({ api_key })` with the query, and
 a `fetch` that calls the `execute` of the `web_fetch` tool with the URL.
+
+## Read Next
+
+- [docs/web.md](../../docs/web.md) covers `web_tools`, `web_fetch`, `web_search`, and the address checks.
+- [Lesson 14, Give the Model Hands](../../docs/learn/14-give-the-model-hands.md) teaches how a model uses tools.
+- [researcher](../researcher/) checks the shape of a research agent against mock tools.

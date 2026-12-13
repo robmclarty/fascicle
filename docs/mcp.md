@@ -1,8 +1,8 @@
 # Model Context Protocol
 
-The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is how a program offers tools and data to somebody else's agent. `fascicle/mcp` is a bridge to it that goes both ways. `mcp_client` connects to an MCP server and hands you its tools as plain `Tool` values, so a model in your flow can call them the way it calls a tool you wrote. `serve_flow` goes the other way and registers a flow of yours as a tool on an MCP server, so somebody else's agent can call it.
+The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is how a program offers tools and data to somebody else's agent. `fascicle/mcp` is a bridge to it that goes both ways. `mcp_client` connects to an MCP server and hands you its tools as plain `Tool` values, so a model in your flow can call them the way it calls a tool you wrote. `serve_flow` goes the other way and registers a flow of yours as a tool on an MCP server, so somebody else's agent can call it. [Protocols](./protocols.md) lays MCP beside ACP and A2A.
 
-Neither one is a framework. `mcp_client` returns values that you pass to `model_step` or `generate` yourself, and `serve_flow` registers onto a server that you built and still own. `@modelcontextprotocol/sdk` does the protocol work. It's an optional peer that loads when you first connect, and a missing one throws `mcp_sdk_missing_error` with the install command in it.
+Neither one is a framework. `mcp_client` returns values that you pass to `model_step` or `generate` yourself, and `serve_flow` registers onto a server that you built and still own. `@modelcontextprotocol/sdk` does the protocol work. It's an optional peer (any 1.x release from 1.29.0, which is the range `^1.29.0`) that loads when you first connect, and a missing one throws `mcp_sdk_missing_error` with the install command in it.
 
 An MCP tool is code that you didn't write, running with whatever rights its server has, and what it returns is text that the model reads. Read [Asking Before a Tool Runs](#asking-before-a-tool-runs) before you hand one to an agent that holds anything you care about.
 
@@ -248,7 +248,7 @@ Each call runs the flow once with the call's arguments as its input. The request
 
 A flow that throws comes back as a result marked `isError` with the error's message, and not as a protocol error, so the calling model reads what went wrong.
 
-**A flow that suspends can't be served yet.** A flow with a `suspend` gate throws `suspended_error` when it reaches the gate, and `serve_flow` turns that into the same `isError` result as any other throw. The gate's id and payload are lost, and the caller has no way to resume. MCP's elicitation is the protocol's answer to this, and bridging the two is planned. Until then, a flow that asks a person a question can be served through [`serve_a2a`](./a2a.md), whose tasks carry the pause.
+**A flow that suspends can't be served yet.** A flow with a `suspend` gate throws `suspended_error` when it reaches the gate, and `serve_flow` turns that into the same `isError` result as any other throw. The gate's id and payload are lost, and the caller has no way to resume. MCP has a feature for this called elicitation, where a server asks the client's user a question mid-call, but `serve_flow` doesn't use it. A flow that asks a person a question can be served through [`serve_a2a`](./a2a.md), whose tasks carry the pause.
 
 [`examples/mcp-server/`](../examples/mcp-server/) is a served flow and a client for it that you can run.
 

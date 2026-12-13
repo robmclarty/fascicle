@@ -1,14 +1,16 @@
 # docs-concierge
 
-Grounded Q&A over a local directory of markdown docs: retrieve relevant
-passages, answer with numbered citations, and prefer abstaining over being
-confidently wrong. A worked example of the
+Grounded question answering over a local folder of markdown docs. It finds the
+relevant passages, answers with numbered citations, and prefers saying "I
+don't know" over being confidently wrong. It is a worked example of the
 [blueprint](../../docs/blueprint.md)'s **model-proposes, code-decides**
-pattern, distilled from a production consumer.
+pattern.
 
-![terminal output of the stub run: a grounded answer with its source citation and confidence](./screenshot.png)
+![Terminal output of the docs-concierge example](./screenshot.png)
 
-## What it shows
+## What It Teaches
+
+Use this when a model's answer has to be backed by sources, and a wrong answer costs more than no answer. The model proposes an answer, and plain code decides whether to let it through.
 
 - **A one-way abstention gate.** The model proposes `{ abstain, confidence,
   answer, citations }`; a pure function ([`gate.ts`](./src/gate.ts)) has the
@@ -43,26 +45,46 @@ chain
 The `output` row is the gate: pure code that can only narrow the model's answer
 toward abstention, never widen it.
 
-## Run it
+## What You Need
+
+You can try the example with nothing, and a real run needs one of three providers. The provider comes from `--provider` or from the `FASCICLE_PROVIDER` environment variable, and the flag wins. The default is `anthropic`.
+
+| Provider | What you need | Default model |
+| --- | --- | --- |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-4-6` |
+| `ollama` | A running Ollama, and the model pulled with `ollama pull llama3.1:8b` | `llama3.1:8b` |
+| `claude_cli` | The `claude` command, signed in with a Claude subscription (no key) | `sonnet` (the CLI's own name) |
+
+Set `FASCICLE_MODEL_ANSWERER` to use another model on any provider. `OLLAMA_BASE_URL` points at an Ollama that isn't on `localhost:11434`.
+
+## How to Run
 
 ```sh
 # no network: canned model response through the real flow, retriever, and gate
 pnpm --filter @repo/example-docs-concierge ask:stub
 
-# real model call (one env var swaps the provider)
+# a real model call, on any of the three providers
 ANTHROPIC_API_KEY=... pnpm --filter @repo/example-docs-concierge ask -- "Who can delete a project?"
-FASCICLE_PROVIDER=ollama pnpm --filter @repo/example-docs-concierge ask -- "How does the daily digest work?"
+pnpm --filter @repo/example-docs-concierge ask -- --provider ollama "How does the daily digest work?"
+pnpm --filter @repo/example-docs-concierge ask -- --provider claude_cli "How do exports work?"
 
 # point it at your own docs
-tsx src/main.ts --docs ~/my-project/docs --json "How do I configure retries?"
+pnpm --filter @repo/example-docs-concierge ask -- --docs ~/my-project/docs --json "How do I configure retries?"
 ```
 
-An abstention is a successful run (exit 0): "no confident answer" is this
-agent's second-best outcome, not a failure.
+## What You'll See
 
-## Extending it
+An answer with its numbered citations and a confidence, or an abstention with the reason (the screenshot above shows a grounded answer). An abstention is a successful run (exit 0): "no confident answer" is this agent's second-best outcome, not a failure.
+
+## Extending It
 
 Delivery to a chat channel or ticket system belongs in the shell (or a
 service it calls) after `run` returns, keyed off the typed `Outcome`; the
 flow does not change to gain a new destination. To raise or lower the bar,
 pass `gate: { min_confidence }` through `FlowEnv`.
+
+## Read Next
+
+- [docs/blueprint.md](../../docs/blueprint.md) describes the model-proposes, code-decides pattern in general.
+- [Lesson 5, The Model Is Just Another Step](../../docs/learn/05-the-model-is-a-step.md) teaches the schema-mode call that the answerer makes.
+- [change-triage](../change-triage/) is the sibling example, where code raises the model's score instead of narrowing its answer.

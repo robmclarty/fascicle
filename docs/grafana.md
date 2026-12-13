@@ -80,7 +80,19 @@ two of them are ordinary OpenTelemetry setup that any Node.js service
 would use.
 
 Install the OpenTelemetry packages (Fascicle deliberately does not bundle
-them; a program that skips this section pays nothing):
+them; a program that skips this section pays nothing). Only
+`@opentelemetry/api` is a peer of Fascicle, so it's the one package that
+Fascicle itself needs. The rest are yours to choose. The code below targets
+OpenTelemetry SDK 3, and it runs unchanged on SDK 2.9 or later, the
+release that added `@opentelemetry/sdk-trace`. On an earlier SDK 2
+release, import `BatchSpanProcessor` and `BasicTracerProvider` from
+`@opentelemetry/sdk-trace-base` instead. `BasicTracerProvider` takes the
+same `resource` and `spanProcessors` options, and `BatchSpanProcessor`
+takes the exporter as its first argument, as in
+`new BatchSpanProcessor(new OTLPTraceExporter())`. Every SDK 2 package
+wants `@opentelemetry/api` below 1.10, so an SDK 2 app stays on api 1.9,
+which Fascicle accepts. The `new Resource({...})` you may have seen in
+older guides is SDK 1, and `resourceFromAttributes` replaces it.
 
 ```bash
 pnpm add @opentelemetry/api @opentelemetry/resources \
@@ -219,6 +231,12 @@ already knew: the flow span at the root, a child span per step, an
 events (tool calls, tool results, cost, retries) pinned to the spans they
 happened in. Span attributes carry the details, prefixed with `fascicle.`
 so they never collide with OpenTelemetry's own names.
+
+A model call's captured request and reply stay off the spans. They can be
+large, and they grow with the conversation, so the span records only their
+size, as `fascicle.capture.bytes`. The payloads themselves go to whatever
+trajectory logger you also run, and you can scrub them first with the
+engine's `redact_capture` (see [Configuration](./configuration.md#the-config-shape)).
 
 ## From Your Laptop to Production
 

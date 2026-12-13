@@ -5,6 +5,10 @@ small project, your workbench, that every later lesson adds to. It also
 introduces your coding agent to Fascicle, so the two of you share a vocabulary
 from the first prompt. It takes about fifteen minutes.
 
+![A bookcase beside a carpenter's workbench](../images/learn/plate-00-the-bench.svg)
+
+*The clone is a bookcase for reading and the workbench is where you build, with `tsx` to run a file and `tsc --noEmit` to check it.*
+
 ## What You Need
 
 - **Node 24 or newer.** Check with `node -v`.
@@ -111,7 +115,7 @@ reads them. Say yes. Start Claude Code from inside `workbench` so it finds the
 file.
 
 If your agent isn't Claude Code and doesn't follow `@` imports, paste the two
-files into its own instructions file instead, or ask it to read them at the
+files into the file that holds its own instructions instead, or ask it to read them at the
 start of each session.
 
 The primer ships inside the package, too, so in a project of your own that
@@ -158,17 +162,18 @@ Last, see which version of Fascicle you got:
 pnpm list fascicle
 ```
 
-The course needs 0.18.0 or later, and a check that walks every lesson against
-each new build keeps it in step with the current release, so what you see
-should match what the lessons show. pnpm 11 and later hold back a release
-that's less than a day old (the `minimumReleaseAge` setting), so in the day
-after a release you get the one before it, and asking for `fascicle@latest`
-gets you the same one. If you see a version that's older than 0.18.0, ask for
-0.18.0 by number, with `pnpm add fascicle@0.18.0`. pnpm installs it and notes
-the exception in a `pnpm-workspace.yaml` file. If you've set
-`minimumReleaseAge` yourself, pnpm refuses instead and names the cutoff. Then
-add `fascicle` to a `minimumReleaseAgeExclude` list in `pnpm-workspace.yaml`,
-creating the file if you have to, and run the command again.
+The lessons are checked against each release, and they match 0.20.3, the
+current one. If your version is older than 0.20.3, run
+`pnpm add fascicle@0.20.3`.
+
+> **Why you might get an older one.** pnpm 11 and later wait a day before they
+> install a new release (the `minimumReleaseAge` setting), and asking for
+> `fascicle@latest` doesn't get around the wait. Asking for the version by
+> number does, and pnpm notes the exception in a `pnpm-workspace.yaml` file. If
+> you set `minimumReleaseAge` yourself, pnpm refuses and names the cutoff. In
+> that case, add `fascicle` to a `minimumReleaseAgeExclude` list in
+> `pnpm-workspace.yaml` (create the file if it isn't there) and run the command
+> again.
 
 ## If Something Went Wrong
 

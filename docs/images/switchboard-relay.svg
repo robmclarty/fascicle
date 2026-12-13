@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="relay-title relay-desc">
+  <title id="relay-title">An ACP relay as a switchboard operator</title>
+  <desc id="relay-desc">A switchboard operator sits between two telephones: the child agent on the left and the editor on the right. Patch cords carry the child's calls through the board to the editor. One cord, tagged acp_send, passes an update on as it is. Another, tagged session.request, carries the child's question to the editor and brings the answer back. Two of the child's lines stay unplugged on the shelf, tagged config_option_update and usage_update, because the editor would take them for the relay's own. A clock on the wall reads closing time, and a master switch tagged session.on_close pulls every plug: it registers a function that runs once when the session closes, which is where the relay stops its child.</desc>
+
+  <defs>
+    <style>
+      .ink:not([fill]) { fill: none; }
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 15px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+      .tagnote { font-size: 13px; font-style: italic; fill: #5a3f22; }
+    </style>
+
+    <filter id="relay-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="relay-paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="6" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.1 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="relay-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+
+    <g id="relay-jack">
+      <circle r="6.5" fill="#d8c193" stroke="#2c1d10" stroke-width="0.9"/>
+      <circle r="3.4" fill="#2c1d10"/>
+    </g>
+    <g id="relay-plug">
+      <path class="ink" fill="#d8c193" d="M -3.5 0 L 3.5 0 L 4.5 16 L -4.5 16 Z"/>
+      <path class="fine" d="M -4 6 L 4 6"/>
+    </g>
+    <g id="relay-phone">
+      <ellipse class="ink" cx="0" cy="0" rx="34" ry="9" fill="#5e4424"/>
+      <path class="ink" fill="#5e4424" d="M -30 0 C -28 -12 -12 -16 -6 -18 L 6 -18 C 12 -16 28 -12 30 0 Z"/>
+      <path class="ink" fill="#8d6c40" d="M -5 -18 L -4 -98 L 4 -98 L 5 -18 Z"/>
+      <path fill="url(#relay-hatch)" d="M 1 -18 L 1 -98 L 4 -98 L 5 -18 Z"/>
+      <path class="ink" fill="#2c1d10" d="M -4 -98 L -14 -112 C -14 -124 14 -124 14 -112 L 4 -98 Z"/>
+      <ellipse class="ink" cx="0" cy="-116" rx="14" ry="5" fill="#5e4424"/>
+      <path class="ink" d="M 4 -80 L 22 -80"/>
+      <path class="ink" fill="#2c1d10" d="M 18 -88 L 26 -88 L 30 -50 Q 30 -44 22 -44 Q 14 -44 14 -50 Z"/>
+      <path class="fine" fill="none" d="M 22 -44 C 26 -30 18 -20 10 -14"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#relay-paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <g filter="url(#relay-wobble)">
+    <!-- Floor line -->
+    <path class="fine" opacity="0.6" d="M 40 432 C 200 430 360 434 520 432 C 680 430 800 434 880 432"/>
+
+    <!-- Wires from the phones into the board -->
+    <path fill="none" stroke="#2c1d10" stroke-width="1.3" stroke-linecap="round" d="M 152 428 C 170 432 178 418 188 424 C 198 430 204 416 214 420 C 222 424 226 414 234 410"/>
+    <path fill="none" stroke="#2c1d10" stroke-width="1.3" stroke-linecap="round" d="M 686 410 C 700 416 716 426 732 420 C 744 414 756 430 768 424 C 776 420 782 426 788 428"/>
+
+    <!-- Cabinet -->
+    <path class="ink" fill="#8d6c40" d="M 220 116 L 700 116 L 692 132 L 228 132 Z"/>
+    <path class="ink" fill="#b89668" d="M 232 132 L 688 132 L 688 430 L 232 430 Z"/>
+    <path fill="url(#relay-hatch)" d="M 664 132 L 688 132 L 688 430 L 664 430 Z"/>
+    <path class="ink" fill="#5e4424" d="M 250 146 L 670 146 L 670 312 L 250 312 Z"/>
+    <path class="fine" stroke="#8d6c40" d="M 460 150 L 460 308"/>
+
+    <!-- Lamps (two lit burgundy: calls left waiting) -->
+    <g stroke="#2c1d10" stroke-width="0.8">
+      <circle cx="284" cy="184" r="4" fill="#8d6c40"/><circle cx="320" cy="184" r="4" fill="#daa05a"/><circle cx="356" cy="184" r="4" fill="#9aac63"/>
+      <circle cx="392" cy="184" r="4.6" fill="#a4492e"/><circle cx="428" cy="184" r="4.6" fill="#a4492e"/>
+      <circle cx="492" cy="184" r="4" fill="#8d6c40"/><circle cx="528" cy="184" r="4" fill="#8d6c40"/><circle cx="564" cy="184" r="4" fill="#daa05a"/>
+      <circle cx="600" cy="184" r="4" fill="#9aac63"/><circle cx="636" cy="184" r="4" fill="#8d6c40"/>
+    </g>
+    <g fill="none" stroke="#a4492e" stroke-width="0.9" opacity="0.8">
+      <path d="M 392 174 l 0 -4 M 384 178 l -3 -3 M 400 178 l 3 -3 M 428 174 l 0 -4 M 420 178 l -3 -3 M 436 178 l 3 -3"/>
+    </g>
+
+    <!-- Jack field -->
+    <g>
+      <use href="#relay-jack" x="284" y="204"/><use href="#relay-jack" x="320" y="204"/><use href="#relay-jack" x="356" y="204"/><use href="#relay-jack" x="392" y="204"/><use href="#relay-jack" x="428" y="204"/>
+      <use href="#relay-jack" x="284" y="234"/><use href="#relay-jack" x="320" y="234"/><use href="#relay-jack" x="356" y="234"/><use href="#relay-jack" x="392" y="234"/><use href="#relay-jack" x="428" y="234"/>
+      <use href="#relay-jack" x="492" y="204"/><use href="#relay-jack" x="528" y="204"/><use href="#relay-jack" x="564" y="204"/><use href="#relay-jack" x="600" y="204"/><use href="#relay-jack" x="636" y="204"/>
+      <use href="#relay-jack" x="492" y="234"/><use href="#relay-jack" x="528" y="234"/><use href="#relay-jack" x="564" y="234"/><use href="#relay-jack" x="600" y="234"/><use href="#relay-jack" x="636" y="234"/>
+    </g>
+
+    <!-- Shelf -->
+    <path class="ink" fill="#d5b27a" d="M 242 312 L 678 312 L 692 350 L 228 350 Z"/>
+    <path class="ink" fill="#8d6c40" d="M 228 350 L 692 350 L 692 362 L 228 362 Z"/>
+    <path fill="url(#relay-hatch)" d="M 232 362 L 688 362 L 688 372 L 232 372 Z"/>
+
+    <!-- acp_send: ochre cord, child jack to editor jack -->
+    <path fill="none" stroke="#2c1d10" stroke-width="5.6" stroke-linecap="round" d="M 320 220 C 332 286 552 286 564 220"/>
+    <path fill="none" stroke="#daa05a" stroke-width="3.4" stroke-linecap="round" d="M 320 220 C 332 286 552 286 564 220"/>
+    <use href="#relay-plug" x="320" y="204"/>
+    <use href="#relay-plug" x="564" y="204"/>
+
+    <!-- session.request: sage cord, both ways -->
+    <path fill="none" stroke="#2c1d10" stroke-width="5.6" stroke-linecap="round" d="M 356 250 C 368 340 588 340 600 250"/>
+    <path fill="none" stroke="#9aac63" stroke-width="3.4" stroke-linecap="round" d="M 356 250 C 368 340 588 340 600 250"/>
+    <use href="#relay-plug" x="356" y="234"/>
+    <use href="#relay-plug" x="600" y="234"/>
+
+    <!-- Two lines left unplugged: burgundy cords lying on the shelf -->
+    <path fill="none" stroke="#2c1d10" stroke-width="5.6" stroke-linecap="round" d="M 262 346 C 270 330 290 326 300 334"/>
+    <path fill="none" stroke="#a4492e" stroke-width="3.4" stroke-linecap="round" d="M 262 346 C 270 330 290 326 300 334"/>
+    <path fill="none" stroke="#2c1d10" stroke-width="5.6" stroke-linecap="round" d="M 318 346 C 326 326 350 322 362 330"/>
+    <path fill="none" stroke="#a4492e" stroke-width="3.4" stroke-linecap="round" d="M 318 346 C 326 326 350 322 362 330"/>
+    <use href="#relay-plug" transform="translate(300 334) rotate(-110)"/>
+    <use href="#relay-plug" transform="translate(362 330) rotate(-105)"/>
+    <path class="fine" stroke="#6a2517" d="M 312 336 C 300 350 290 362 292 376 M 376 332 C 380 352 378 372 372 398"/>
+
+    <!-- The operator, seen from behind -->
+    <path class="ink" fill="#8d6c40" d="M 572 470 L 576 436 L 640 436 L 644 470"/>
+    <path class="ink" fill="#7a5534" d="M 566 470 C 566 430 572 400 580 382 L 634 382 C 642 400 650 430 650 470 Z"/>
+    <path fill="url(#relay-hatch)" d="M 624 384 C 634 404 644 434 646 470 L 630 470 C 630 440 628 410 620 386 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 578 386 C 572 364 576 348 590 342 L 624 342 C 640 348 642 366 636 386 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 632 352 C 646 330 650 300 648 266 L 640 264 C 638 296 632 324 620 346 Z"/>
+    <path fill="none" stroke="#2c1d10" stroke-width="5.6" stroke-linecap="round" d="M 650 262 C 656 290 668 300 668 330"/>
+    <path fill="none" stroke="#daa05a" stroke-width="3.4" stroke-linecap="round" d="M 650 262 C 656 290 668 300 668 330"/>
+    <use href="#relay-plug" transform="translate(646 252) rotate(-10)"/>
+    <path class="ink" fill="#efd3b0" d="M 640 266 C 638 256 650 252 654 260 L 650 268 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 584 352 C 572 360 566 352 560 346"/>
+    <path class="ink" fill="#efd3b0" d="M 598 344 L 598 332 L 614 332 L 614 344 Z"/>
+    <circle class="ink" cx="606" cy="314" r="19" fill="#5e4424"/>
+    <circle class="ink" cx="606" cy="292" r="8" fill="#5e4424"/>
+    <path class="fine" stroke="#8d6c40" d="M 594 306 C 600 300 612 300 618 306 M 592 316 C 600 310 612 310 620 316"/>
+    <path fill="none" stroke="#2c1d10" stroke-width="2.4" stroke-linecap="round" d="M 586 312 C 586 290 626 290 626 312"/>
+    <rect class="ink" x="580" y="308" width="8" height="12" rx="3" fill="#2c1d10"/>
+    <path class="ink" d="M 584 320 C 578 330 574 336 568 338"/>
+    <path class="ink" fill="#2c1d10" d="M 562 334 L 570 334 L 572 344 L 560 344 Z"/>
+
+    <!-- Wall clock at closing time -->
+    <circle class="ink" cx="744" cy="82" r="27" fill="#8d6c40"/>
+    <circle class="ink" cx="744" cy="82" r="21" fill="#fbf0d8"/>
+    <g stroke="#2c1d10" stroke-width="1.2" stroke-linecap="round">
+      <path d="M 744 64 l 0 3 M 762 82 l -3 0 M 744 100 l 0 -3 M 726 82 l 3 0"/>
+      <path d="M 744 82 L 744 97" stroke-width="1.8"/>
+      <path d="M 744 82 L 744 70" stroke-width="2.4"/>
+    </g>
+
+    <!-- Master switch, pulled -->
+    <path class="ink" fill="#5e4424" d="M 800 48 L 876 48 L 876 126 L 800 126 Z"/>
+    <path class="ink" fill="#9a5f1f" d="M 818 104 L 830 104 L 830 116 L 818 116 Z M 846 104 L 858 104 L 858 116 L 846 116 Z"/>
+    <path class="ink" fill="#9a5f1f" d="M 818 60 L 830 60 L 830 70 L 818 70 Z M 846 60 L 858 60 L 858 70 L 846 70 Z"/>
+    <path class="ink" fill="#daa05a" d="M 822 108 L 826 108 L 806 66 L 802 68 Z M 850 108 L 854 108 L 834 66 L 830 68 Z"/>
+    <path class="ink" fill="#d8c193" d="M 800 66 L 838 66 L 838 72 L 800 72 Z"/>
+    <path class="ink" fill="#a4492e" d="M 812 70 L 822 70 L 822 92 L 812 92 Z"/>
+    <path fill="none" stroke="#2c1d10" stroke-width="1.3" stroke-linecap="round" d="M 838 126 C 830 140 760 138 700 124"/>
+  </g>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="42" y="62" font-size="24" font-style="italic" fill="#2c1d10">The relay is the operator</text>
+    <path d="M 44 74 C 120 68 220 76 300 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="44" y="98" font-size="14.5" fill="#5a3f22">Most calls go through. A few stay on the board.</text>
+  </g>
+
+  <!-- Panel captions -->
+  <g class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle">
+    <text x="356" y="164">from the child</text>
+    <text x="564" y="164">to the editor</text>
+  </g>
+
+  <!-- Tags on the cords -->
+  <path d="M 442 268 L 442 276" stroke="#2c1d10" stroke-width="0.9"/>
+  <path d="M 392 276 L 492 276 L 498 288 L 492 300 L 392 300 L 386 288 Z" fill="#fbf0d8" stroke="#9a5f1f" stroke-width="1.3" stroke-linejoin="round"/>
+  <text class="mono name" x="442" y="293" text-anchor="middle" fill="#9a5f1f">acp_send</text>
+
+  <path d="M 390 322 L 532 322 L 538 338 L 532 354 L 390 354 L 384 338 Z" fill="#fbf0d8" stroke="#566532" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M 478 322 L 478 316" stroke="#2c1d10" stroke-width="0.9"/>
+  <text class="mono name" x="461" y="343" text-anchor="middle" fill="#566532">session.request</text>
+
+  <!-- Hanging tags for the unplugged lines -->
+  <path d="M 244 376 L 420 376 L 426 389 L 420 402 L 244 402 Z" fill="#fbf0d8" stroke="#6a2517" stroke-width="1.3" stroke-linejoin="round"/>
+  <text class="mono" x="334" y="394" text-anchor="middle" font-size="14" font-weight="700" fill="#6a2517">config_option_update</text>
+  <path d="M 300 404 L 420 404 L 426 417 L 420 430 L 300 430 Z" fill="#fbf0d8" stroke="#6a2517" stroke-width="1.3" stroke-linejoin="round"/>
+  <text class="mono" x="361" y="422" text-anchor="middle" font-size="14" font-weight="700" fill="#6a2517">usage_update</text>
+
+  <!-- Notes -->
+  <text class="serif" x="120" y="452" font-size="16" font-style="italic" text-anchor="middle" fill="#2c1d10">the child agent</text>
+  <text class="serif" x="820" y="452" font-size="16" font-style="italic" text-anchor="middle" fill="#2c1d10">the editor</text>
+  <text class="serif note" x="236" y="454">left on the board: the editor would</text>
+  <text class="serif note" x="236" y="472">take them for the relay's own</text>
+  <text class="mono name" x="790" y="160" text-anchor="middle" fill="#6a2517">session.on_close</text>
+  <text class="serif note" x="790" y="179" text-anchor="middle">pulls every plug at closing</text>
+
+  <path d="M 120 490 L 800 490" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="514" text-anchor="middle" font-size="15" fill="#2c1d10"><tspan class="mono" font-weight="700" fill="#9a5f1f">acp_send</tspan> passes an update on as it is, and <tspan class="mono" font-weight="700" fill="#566532">session.request</tspan> asks the editor and brings back its answer.</text>
+
+  <!-- Phones -->
+  <g filter="url(#relay-wobble)">
+    <use href="#relay-phone" x="120" y="426"/>
+    <use href="#relay-phone" x="820" y="426"/>
+  </g>
+</svg>

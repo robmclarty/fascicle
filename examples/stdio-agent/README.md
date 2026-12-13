@@ -1,15 +1,18 @@
 # stdio-agent
 
-A compliant child under the stdio agent contract. A parent program spawns
-[main.ts](./main.ts), writes JSON to its stdin, and reads one JSON result
-from its stdout; trajectory goes to stderr, and the exit code is the verdict
-(0 = result, 1 = flow failure, 2 = contract violation).
+**What it teaches:** how a Fascicle flow runs as a child process that reads one JSON value from standard input and writes one JSON result to standard output.
 
-![terminal output of the stdio-agent example: a valid input producing a JSON result with exit 0, and garbage input producing a structured error with exit 2](./screenshot.png)
+**Use this when** another program, such as a script, an editor, or a parent harness, starts your agent as a subprocess.
 
-The steps are deterministic stubs with no engine and no network. A real agent
-slots `model_call` steps into the same shape and passes its engine to
-`run_stdio`, so it is disposed before the process exits.
+![Terminal output of the stdio-agent example](./screenshot.png)
+
+A parent program starts [main.ts](./main.ts), writes JSON to its standard input, and reads one JSON result from its standard output. Trajectory output goes to standard error. The exit code is the verdict: 0 means a result, 1 means the flow failed, and 2 means the input broke the contract.
+
+The steps are deterministic stubs, with no engine and no network. A real agent puts `model_call` steps into the same shape, and passes its engine to `run_stdio`, so the engine is disposed of before the process exits.
+
+## What You Need
+
+Nothing.
 
 ## Flow
 
@@ -27,3 +30,8 @@ sequence        the flow run_stdio feeds from stdin and writes to stdout
 echo '{"topic":"flaky tests"}' | pnpm exec tsx examples/stdio-agent/main.ts; echo $?
 echo 'not json' | pnpm exec tsx examples/stdio-agent/main.ts; echo $?
 ```
+
+## Read Next
+
+- [Embedding under a harness](../../docs/embedding-under-a-harness.md): running a Fascicle agent inside another program.
+- [Lesson 6: Going Live](../../docs/learn/06-going-live.md).

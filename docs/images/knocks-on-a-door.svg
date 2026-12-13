@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-labelledby="knock-title knock-desc">
+  <title id="knock-title">Knocks on a door: the engine's retry policy</title>
+  <desc id="knock-desc">A visitor knocks on a closed door, and a timeline beside it marks when each knock lands under the built-in DEFAULT_RETRY, which makes four attempts in all. The first knock lands at 0 s. The waits between knocks grow, 1 to 2 s, then 2 to 3 s, then 4 to 5 s, and jitter blurs each later knock into a band: the second lands between 1 and 2 s, the third between 3 and 5 s, and the fourth between 7 and 10 s, after which the turn throws. A sign on the door reads back in 20 s, which stands for a Retry-After header on a 429 or a 5xx: the visitor waits the longer of the sign and the computed gap. Below, the door has opened and someone inside has started talking, and the first words land in a cupped hand labelled on_chunk. From then on the visitor stops knocking, because a retry would repeat words already heard, so a failure after that point is not retried and the whole call is the caller's to retry.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+
+    <filter id="knock-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="knock-paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="9" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="knock-blur" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+
+    <pattern id="knock-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+
+    <!-- A knocking fist, knuckles to the left at the origin. -->
+    <g id="knock-fist">
+      <path class="ink" fill="#a4492e" d="M 30 -11 L 49 -12 L 50 11 L 30 10 Z"/>
+      <path fill="url(#knock-hatch)" d="M 32 3 L 50 3 L 50 11 L 30 10 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M 22 -10 L 32 -11 L 32 10 L 22 10 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M 2 -15 C -5 -15 -8 -11 -8 -6 L -8 8 C -8 13 -4 16 2 16 L 16 16 C 23 16 26 11 26 5 L 26 -7 C 26 -13 22 -16 15 -16 Z"/>
+      <path class="fine" d="M -8 -4 L 3 -4 M -8 3 L 3 3 M -7 10 L 3 10"/>
+      <path class="fine" d="M 5 -15 C 11 -21 21 -19 23 -11"/>
+      <path fill="url(#knock-hatch)" d="M 16 -15 C 22 -14 26 -12 26 -6 L 26 5 C 26 11 23 16 16 16 Z"/>
+    </g>
+    <g id="knock-burst" fill="none" stroke="#9a5f1f" stroke-width="1.8" stroke-linecap="round">
+      <path d="M -14 -11 L -23 -16 M -15 0 L -26 0 M -14 11 L -23 16"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="#f3e9cc" filter="url(#knock-paper)"/>
+  <rect x="8" y="8" width="904" height="544" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="526" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">Knock, knock. Who's there?</text>
+    <path d="M 46 74 C 140 68 240 76 330 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="876" y="56" font-size="14.5" fill="#5a3f22" text-anchor="end"><tspan class="mono" font-size="14" font-weight="700" fill="#2c1d10">DEFAULT_RETRY</tspan> knocks four times,</text>
+    <text x="876" y="78" font-size="14.5" fill="#5a3f22" text-anchor="end">a little longer between each, then goes home.</text>
+  </g>
+
+  <g filter="url(#knock-wobble)">
+    <!-- The door -->
+    <rect class="ink" x="36" y="108" width="172" height="270" rx="3" fill="#8d6c40"/>
+    <rect class="ink" x="48" y="118" width="148" height="260" rx="2" fill="#a4492e"/>
+    <path fill="url(#knock-hatch)" d="M 178 118 L 196 118 L 196 378 L 178 378 Z"/>
+    <rect class="fine" x="62" y="214" width="52" height="64" rx="2" fill="#94402a"/>
+    <rect class="fine" x="130" y="214" width="52" height="64" rx="2" fill="#94402a"/>
+    <rect class="fine" x="62" y="292" width="52" height="72" rx="2" fill="#94402a"/>
+    <rect class="fine" x="130" y="292" width="52" height="72" rx="2" fill="#94402a"/>
+    <!-- knocker -->
+    <circle class="ink" cx="122" cy="196" r="6" fill="#daa05a"/>
+    <path class="ink" d="M 112 200 C 108 214 114 222 122 222 C 130 222 136 214 132 200" stroke="#9a5f1f" stroke-width="2.4"/>
+    <!-- handle -->
+    <circle class="ink" cx="176" cy="300" r="5" fill="#daa05a"/>
+    <!-- the sign on a nail -->
+    <circle cx="122" cy="128" r="2.4" fill="#2c1d10"/>
+    <path class="fine" d="M 122 128 L 80 150 M 122 128 L 164 150"/>
+    <path class="ink" fill="#fbf0d8" d="M 70 150 L 174 148 L 176 182 L 72 184 Z"/>
+    <!-- doorstep -->
+    <path class="ink" fill="#b89668" d="M 26 378 L 218 378 L 222 390 L 22 390 Z"/>
+    <path fill="url(#knock-hatch)" d="M 22 390 L 222 390 L 216 396 L 28 396 Z"/>
+
+    <!-- Timeline axis -->
+    <path class="ink" d="M 262 300 L 872 300"/>
+    <path class="ink" d="M 864 295 L 874 300 L 864 305"/>
+    <path class="fine" d="M 270 300 L 270 307 M 384 300 L 384 307 M 498 300 L 498 307 M 612 300 L 612 307 M 726 300 L 726 307 M 840 300 L 840 307"/>
+    <path class="fine" d="M 327 300 L 327 304 M 441 300 L 441 304 M 555 300 L 555 304 M 669 300 L 669 304 M 783 300 L 783 304" opacity="0.6"/>
+  </g>
+
+  <!-- Jitter bands: each later knock lands somewhere in its band -->
+  <g filter="url(#knock-blur)" fill="#daa05a" opacity="0.6">
+    <rect x="331" y="288" width="49" height="24" rx="10"/>
+    <rect x="445" y="288" width="106" height="24" rx="10"/>
+    <rect x="673" y="288" width="163" height="24" rx="10"/>
+  </g>
+  <g fill="none" stroke="#9a5f1f" stroke-width="1.3" stroke-linecap="round">
+    <path d="M 327 278 L 327 284 L 384 284 L 384 278"/>
+    <path d="M 441 278 L 441 284 L 555 284 L 555 278"/>
+    <path d="M 669 278 L 669 284 L 840 284 L 840 278"/>
+  </g>
+
+  <g filter="url(#knock-wobble)">
+    <!-- The knocks, one fist per attempt -->
+    <use href="#knock-fist" x="282" y="252"/>
+    <use href="#knock-burst" x="282" y="252"/>
+    <use href="#knock-fist" x="368" y="252"/>
+    <use href="#knock-burst" x="368" y="252"/>
+    <use href="#knock-fist" x="510" y="252"/>
+    <use href="#knock-burst" x="510" y="252"/>
+    <use href="#knock-fist" x="766" y="252"/>
+    <use href="#knock-burst" x="766" y="252"/>
+    <!-- the growing waits -->
+    <g fill="none" stroke="#7a5534" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="4 4">
+      <path d="M 278 222 C 296 198 336 198 354 222"/>
+      <path d="M 366 222 C 400 188 462 188 496 222"/>
+      <path d="M 508 222 C 570 178 690 178 752 222"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#7a5534" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 348 216 L 354 222 L 356 214"/>
+    <path d="M 490 216 L 496 222 L 498 214"/>
+    <path d="M 746 216 L 752 222 L 754 214"/>
+  </g>
+
+  <!-- Words on the drawing -->
+  <text class="serif" x="122" y="171" font-size="15" font-style="italic" fill="#6a2517" text-anchor="middle">back in 20 s</text>
+  <path d="M 214 160 C 236 152 250 146 268 144" fill="none" stroke="#7a5534" stroke-width="1" stroke-linecap="round"/>
+  <text class="mono name" x="276" y="138" fill="#6a2517">Retry-After</text>
+  <text class="serif note" x="276" y="158">on a 429 or a 5xx, wait the longer of the sign and the gap</text>
+
+  <g class="serif note" text-anchor="middle">
+    <text x="316" y="196">1 to 2 s</text>
+    <text x="431" y="184">2 to 3 s</text>
+    <text x="630" y="172">4 to 5 s</text>
+  </g>
+  <g class="serif" font-size="13" fill="#7a5534" text-anchor="middle">
+    <text x="270" y="324">0 s</text>
+    <text x="384" y="324">2</text>
+    <text x="498" y="324">4</text>
+    <text x="612" y="324">6</text>
+    <text x="726" y="324">8</text>
+    <text x="840" y="324">10 s</text>
+  </g>
+  <text class="mono name" x="262" y="356" fill="#7a4512">max_attempts: 4</text>
+  <text class="serif note" x="262" y="375">the first knock counts as one</text>
+  <text class="serif note" x="872" y="356" text-anchor="end">jitter blurs each knock into a band,</text>
+  <text class="serif note" x="872" y="375" text-anchor="end">and after the fourth the turn throws</text>
+
+  <!-- Below: the door opens -->
+  <path d="M 40 404 L 880 404" stroke="#9a7b52" stroke-width="0.8" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.8"/>
+
+  <g filter="url(#knock-wobble)">
+    <!-- the door, ajar, warm light inside -->
+    <rect class="ink" x="56" y="420" width="86" height="112" rx="2" fill="#8d6c40"/>
+    <rect class="fine" x="64" y="426" width="72" height="106" fill="#daa05a"/>
+    <path class="ink" fill="#a4492e" d="M 64 426 L 92 434 L 92 528 L 64 532 Z"/>
+    <path fill="url(#knock-hatch)" d="M 64 426 L 92 434 L 92 528 L 64 532 Z"/>
+    <circle class="fine" cx="87" cy="482" r="2.6" fill="#daa05a"/>
+    <!-- words spilling out -->
+    <path class="ink" fill="#fbf0d8" d="M 152 426 L 290 424 C 298 424 300 428 300 434 L 300 452 C 300 458 298 462 290 462 L 176 462 L 160 474 L 164 462 L 152 462 C 146 462 144 458 144 452 L 144 434 C 144 428 146 426 152 426 Z"/>
+    <path class="ink" fill="#efe0bd" d="M 314 430 L 360 428 L 362 450 L 316 452 Z"/>
+    <path class="ink" fill="#efe0bd" d="M 368 438 L 404 436 L 406 458 L 370 460 Z"/>
+    <!-- the ear trumpet that catches them -->
+    <path class="ink" fill="#daa05a" d="M 336 478 C 346 492 354 500 362 504 C 372 510 392 512 420 508 L 422 516 C 390 522 366 520 354 512 C 344 506 334 494 326 482 Z"/>
+    <path fill="url(#knock-hatch)" d="M 352 508 C 366 518 390 520 422 516 L 421 512 C 392 516 368 514 356 506 Z"/>
+    <ellipse class="ink" cx="331" cy="480" rx="26" ry="8" transform="rotate(-18 331 480)" fill="#daa05a"/>
+    <ellipse class="fine" cx="331" cy="480" rx="20" ry="5" transform="rotate(-18 331 480)" fill="#5e4424"/>
+    <path class="ink" fill="#9a5f1f" d="M 420 506 C 428 504 434 506 436 510 C 436 516 428 518 422 518 Z"/>
+    <path fill="none" stroke="#7a5534" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 4" d="M 338 454 C 336 462 334 468 332 472 M 386 462 C 372 468 356 470 344 472"/>
+  </g>
+  <text class="serif" x="222" y="450" font-size="15" font-style="italic" fill="#2c1d10" text-anchor="middle">Who's there?</text>
+  <text class="serif" x="337" y="445" font-size="13" font-style="italic" fill="#5a3f22" text-anchor="middle">Who's</text>
+  <text class="serif" x="387" y="453" font-size="13" font-style="italic" fill="#5a3f22" text-anchor="middle">there?</text>
+  <text class="mono name" x="446" y="526" fill="#7a4512">on_chunk</text>
+
+  <text class="serif" x="470" y="448" font-size="16" fill="#2c1d10">Once a chunk reaches <tspan class="mono" font-size="15" font-weight="700" fill="#7a4512">on_chunk</tspan>, the knocking stops.</text>
+  <text class="serif note" x="470" y="472">A retry would repeat words already heard, so a break after</text>
+  <text class="serif note" x="470" y="491">that point fails with <tspan class="mono" font-style="normal" font-weight="700" fill="#6a2517">stream interrupted</tspan> and the call is yours to retry</text>
+</svg>

@@ -1,12 +1,16 @@
 # streaming-chat
 
-Observe token-like events through `run.stream()`. A step emits a small
-sequence of chunks via `ctx.emit`, and the caller iterates the event stream
-as the flow runs. The final result equals what plain `run(...)` would return.
+**What it teaches:** how to watch a flow's output as it runs, using `run.stream()`.
 
-![terminal output of the streaming-chat example: the emitted tokens and the identical final result](./screenshot.png)
+**Use this when** you want to show progress while a flow is still running, such as in a log, a terminal, or a UI.
 
-Every step is a deterministic stub: no engine layer, no network, no LLM calls.
+![Terminal output of the streaming-chat example](./screenshot.png)
+
+A step sends small pieces of output with `ctx.emit`. The caller reads those pieces from the event stream while the flow runs. When the run ends, the final result is the same value that a plain `run(...)` call would return.
+
+## What You Need
+
+Nothing. Every step is a deterministic stub, so there is no engine, no network, and no model call.
 
 ## Flow
 
@@ -24,3 +28,8 @@ The flow itself is the one `chat` step, so this sketch draws the run around it.
 ```bash
 pnpm exec tsx examples/streaming-chat/main.ts
 ```
+
+## Read Next
+
+- [API reference](../../docs/api-reference.md): `run.stream` and the event types.
+- [Lesson 7: Watch It Run](../../docs/learn/07-watch-it-run.md).

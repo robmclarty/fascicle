@@ -16,9 +16,9 @@ Every file in [`examples/`](../examples/) is a small harness, and this guide pul
 
 A harness is three things:
 
-1. **A flow** — a `Step<i, o>` built from primitives (`step`, `sequence`, `parallel`, `chain`, …).
-2. **A run** — one call to `run(flow, input, options)` or `run.stream(...)`.
-3. **A surrounding program** — CLI parsing, an HTTP handler, whatever it is that delivers your input and disposes of your output.
+1. **A flow**, which is a `Step<i, o>` built from primitives (`step`, `sequence`, `parallel`, `chain`, …).
+2. **A run**, which is one call to `run(flow, input, options)` or `run.stream(...)`.
+3. **A surrounding program**, such as CLI parsing, an HTTP handler, or whatever it is that delivers your input and disposes of your output.
 
 ```ts
 import { run, sequence, step } from 'fascicle';
@@ -143,7 +143,7 @@ if (outcome.kind === 'suspended') {
 }
 ```
 
-The resume closure re-runs the flow from the original input with the decision merged into `resume_data`, so a harness that has to survive a restart persists the input and rebuilds the outcome instead of holding the closure. [human-in-the-loop.md](./human-in-the-loop.md) walks the full HTTP version.
+The resume closure lives in memory, so it disappears when the process exits. If your harness has to survive a restart (or wait days for a person to answer), don't hold the closure. Wrap the flow in `durable` and give it a store (a folder on disk, a database, or an object bucket). `durable` saves the input and the answer for you, so any process that can reach the store can pick the run back up. [durable-runs.md](./durable-runs.md) shows how, and [human-in-the-loop.md](./human-in-the-loop.md) walks the full HTTP version.
 
 ## Cancellation and Cleanup
 
@@ -159,11 +159,11 @@ For embedded runtimes (tests, Lambda, worker threads), pass `install_signal_hand
 
 Every failure inside a run bubbles out of `run(...)` as a normal promise rejection. These are the typed errors that your harness might want to special-case:
 
-- `aborted_error` — the run was cancelled (SIGINT, timeout, parent abort).
-- `timeout_error` — a `timeout(...)` step tripped.
-- `suspended_error` — a `suspend(...)` step paused the flow under plain `run(...)`, so drive suspend-bearing flows with `run.until_suspended` if you want a typed outcome instead.
-- `resume_validation_error` — `resume_data` didn't match the suspend's `resume_schema`.
-- `provider_error`, `rate_limit_error`, `tool_error`, `schema_validation_error`, `incomplete_generation_error`, `engine_config_error` — originate in the engine layer.
+- `aborted_error` means the run was cancelled (SIGINT, timeout, parent abort).
+- `timeout_error` means a `timeout(...)` step tripped.
+- `suspended_error` means a `suspend(...)` step paused the flow under plain `run(...)`, so drive suspend-bearing flows with `run.until_suspended` if you want a typed outcome instead.
+- `resume_validation_error` means `resume_data` didn't match the suspend's `resume_schema`.
+- `provider_error`, `rate_limit_error`, `tool_error`, `schema_validation_error`, `incomplete_generation_error`, and `engine_config_error` come from the engine layer.
 
 The error carries a `.path` array with the step ids that led to the failure, so putting it on stdout or in a log line is usually enough.
 
@@ -178,13 +178,13 @@ pnpm exec tsx examples/hello/main.ts
 pnpm exec tsx examples/hello/main.ts "your custom input here"
 ```
 
-> **Layout note.** This repo is a single installable package (`fascicle`). All source lives under `src/` as deep modules (`core`, `engine`, `composites`, `agents`, `adapters`, `mcp`, `acp`, `stdio`, `ui`, `otel`, `policy`, `process`, `schema`, `testing`, `viewer`, `web`), each with a barrel `index.ts` that you reach only through its `#<module>` import alias (`otel` has none, because no sibling module imports it). The aliases enforce architectural boundaries (for example, core can't import from adapters, engine can't reach into providers). The umbrella surface at the `src/` root is what bundles to npm — the published surface is the only public face.
+> **Layout note.** This repo is a single installable package (`fascicle`). All source lives under `src/` as deep modules (`core`, `engine`, `composites`, `agents`, `adapters`, `mcp`, `acp`, `a2a`, `stdio`, `ui`, `otel`, `policy`, `process`, `schema`, `testing`, `viewer`, `web`), each with a barrel `index.ts` that you reach only through its `#<module>` import alias (`otel` has none, because no sibling module imports it). The aliases enforce architectural boundaries (for example, core can't import from adapters, engine can't reach into providers). The umbrella surface at the `src/` root is what bundles to npm, and that published surface is the only public face.
 
 ## Checklist
 
 Before you call a harness done:
 
-- [ ] `pnpm check` exits 0.
+- [ ] Your type check, your linter, and your tests all exit 0.
 - [ ] The flow has a clear `Step<i, o>` type at its outermost layer.
 - [ ] The flow runs end to end against a stub engine from `fascicle/testing` (`make_stub_engine`), so tests need no network.
 - [ ] Every long-running step respects `ctx.abort`.
@@ -192,6 +192,6 @@ Before you call a harness done:
 - [ ] `engine.dispose()` runs on both success and failure paths.
 - [ ] Secrets come from env or a secret manager, never from source.
 - [ ] The harness exits with a non-zero code on failure so CI/queues can retry.
-- [ ] If your harness might be spawned by another program, speak the child contract with `run_stdio` — see [embedding-under-a-harness.md](./embedding-under-a-harness.md).
+- [ ] If your harness might be spawned by another program, speak the child contract with `run_stdio` (see [embedding-under-a-harness.md](./embedding-under-a-harness.md)).
 - [ ] If people will talk to it in their editor, serve it as an ACP agent with `serve_acp`, as [acp.md](./acp.md) describes.
 - [ ] If you want other agents to hand your flow work over the network, serve it as an A2A agent with `serve_a2a`, as [a2a.md](./a2a.md) describes.

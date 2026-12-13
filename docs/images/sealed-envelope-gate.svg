@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="env-title env-desc">
+  <title id="env-title">A gate as a sealed envelope, with a store and without one</title>
+  <desc id="env-desc">On the left, a gate with a store. The gate seals its inner step's result, the draft, in an envelope and files it in a pigeonhole cabinet, the store, under the key gate:approve, before it suspends. The approver signs for that draft. On resume the gate takes the same envelope back out of its pigeonhole and opens it, so the result that passes on is the one the approver saw, and the inner step never runs again. On the right, a gate with no store. Nothing was filed, so the pigeonholes are only a dashed outline and the approver's pen hovers over an envelope that isn't there. The gate still suspends, but the resume has nothing to open and fails with gate_result_error, reason no_store, rather than pass on a draft nobody can show was the one approved.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+    </style>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+
+    <!-- A hand holding a quill, nib at the origin. -->
+    <g id="pen-hand">
+      <path class="ink" fill="#fbf0d8" d="M 4 -96 C 10 -66 20 -40 26 -18 L 14 -14 C 6 -38 -2 -64 -6 -94 Z"/>
+      <path class="fine" d="M 2 -90 C 8 -64 14 -42 20 -20"/>
+      <path class="ink" d="M 0 0 L 22 -60"/>
+      <path class="ink" fill="#2c1d10" d="M 0 0 L 4 -9 L 7 -8 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M 12 -40 C 20 -52 40 -52 46 -40 C 50 -28 42 -16 30 -14 C 20 -14 10 -24 12 -40 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M 14 -26 C 8 -20 6 -12 12 -10 C 18 -10 22 -18 22 -24"/>
+      <path class="ink" fill="#566532" d="M 40 -44 L 98 -62 L 104 -34 L 46 -22 Z"/>
+      <path fill="url(#hatch)" d="M 44 -30 L 102 -42 L 104 -34 L 46 -22 Z"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="460" y="62" text-anchor="middle" font-size="25" font-style="italic" fill="#2c1d10">Open the envelope you signed for</text>
+    <path d="M 290 74 C 380 68 520 77 630 71" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="232" y="112" text-anchor="middle" font-size="15" font-style="italic" fill="#566532">with a store</text>
+    <text x="690" y="112" text-anchor="middle" font-size="15" font-style="italic" fill="#6a2517">with no store</text>
+  </g>
+  <path d="M 460 100 L 460 440" stroke="#9a7b52" stroke-width="1" stroke-dasharray="3 6" stroke-linecap="round"/>
+
+  <g filter="url(#wobble)">
+    <!-- LEFT: the store, a pigeonhole cabinet -->
+    <rect class="ink" x="44" y="168" width="126" height="206" rx="4" fill="#b89668"/>
+    <path fill="url(#hatch)" d="M 152 170 L 168 170 L 168 372 L 152 372 Z"/>
+    <path class="ink" fill="#5e4424" d="M 38 160 L 176 160 L 176 170 L 38 170 Z"/>
+    <path class="ink" fill="#5e4424" d="M 40 374 L 174 374 L 174 384 L 40 384 Z"/>
+    <g class="ink" fill="#5e4424">
+      <rect x="54" y="180" width="30" height="38"/><rect x="92" y="180" width="30" height="38"/><rect x="130" y="180" width="30" height="38"/>
+      <rect x="54" y="228" width="30" height="38"/><rect x="92" y="228" width="30" height="38"/><rect x="130" y="228" width="30" height="38"/>
+      <rect x="54" y="276" width="30" height="38"/><rect x="92" y="276" width="30" height="38"/><rect x="130" y="276" width="30" height="38"/>
+      <rect x="54" y="324" width="30" height="38"/><rect x="92" y="324" width="30" height="38"/><rect x="130" y="324" width="30" height="38"/>
+    </g>
+    <!-- other runs' envelopes, filed -->
+    <g class="fine" fill="#efe0bd">
+      <rect x="57" y="196" width="24" height="20"/><rect x="133" y="292" width="24" height="20"/><rect x="57" y="340" width="24" height="20"/>
+    </g>
+    <!-- the gate's pigeonhole, now empty: its envelope is out -->
+    <rect class="fine" x="92" y="228" width="30" height="38" fill="#3d2615"/>
+
+    <!-- LEFT: the envelope, opened on resume -->
+    <g transform="rotate(-6 320 280)">
+      <!-- flap, folded back open behind the draft -->
+      <path class="ink" fill="#e6d3a8" d="M 228 262 L 317 214 L 406 262 Z"/>
+      <!-- the draft, half out -->
+      <rect class="ink" x="246" y="140" width="142" height="150" fill="#fbf5e2"/>
+      <path class="fine" stroke="#7a5534" d="M 260 160 L 372 160 M 260 174 L 366 174 M 260 188 L 374 188 M 260 202 L 340 202"/>
+      <!-- the approver's signature -->
+      <path fill="none" stroke="#566532" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M 262 236 C 270 218 276 246 284 230 C 290 218 294 244 302 232 C 308 224 312 238 320 232 C 330 226 340 234 352 230"/>
+      <path class="fine" stroke="#566532" d="M 260 244 L 360 244"/>
+      <!-- envelope body -->
+      <path class="ink" fill="#efe0bd" d="M 228 262 L 406 262 L 406 362 L 228 362 Z"/>
+      <path fill="url(#hatch)" d="M 228 340 L 406 340 L 406 362 L 228 362 Z"/>
+      <path class="fine" d="M 228 362 L 317 306 L 406 362"/>
+      <!-- the wax seal, broken across the lip -->
+      <path class="ink" fill="#a4492e" d="M 298 262 C 296 276 306 282 314 280 L 312 270 L 318 262 Z"/>
+      <path class="ink" fill="#a4492e" d="M 322 262 L 318 272 L 326 278 C 334 274 338 268 336 262 Z"/>
+      <path class="ink" fill="#a4492e" d="M 300 262 C 302 254 312 250 318 252 L 316 262 Z M 322 262 L 322 252 C 330 252 336 256 334 262 Z"/>
+    </g>
+    <!-- the same envelope came out of that pigeonhole -->
+    <path fill="none" stroke="#566532" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="6 6" d="M 124 246 C 170 230 200 256 222 290"/>
+    <path fill="none" stroke="#566532" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M 210 288 L 223 292 L 221 278"/>
+
+    <!-- RIGHT: no cabinet, only where one would be -->
+    <rect x="490" y="168" width="126" height="206" rx="4" fill="none" stroke="#a8865c" stroke-width="1.3" stroke-dasharray="4 6"/>
+    <path fill="none" stroke="#a8865c" stroke-width="1" stroke-dasharray="3 6" d="M 532 168 L 532 374 M 574 168 L 574 374 M 490 220 L 616 220 M 490 272 L 616 272 M 490 324 L 616 324"/>
+
+    <!-- RIGHT: the approver's pen over an envelope that isn't there -->
+    <path d="M 676 236 L 852 236 L 852 352 L 676 352 Z M 676 236 L 764 296 L 852 236" fill="none" stroke="#a8865c" stroke-width="1.3" stroke-dasharray="5 6" stroke-linecap="round"/>
+    <use href="#pen-hand" transform="translate(764 300) scale(1.05)"/>
+    <path class="fine" stroke="#6a2517" d="M 750 308 l -8 6 M 760 314 l -2 9 M 772 310 l 7 6" opacity="0.8"/>
+
+    <!-- RIGHT: the slip the resume comes back with -->
+    <g transform="rotate(3 744 404)">
+      <path class="ink" fill="#fbf0d8" d="M 636 380 L 852 380 L 848 388 L 854 396 L 848 404 L 854 412 L 848 420 L 852 428 L 636 428 Z"/>
+      <path d="M 636 380 L 644 380 L 644 428 L 636 428 Z" fill="#a4492e"/>
+      <circle class="fine" cx="654" cy="388" r="3" fill="#8d6c40"/>
+    </g>
+  </g>
+
+  <!-- Words on the drawing -->
+  <text class="mono" x="107" y="404" text-anchor="middle" font-size="13" font-weight="700" fill="#2c1d10">gate:approve</text>
+  <path d="M 107 392 L 107 270" stroke="#7a5534" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <g transform="rotate(3 744 404)">
+    <text class="mono" x="656" y="401" font-size="14" font-weight="700" fill="#6a2517">gate_result_error</text>
+    <text class="mono" x="656" y="420" font-size="14" fill="#2c1d10">reason: <tspan font-weight="700" fill="#6a2517">'no_store'</tspan></text>
+  </g>
+
+  <!-- Labels -->
+  <g class="serif">
+    <text class="mono name" x="44" y="144" fill="#566532">store</text>
+    <text class="note" x="96" y="144">keeps it through a restart</text>
+
+    <text class="mono name" x="250" y="392" fill="#9a5f1f">gate</text>
+    <text class="note" x="296" y="392">sealed the draft</text>
+    <text class="note" x="250" y="411">and filed it before it asked.</text>
+    <text class="note" x="250" y="430">A resume opens that same envelope.</text>
+
+    <text class="note" x="478" y="144">nothing was filed, so the</text>
+    <text class="note" x="478" y="162">pigeonhole is only an outline</text>
+    <text class="note" x="478" y="400">the gate still asks,</text>
+    <text class="note" x="478" y="418">but a resume finds</text>
+    <text class="note" x="478" y="436">nothing to open</text>
+  </g>
+
+  <path d="M 120 456 L 800 456" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="mono" x="460" y="490" text-anchor="middle" font-size="17" font-weight="700" fill="#2c1d10"><tspan fill="#9a5f1f">gate</tspan>(draft_step, { id: <tspan fill="#6a2517">'approve'</tspan>, <tspan fill="#566532">store</tspan> })</text>
+  <text class="serif note" x="460" y="512" text-anchor="middle">Nobody approves a page the gate can't open again.</text>
+</svg>

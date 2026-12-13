@@ -1,10 +1,12 @@
 # Learn Fascicle
 
-A course in fifteen short lessons. It takes you from a function that adds two
-numbers to designing and building real tools with Fascicle, and to handing a
-model tools of its own, with your coding agent beside you the whole way. You don't need to know how Fascicle works
-inside. You need a handful of ideas, a small vocabulary, and the habit of
-drawing a flow before you build it, and that's what the course gives you.
+A course in sixteen short lessons. It takes you from a function that adds two
+numbers to designing and building real tools with Fascicle, to handing a model
+tools of its own, and to runs that wait for your yes and survive a restart,
+with your coding agent beside you the whole way. You don't need to know how
+Fascicle works inside. You need a handful of ideas, a small vocabulary, and the
+habit of drawing a flow before you build it, and that's what the course gives
+you.
 
 ## The One Idea
 
@@ -25,13 +27,13 @@ from another side.
 - **You build as you go.** Lesson 0 sets up a small project of your own, called
   the workbench, and every lesson after it adds to that project.
 - **Everything runs.** Every lesson ends with something that you run yourself.
-  The course needs Fascicle 0.18.0 or later. A check in the repository walks
+  The course needs Fascicle 0.20.3 or later. A check in the repository walks
   every lesson against each new build, so the course doesn't fall behind the
   current release as Fascicle changes.
 - **It's free until it isn't.** Lessons 0 to 5 need no API key and cost
   nothing. Lesson 6 connects a real model, and a run of the lesson code from
-  then on costs a hundredth or two of a cent, until lesson 14, which runs on a
-  stand-in again and needs no key.
+  then on costs a hundredth or two of a cent, until lessons 14 and 15, which
+  run on stand-ins again and need no key.
 - **Your agent comes along.** Each lesson ends with prompts to try on your
   coding agent. Fascicle's vocabulary is how you tell an agent what to build,
   and its diagrams are how you check what the agent built.
@@ -90,6 +92,15 @@ around them.
 | Lesson | After it, you can | Time |
 | --- | --- | --- |
 | [14. Give the Model Hands](./14-give-the-model-hands.md) | give a model tools, cap its loop, make it ask before it acts, and read back what it was sent | 30 min |
+
+### Part 6: Waiting
+
+A flow that stops until you say yes, keeps what you already paid for, and
+carries on in a fresh process when your answer arrives.
+
+| Lesson | After it, you can | Time |
+| --- | --- | --- |
+| [15. Pause and Pick Up Later](./15-pause-and-pick-up-later.md) | pause a flow for an answer, resume it without paying twice, and keep the run in a store that outlives the process | 35 min |
 
 If you only have one sitting, lessons 0 to 7 are the core of it. By the end of
 lesson 7 you'll have built a flow with a model in it, moved it between

@@ -3750,7 +3750,7 @@ describe('acp_agent: a request a flow sends the client with session.request', ()
   })
 })
 
-describe('acp_agent: a relay of a scripted child, in the shape docs/acp.md gives it', () => {
+describe('acp_agent: a relay of a scripted child, in the shape docs/acp-relay.md gives it', () => {
   type ChildEvent =
     | { readonly kind: 'update'; readonly update: SessionUpdate }
     | { readonly kind: 'notification'; readonly method: string }

@@ -44,7 +44,7 @@ so a missing `ai` fails at module resolution rather than with a Fascicle error.
 | `run(flow, input, options?)` | `Promise<output>` | Execute a step. `options`: `{ trajectory?, checkpoint_store?, abort?, resume_data?, install_signal_handlers?, record_chunks? }`. `record_chunks: true` records each model call's chunks as `model_chunk` events on `trajectory`, as `run.stream` does, without the stream. |
 | `run.stream(flow, input, options?)` | `{ events, result }` | Same graph as `run`; `events` is an async iterable of `TrajectoryEvent`, `result` resolves to the output. |
 | `run.until_suspended(flow, input, options?)` | `Promise<RunOutcome<output>>` | Same graph as `run`, but a `suspend` gate resolves `{ kind: 'suspended', id, payload, deadline_ms?, resume }` instead of throwing; `payload` is the value that the gate surfaced, `deadline_ms` is there when the gate set one, and `resume(data)` re-runs with the decision and resolves to the next outcome. Completion is `{ kind: 'done', output }`; real errors still throw. |
-| `durable({ store, lease_ms?, on_flow_change? })` | `DurableRuns` | Keeps runs in a store across processes, one event at a time: `start(run_id, flow, input)`, `resume(run_id, flow, { [gate]: data })`, `get(run_id)`, `delete(run_id)`. `start` and `resume` resolve `{ kind: 'done', output }`, `{ kind: 'suspended', id, payload, deadline_at? }`, or `{ kind: 'busy' }` when another invocation holds the run, and both are safe to repeat. Each takes `run`'s options but `checkpoint_store` and `resume_data`, so `record_chunks: true` lets a drive stream. See [Durable Runs](./human-in-the-loop.md#durable-runs). |
+| `durable({ store, lease_ms?, on_flow_change? })` | `DurableRuns` | Keeps runs in a store across processes, one event at a time: `start(run_id, flow, input)`, `resume(run_id, flow, { [gate]: data })`, `get(run_id)`, `delete(run_id)`. `start` and `resume` resolve `{ kind: 'done', output }`, `{ kind: 'suspended', id, payload, deadline_at? }`, or `{ kind: 'busy' }` when another invocation holds the run, and both are safe to repeat. Each takes `run`'s options but `checkpoint_store` and `resume_data`, so `record_chunks: true` lets a drive stream. See [Durable Runs](./durable-runs.md). |
 | `describe(step, options?)` | `string` | Static text-tree description of a step tree. No execution, no model calls. `describe.json(step)` returns the structured `FlowNode` tree instead, and `describe.diagram(step, options?)` draws it as an annotated tree (see below). |
 | `ctx.call(step, input)` | `Promise<output>` | On `RunContext`, inside any step body, runs another Step with spans, abort, and error paths intact. The direct-style counterpart to composing. |
 
@@ -201,8 +201,10 @@ const engine = create_engine(config); // EngineConfig -> Engine
 ```
 
 `create_engine(config)` returns an `Engine`. Only `config.providers` is required;
-`custom_providers`, `pricing`, `default_retry`, `default_effort`,
-`default_max_steps`, and `defaults` are optional. See
+`custom_providers`, `pricing`, `redact_capture`, `default_retry`,
+`default_effort`, `default_max_steps`, and `defaults` are optional.
+`redact_capture` scrubs or drops each payload that `capture` records before the
+trajectory writes it. See
 [configuration.md](./configuration.md#the-config-shape).
 
 | Method | Purpose |
@@ -402,12 +404,12 @@ else. A few things to know before you trust a replay:
   external provider such as `claude_cli` runs its own loop and its own
   tools, so never replay a turn to one.
 
-### `model_call` — The Bridge into a Flow
+### `model_call`: The Bridge into a Flow
 
 ```ts
 import { model_call } from 'fascicle';
 
-const ask = model_call({ engine, model: 'claude-sonnet-4-6', system: 'Be terse.' });
+const ask = model_call({ engine, model: 'claude-sonnet-5-5', system: 'Be terse.' });
 ```
 
 `model_call(config)` returns a `Step`, the only sanctioned bridge between the
@@ -437,7 +439,7 @@ when it's a model boundary worth naming. Types: `ModelCallConfig`,
 ```ts
 import { model_step } from 'fascicle';
 
-const ask = model_step({ engine, model: 'claude-sonnet-4-6', system: 'Be terse.' });
+const ask = model_step({ engine, model: 'claude-sonnet-5-5', system: 'Be terse.' });
 ```
 
 `model_step(config)` takes the same config as `model_call` (minus `project`)
@@ -456,7 +458,7 @@ long tool loop on a provider where caching is opt-in. See
 what its turns sent and got back while the rest of the flow records nothing. See
 [concepts.md](./concepts.md#what-gets-recorded).
 
-### `define_agent` — Markdown-Driven Agents
+### `define_agent`: Markdown-Driven Agents
 
 ```ts
 import { define_agent } from 'fascicle/agents';
@@ -501,7 +503,7 @@ provider (see [cli.md](./cli.md#multi-turn-is-via-session_id)).
 ## Adapters (`fascicle/adapters`)
 
 Trajectory loggers and checkpoint stores, passed in per run. The
-`TrajectoryLogger` and `CheckpointStore` contracts are exported from `fascicle` —
+`TrajectoryLogger` and `CheckpointStore` contracts are exported from `fascicle`, so
 roll your own to target any sink.
 
 | Export | Kind | Notes |
@@ -514,7 +516,7 @@ roll your own to target any sink.
 | `filesystem_store(config)` | store | filesystem-backed `CheckpointStore` with every capability below, so it also backs `durable`, between the processes of one machine |
 | `sqlite_store({ path, timeout_ms? })` | store | a `CheckpointStore` with every capability below in one SQLite file, on Node's built-in `node:sqlite`, so it backs `durable` between the processes of one machine with no dependency. `path` is the file, or `':memory:'`. The file opens in WAL mode, a write waits `timeout_ms` (5,000 by default) on another connection's lock, and `close()` closes it. `node:sqlite` loads when the store is built, not when the subpath is imported |
 | `memory_store(options?)` | store | a `CheckpointStore` with every capability below, in memory, for a test or for runs that may end with the process. Values are cloned in and out, the way a store that serializes hands back a copy. `dump()` returns every value by scope path and key, `options.now` replaces the clock that claims expire against, and `options.content_versions` derives each version from the value's JSON |
-| `object_store({ client, prefix? })` | store | a `CheckpointStore` with every capability below, kept as objects in a bucket behind an `ObjectClient` you write, so it backs `durable` across hosts; see [human-in-the-loop.md](./human-in-the-loop.md#the-store-a-run-lives-in) for a client over `@aws-sdk/client-s3` |
+| `object_store({ client, prefix? })` | store | a `CheckpointStore` with every capability below, kept as objects in a bucket behind an `ObjectClient` you write, so it backs `durable` across hosts; see [durable-runs.md](./durable-runs.md#the-store-a-run-lives-in) for a client over `@aws-sdk/client-s3` |
 | `ObjectClient` | type | the four calls `object_store` needs of an S3-style service: `get(key)` resolving `{ body, etag }` or `undefined`, `put(key, body, condition?)` resolving false when its `{ if_none_match: '*' }` or `{ if_match }` condition failed, `delete(key)`, and `list(prefix, start_after?)` resolving a page of `keys` with a `next` while more follow |
 
 No adapter logger throws into a flow. A logger that can't write an event
@@ -531,6 +533,19 @@ Types: `FilesystemLoggerConfig`, `HttpLoggerConfig`, `HttpLoggerFetch`,
 `FilesystemScopedStore`, `SqliteStoreConfig`, `SqliteStore`,
 `SqliteScopedStore`, `MemoryStoreOptions`, `MemoryStore`, `MemoryScopedStore`,
 `ObjectStoreConfig`, `ObjectStore`, `ObjectScopedStore`, `ObjectPutCondition`.
+
+### Which Store?
+
+All four stores have every capability in the next table, so each one backs `checkpoint` and `durable`. What differs is how far the data reaches and what you install.
+
+| Store | Survives the process | Reaches | Dependencies | Compare-and-set |
+| --- | --- | --- | --- | --- |
+| `memory_store` | no | the one process | none | yes, in memory |
+| `filesystem_store` | yes | processes on one machine | none | yes |
+| `sqlite_store` | yes | processes on one machine, through one file | none (Node's built-in `node:sqlite`) | yes, atomic in the database |
+| `object_store` | yes | many machines, through one bucket | an `ObjectClient` that you write, such as one over `@aws-sdk/client-s3` | yes, through the bucket's conditional writes |
+
+Pick `memory_store` for tests and for runs that may end with the process. Pick `sqlite_store` when one machine is enough and you want the simplest durable store. Pick `object_store` when a run must continue on a different host than the one that started it.
 
 ### Checkpoint Store Capabilities
 
@@ -644,12 +659,12 @@ an agent starts. See [acp.md](./acp.md).
 | --- | --- | --- |
 | `serve_acp(config)` | fn | serve the flow over stdin and stdout until the client disconnects, then dispose the engine; sends `console.log` and its siblings to stderr, and SIGTERM or SIGINT aborts every run and exits |
 | `acp_agent(config)` | fn | the same agent as the SDK's `AgentApp`, its handlers registered but not connected, for another transport or an in-process client. It serves one connection, so build one for each connection that you accept |
-| `workspace_tools(session, options?)` | fn | the six tools of a coding session (`read_file`, `list_files`, `search`, `write_file`, `edit_file`, `run_command`) as plain `Tool` values; the file tools reach only paths whose real path lands under the session's roots, and the writes and `run_command` ask before they run as the session's mode says. `list_files` returns at most 1,000 paths a call. See [Coding Sessions](./acp.md#coding-sessions) |
-| `filesystem_session_store(config)` | fn | an `AcpSessionStore` that keeps each session as one JSON file under `root_dir`, and each of its turns in a file beside it, readable by its owner alone, so a thread survives a restart of the agent. See [Keeping Sessions](./acp.md#keeping-sessions) |
+| `workspace_tools(session, options?)` | fn | the six tools of a coding session (`read_file`, `list_files`, `search`, `write_file`, `edit_file`, `run_command`) as plain `Tool` values; the file tools reach only paths whose real path lands under the session's roots, and the writes and `run_command` ask before they run as the session's mode says. `list_files` returns at most 1,000 paths a call. See [Coding Sessions](./acp-coding.md) |
+| `filesystem_session_store(config)` | fn | an `AcpSessionStore` that keeps each session as one JSON file under `root_dir`, and each of its turns in a file beside it, readable by its owner alone, so a thread survives a restart of the agent. See [Keeping Sessions](./acp-sessions.md#keeping-sessions) |
 | `checkpoint_session_store(store)` | fn | an `AcpSessionStore` over any `CheckpointStore`: a session under `acp/session/<id>`, each turn under `acp/session/<id>/turn/<n>`, and the index that `session/list` reads under `acp/sessions`, updated through `set_if` where the store has it, so two agent processes can share one store |
-| `api_key_login(config)` | fn | a login that keeps one API key: `key()` reads `variable` from `env` and then `file`, `auth` is the `AcpAuth` for `serve_acp`, and `run(terminal)` reads a key without echoing it, writes `file` with mode 0600 in a 0700 directory, and resolves with an exit code. See [Logging In](./acp.md#logging-in) |
-| `acp_send(ctx, update)` | fn | send one `SessionUpdate` from inside a step as it is, under the session's own id, through the turn's ordinary sending, so it stops on a cancel and a message chunk counts toward the reply. See [Relaying a Child Agent](./acp.md#relaying-a-child-agent) |
-| `acp_stop(ctx, reason)` | fn | name the turn's stop reason from inside a step (`end_turn`, `max_tokens`, `max_turn_requests`, or `refusal`). Whichever the run recorded last, a named reason or a model call's finish, decides it, and a cancelled turn still answers `cancelled`. See [Naming the Stop Reason](./acp.md#naming-the-stop-reason) |
+| `api_key_login(config)` | fn | a login that keeps one API key: `key()` reads `variable` from `env` and then `file`, `auth` is the `AcpAuth` for `serve_acp`, and `run(terminal)` reads a key without echoing it, writes `file` with mode 0600 in a 0700 directory, and resolves with an exit code. See [Logging In](./acp-sessions.md#logging-in) |
+| `acp_send(ctx, update)` | fn | send one `SessionUpdate` from inside a step as it is, under the session's own id, through the turn's ordinary sending, so it stops on a cancel and a message chunk counts toward the reply. See [Relaying a Child Agent](./acp-relay.md) |
+| `acp_stop(ctx, reason)` | fn | name the turn's stop reason from inside a step (`end_turn`, `max_tokens`, `max_turn_requests`, or `refusal`). Whichever the run recorded last, a named reason or a model call's finish, decides it, and a cancelled turn still answers `cancelled`. See [Naming the Stop Reason](./acp-relay.md#naming-the-stop-reason) |
 | `to_session_updates(event, state)` | fn | map one run event to zero or more ACP `SessionUpdate`s, with no I/O; the default `to_updates`, which a custom one can wrap as long as it passes every event through, since each `span_start` advances the state's run count |
 | `create_acp_mapper_state(options?)` | fn | fresh per-turn mapper state for the low-level API: `turn_id`, `stream`, `runs` (the count that keeps a model call's cards apart when it runs again), `tools` (each card's tool), and `session`, which gives the workspace tools' cards their titles, diffs, and command output |
 | `acp_sdk_missing_error` | error | missing optional peer |
@@ -659,32 +674,44 @@ Types: `ServeAcpConfig`, `AcpSession`, `AcpTurn`, `AcpHistoryEntry`,
 `AcpEffort`, `WorkspaceToolsOptions`, `AcpSessionStore`, `AcpStoredSession`,
 `AcpSessionSummary`, `AcpSessionUsage`, `AcpFullSessionStore`,
 `FilesystemSessionStoreConfig`, `AcpAuth`, `ApiKeyLogin`, `ApiKeyLoginConfig`,
-`LoginTerminal`. In
-`ServeAcpConfig`, `to_input` is required unless the
-flow takes a string, `modes` and `default_mode` set the modes that a session
-offers and the one it starts in, and `additional_directories: false` keeps each
-session to `cwd`. `models` and `default_model` give the editor a model picker
-(see [Models](./acp.md#models)), and `models` may be a function of
-`{ id, cwd }` that the agent calls once as each session opens. `efforts` and
-`default_effort` give it an effort picker that the flow reads through
-`session.effort()` (see [Effort](./acp.md#effort)). `mcp_servers: true` connects the MCP servers
-that the editor has configured, `context_window` turns on the usage reports,
-`to_title` replaces the rule that titles a session from its first prompt, and
-`session_store` keeps sessions past a restart, where a store is any object
-with `save`, `load`, and `list`. A store that also has `delete` adds
-`session/delete`, and one with `save_turn` and `load_turns` replays a loaded
-thread with its tool cards, which is what `AcpFullSessionStore` names. `auth`
-(an `AcpAuth`: `name`, `ready`, `instructions`, and optionally `description`,
-`terminal_args`, and `logout`) offers the editor a login and answers
-`auth_required` until `ready` says yes. `flow` may be a function of the
-session that returns a promise. Beside its mode and its model, an
-`AcpSession` holds `effort()`, `request(method, params, signal)`, which sends
-one JSON-RPC request to the client, and `on_close(fn)`, which runs `fn` once
-when the session closes or fails to open. `AcpMode` is one of `manual`, which asks before edits and
-commands and is the default whenever an agent offers it, `accept_edits`, which
-asks only before commands, and `auto`, which never asks. `WorkspaceToolsOptions`
-holds `read_limit_lines`, `ignore`, `search_timeout_ms`, `command_timeout_ms`,
-`output_limit_bytes`, and `command_env`.
+`LoginTerminal`.
+
+`ServeAcpConfig` is what `serve_acp` and `acp_agent` take. Only `name` and `flow` are always required. [acp.md](./acp.md#every-serve_acp-option) has the defaults and the long form of each field.
+
+| Field | What it does |
+| --- | --- |
+| `name`, `version` | what the agent calls itself to the editor |
+| `flow` | the step each turn runs, or a function of the session that returns one (or a promise of one) |
+| `to_input` | turns the turn into the flow's input; required unless the flow takes a string |
+| `to_text` | the reply, when the flow streamed none |
+| `stream` | where each model call's text goes |
+| `modes`, `default_mode` | the modes a session offers and the one it starts in (see [Modes](./acp-coding.md#modes)) |
+| `additional_directories` | `false` keeps each session to `cwd` |
+| `workspace` | `false` for an agent that touches no files: no root is resolved, and every workspace tool refuses (since 0.19.4) |
+| `models`, `default_model` | the editor's model picker; `models` may be a function of `{ id, cwd }` that the agent calls once as each session opens (see [Models](./acp-sessions.md#models)) |
+| `efforts`, `default_effort` | the editor's effort picker, which the flow reads through `session.effort()` (see [Effort](./acp-sessions.md#effort)) |
+| `mcp_servers` | `true` connects the MCP servers that the editor has configured |
+| `context_window` | turns on the usage reports |
+| `to_title` | replaces the rule that titles a session from its first prompt |
+| `session_store` | keeps sessions past a restart (see below) |
+| `auth` | offers the editor a login, and answers `auth_required` until `ready` says yes |
+| `to_updates` | maps each run event to the updates that go to the editor |
+| `engine` | anything with `dispose()`, disposed when the editor disconnects |
+| `trajectory`, `abort` | where run events go, and a signal that aborts every active run |
+
+A `session_store` is any object with `save`, `load`, and `list`. A store that also has `delete` adds `session/delete`, and one with `save_turn` and `load_turns` replays a loaded thread with its tool cards, which is what `AcpFullSessionStore` names. An `auth` is an `AcpAuth`: `name`, `ready`, `instructions`, and optionally `description`, `terminal_args`, and `logout`.
+
+Beside its mode and its model, an `AcpSession` holds `effort()`, `request(method, params, signal)`, which sends one JSON-RPC request to the client, and `on_close(fn)`, which runs `fn` once when the session closes or fails to open.
+
+`AcpMode` is one of three values:
+
+| Mode | What it does |
+| --- | --- |
+| `manual` | asks before edits and commands; the default whenever an agent offers it |
+| `accept_edits` | asks only before commands |
+| `auto` | never asks |
+
+`WorkspaceToolsOptions` holds `read_limit_lines`, `ignore`, `search_timeout_ms`, `command_timeout_ms`, `output_limit_bytes`, and `command_env`.
 
 ## Agent2Agent (`fascicle/a2a`)
 

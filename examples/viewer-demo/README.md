@@ -1,11 +1,16 @@
 # viewer-demo
 
-Produce a rich, deterministic `.trajectory.jsonl` for the viewer. The flow
-exercises nested sequences, parallel branches, a retry that fails once before
-succeeding, a map over a list, and a fallback that recovers from an error. No
-engine layer, no network, no LLM calls.
+**What it teaches:** how to produce a trajectory file that has retries, fan-out, and fallbacks, and then open it in the viewer.
 
-![fascicle-viewer run canvas rendering the demo trajectory: the flow laid out left to right as a span timeline, with the parallel summarize/score fan-out, the retry that recovers, the fallback past a failed primary, and the finalize terminus](./screenshot.png)
+**Use this when** you want to see the viewer's run canvas, or you want a sample run with many different shapes to look at.
+
+![The fascicle-viewer run canvas](./screenshot.png)
+
+The flow is deterministic. It has nested sequences, parallel branches, a retry that fails once and then succeeds, a map over a list, and a fallback that recovers from an error. The first command writes the trajectory file. The second serves the viewer on localhost so you can open that run.
+
+## What You Need
+
+Nothing to write the file. No engine, no network, and no model call. The viewer runs on your machine.
 
 ## Flow
 
@@ -34,5 +39,9 @@ pnpm exec tsx examples/viewer-demo/main.ts
 pnpm fascicle-viewer .trajectory.jsonl
 ```
 
-The first command writes the trajectory; the second serves the viewer on
-localhost and opens the run above.
+The first command writes the trajectory. The second serves the viewer on localhost, where you can open the run.
+
+## Read Next
+
+- [Viewer](../../docs/viewer.md): the run canvas and the other viewer views.
+- [Lesson 7: Watch It Run](../../docs/learn/07-watch-it-run.md).

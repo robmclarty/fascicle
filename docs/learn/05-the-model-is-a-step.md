@@ -14,6 +14,10 @@ model proposes and the code decides, a pattern that you'll use over and over.
 You still don't need an API key. In this lesson a stand-in plays the part of
 the model, and the next lesson swaps in a real one. About twenty-five minutes.
 
+![The first sense organ, the model, joining the spine](../images/learn/plate-05-the-first-sense.svg)
+
+*The model is just another step: it reads and writes at two vertebrae, code does the arithmetic at the one between, and each call has to send everything it needs again.*
+
 ## Sketch It First
 
 Before writing any code, sketch the flow as a tree:
@@ -227,9 +231,9 @@ now.
 
 The same chain has now run two ways, once with plain functions and once with
 model steps backed by a stub, and in the next lesson it runs against a real
-model. The chain never noticed, because a fake extractor and a model extractor are both
-a `Step` that takes a string and gives back a `Problem`, and anything with the
-same input and output types can stand in for anything else.
+model. The chain never noticed, because a fake extractor and a model extractor
+are both a `Step` that takes a string and gives back a `Problem`, and anything
+with the same input and output types can stand in for anything else.
 
 That's the payoff of everything being a `Step<i, o>`. It's why you can build a
 flow before you've chosen a model, test it without a network, and change
@@ -273,8 +277,11 @@ check, so code downstream of a model step never sees a malformed value. Put the
 `model_step` hands you the answer and nothing else, which is what a flow
 usually wants. Its sibling `model_call` takes the same settings and hands you
 the whole envelope instead: the answer in `content`, plus `usage` (tokens in and
-out), `cost` when it's known, and `finish_reason`. Reach for `model_call` when
-you want to log what a call cost.
+out), `cost` when it's known, and `finish_reason`. A token is a piece of a word,
+usually a few letters long, and it's the unit that models read and write in.
+Providers bill per token, for what you send and for what comes back, so `usage`
+is what a call's cost is worked out from. Reach for `model_call` when you want
+to log what a call cost.
 
 Prompts don't have to live in your code, either. In a bigger app each prompt
 gets its own markdown file, which keeps prompt changes easy to review, and

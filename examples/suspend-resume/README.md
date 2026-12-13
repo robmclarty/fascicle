@@ -1,17 +1,22 @@
 # suspend-resume
 
-Human-in-the-loop pause and resume. `run.until_suspended` reports the pause
-as a typed outcome, and calling the outcome's `resume(data)` re-runs the flow
-with the decision, so the flow continues into `combine`.
+**What it teaches:** how a flow pauses to wait for a decision, and how the caller resumes it with that decision.
 
-![terminal output of the suspend-resume example: the suspended flag and the resumed result carrying the supplied decision](./screenshot.png)
+**Use this when** a person, or another system, must approve something before the flow can continue.
 
-Every step is a deterministic stub: no engine layer, no network, no LLM calls.
+![Terminal output of the suspend-resume example](./screenshot.png)
+
+`run.until_suspended` reports the pause as a typed outcome. Calling the outcome's `resume(data)` runs the flow again with the decision, and the flow continues into `combine`.
+
+Every step is a deterministic stub, so there is no engine, no network, and no model call.
+
+## What You Need
+
+Nothing.
 
 ## Flow
 
-The flow is a single `suspend` step, so this tree draws the program that
-drives it.
+The flow is a single `suspend` step, so this tree draws the program that drives it.
 
 ```text
 run_suspend_resume      drive the approval gate from outside the flow
@@ -27,3 +32,9 @@ run_suspend_resume      drive the approval gate from outside the flow
 ```bash
 pnpm exec tsx examples/suspend-resume/main.ts
 ```
+
+## Read Next
+
+- [Human-in-the-loop](../../docs/human-in-the-loop.md): pauses that wait for people.
+- [Concepts](../../docs/concepts.md#suspend-and-resume): how `suspend` and `resume` work.
+- [Lesson 15, Pause and Pick Up Later](../../docs/learn/15-pause-and-pick-up-later.md): a flow that pauses, resumes without paying twice, and outlives its process.

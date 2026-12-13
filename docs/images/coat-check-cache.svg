@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" role="img" aria-labelledby="coat-title coat-desc">
+  <title id="coat-title">The coat check: prompt caching</title>
+  <desc id="coat-desc">Prompt caching drawn as a coat check. The coat is the prompt prefix that every turn of a tool loop sends again. At cloakroom A you check it in once and get a ticket, either a '5m' ticket that keeps it five minutes or a '1h' ticket that keeps it an hour, the two values of the cache option besides 'off'. A price board on the wall says checking in costs 1.25 times the input price for '5m' and twice the input price for '1h', on Anthropic, while picking the coat up again on a later turn costs only a fraction of the input price. Between the two cloakrooms stands a router's signpost: a router such as OpenRouter can send the next turn to cloakroom B, a different upstream, where the hooks are empty and the ticket finds no coat. The loop records that as a cache_miss. Sending a session_id keeps the turns at one counter.</desc>
+
+  <defs>
+    <style>
+      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .ink:not([fill]) { fill: none; }
+      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .fine:not([fill]) { fill: none; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+      .name { font-size: 16px; font-weight: 700; }
+      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
+      .board { font-size: 15px; fill: #fbf0d8; }
+    </style>
+
+    <filter id="coat-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="coat-paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="6" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.31  0 0 0 0 0.16  0 0 0 0.09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+
+    <pattern id="coat-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.42"/>
+    </pattern>
+
+    <!-- A hanger on a hook, origin where the hook meets the rail. -->
+    <g id="coat-hanger">
+      <path class="fine" d="M -3 1 C -4 -6 5 -7 5 -1 C 5 2 1 3 0 8"/>
+      <path class="ink" fill="none" d="M -27 22 L 0 8 L 27 22 Z" stroke-width="1.3"/>
+    </g>
+    <!-- A coat on that hanger, filled with currentColor. -->
+    <g id="coat-coat">
+      <use href="#coat-hanger"/>
+      <path class="ink" fill="currentColor" d="M -24 20 C -32 24 -36 34 -36 50 L -39 112 L -28 114 L -26 62 L -25 130 L 25 130 L 26 62 L 28 114 L 39 112 L 36 50 C 36 34 32 24 24 20 L 8 18 L 0 42 L -8 18 Z"/>
+      <path class="fine" fill="#fbf0d8" d="M -8 18 L 0 42 L 8 18 L 4 17 L 0 31 L -4 17 Z"/>
+      <path class="fine" d="M 0 42 L 0 130"/>
+      <g fill="#2c1d10"><circle cx="-5" cy="58" r="1.8"/><circle cx="-5" cy="80" r="1.8"/><circle cx="-5" cy="102" r="1.8"/></g>
+      <path fill="url(#coat-hatch)" d="M 14 22 C 26 30 28 50 26 62 L 25 130 L 14 130 Z M 30 46 L 36 50 L 39 112 L 32 113 Z"/>
+    </g>
+    <!-- A cloakroom ticket, origin at its top left. -->
+    <g id="coat-ticket">
+      <path class="ink" fill="currentColor" d="M 5 0 L 73 0 Q 73 6 78 7 L 78 23 Q 73 24 73 30 L 5 30 Q 5 24 0 23 L 0 7 Q 5 6 5 0 Z"/>
+      <path class="fine" d="M 18 3 L 18 27" stroke-dasharray="2 3"/>
+      <circle class="fine" cx="10.5" cy="15" r="2.2" fill="#fbf5e2"/>
+    </g>
+  </defs>
+
+  <!-- Card -->
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#fbf5e2"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="#f3e9cc" filter="url(#coat-paper)"/>
+  <rect x="8" y="8" width="904" height="524" rx="20" fill="none" stroke="#9a7b52" stroke-width="1.4"/>
+  <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
+
+  <!-- Heading -->
+  <g class="serif">
+    <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">The coat check</text>
+    <path d="M 46 74 C 100 68 160 76 214 70" fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="876" y="56" font-size="14.5" fill="#5a3f22" text-anchor="end">Every turn brings the same coat. Check it in once,</text>
+    <text x="876" y="78" font-size="14.5" fill="#5a3f22" text-anchor="end">and each turn after picks it up for a fraction of the price.</text>
+  </g>
+
+  <g filter="url(#coat-wobble)">
+    <!-- Cloakroom A -->
+    <rect class="ink" x="36" y="104" width="548" height="216" fill="#f6ecd3"/>
+    <path fill="url(#coat-hatch)" d="M 36 104 L 584 104 L 584 112 L 36 112 Z" opacity="0.7"/>
+    <path class="ink" fill="#d5b27a" d="M 168 96 L 312 96 L 316 126 L 164 126 Z"/>
+    <!-- the rail -->
+    <path class="ink" d="M 54 162 L 398 162" stroke-width="2.6"/>
+    <path class="fine" d="M 60 162 L 60 112 M 392 162 L 392 112"/>
+    <use href="#coat-coat" x="92" y="162" color="#9aac63"/>
+    <use href="#coat-coat" x="176" y="162" color="#daa05a"/>
+    <use href="#coat-coat" x="262" y="162" color="#a4492e"/>
+    <use href="#coat-coat" x="340" y="162" color="#b89668"/>
+    <!-- tag on your coat -->
+    <path class="fine" d="M 182 220 C 196 224 204 232 206 240"/>
+    <!-- the price board -->
+    <rect class="ink" x="414" y="140" width="158" height="160" rx="4" fill="#8d6c40"/>
+    <rect class="fine" x="422" y="148" width="142" height="144" rx="2" fill="#4a3520"/>
+    <path fill="none" stroke="#fbf0d8" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.6" d="M 432 236 L 554 236"/>
+    <!-- the counter -->
+    <path class="ink" fill="#b89668" d="M 28 316 L 592 316 L 592 330 L 28 330 Z"/>
+    <path class="ink" fill="#d5b27a" d="M 36 330 L 584 330 L 584 404 L 36 404 Z"/>
+    <path fill="url(#coat-hatch)" d="M 36 330 L 584 330 L 584 340 L 36 340 Z"/>
+    <path class="fine" d="M 50 342 L 194 342 L 194 394 L 50 394 Z M 238 342 L 382 342 L 382 394 L 238 394 Z M 426 342 L 570 342 L 570 394 L 426 394 Z" opacity="0.6"/>
+    <!-- tickets on the counter -->
+    <g transform="translate(96 284) rotate(-6)"><use href="#coat-ticket" color="#daa05a"/></g>
+    <g transform="translate(206 286) rotate(4)"><use href="#coat-ticket" color="#d9826a"/></g>
+    <!-- bell -->
+    <path class="ink" fill="#daa05a" d="M 318 312 C 318 294 328 286 340 286 C 352 286 362 294 362 312 Z"/>
+    <path class="ink" fill="#9a5f1f" d="M 312 312 L 368 312 L 368 316 L 312 316 Z"/>
+    <circle class="ink" cx="340" cy="282" r="3.4" fill="#9a5f1f"/>
+    <path fill="url(#coat-hatch)" d="M 348 290 C 356 296 360 304 360 312 L 350 312 Z"/>
+
+    <!-- The router's signpost -->
+    <path class="ink" fill="#8d6c40" d="M 618 160 L 626 160 L 628 404 L 616 404 Z"/>
+    <path class="ink" fill="#efe0bd" d="M 616 182 L 600 182 L 588 194 L 600 206 L 616 206 Z"/>
+    <path class="ink" fill="#efe0bd" d="M 628 222 L 650 222 L 664 234 L 650 246 L 628 246 Z"/>
+    <path class="ink" fill="#b89668" d="M 604 404 L 640 404 L 636 396 L 608 396 Z"/>
+
+    <!-- Cloakroom B -->
+    <rect class="ink" x="676" y="104" width="208" height="216" fill="#f1e6c9"/>
+    <path fill="url(#coat-hatch)" d="M 676 104 L 884 104 L 884 112 L 676 112 Z" opacity="0.7"/>
+    <path class="ink" fill="#d5b27a" d="M 716 96 L 844 96 L 848 126 L 712 126 Z"/>
+    <path class="ink" d="M 694 162 L 866 162" stroke-width="2.6"/>
+    <path class="fine" d="M 700 162 L 700 112 M 860 162 L 860 112"/>
+    <use href="#coat-hanger" x="722" y="162"/>
+    <use href="#coat-hanger" x="780" y="162"/>
+    <use href="#coat-hanger" x="838" y="162"/>
+    <path class="ink" fill="#b89668" d="M 668 316 L 892 316 L 892 330 L 668 330 Z"/>
+    <path class="ink" fill="#d5b27a" d="M 676 330 L 884 330 L 884 404 L 676 404 Z"/>
+    <path fill="url(#coat-hatch)" d="M 676 330 L 884 330 L 884 340 L 676 340 Z"/>
+    <!-- a hand holds up the ticket -->
+    <g transform="translate(750 262) rotate(-12)"><use href="#coat-ticket" color="#daa05a"/></g>
+    <path class="ink" fill="#566532" d="M 852 284 L 884 300 L 884 318 L 872 318 L 842 300 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 846 280 L 856 286 L 846 304 L 836 298 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 846 284 C 852 272 852 260 846 254 L 832 250 C 824 250 820 256 820 264 L 822 286 C 826 294 836 296 844 292 Z"/>
+    <path class="fine" d="M 822 262 L 836 264 M 822 271 L 836 273 M 823 280 L 836 281"/>
+    <path class="fine" d="M 832 251 C 834 242 840 238 846 240"/>
+  </g>
+
+  <!-- Words on the drawing -->
+  <text class="serif" x="240" y="117" font-size="15" font-style="italic" fill="#2c1d10" text-anchor="middle">Cloakroom A</text>
+  <text class="serif" x="780" y="117" font-size="15" font-style="italic" fill="#2c1d10" text-anchor="middle">Cloakroom B</text>
+  <path class="fine" fill="#fbf0d8" d="M 196 238 L 250 236 L 252 256 L 198 258 Z"/>
+  <text class="serif" x="224" y="252" font-size="13" font-style="italic" fill="#2c1d10" text-anchor="middle">prefix</text>
+
+  <g transform="translate(96 284) rotate(-6)"><text class="mono" x="45" y="20" font-size="15" font-weight="700" fill="#2c1d10" text-anchor="middle">'5m'</text></g>
+  <g transform="translate(206 286) rotate(4)"><text class="mono" x="45" y="20" font-size="15" font-weight="700" fill="#2c1d10" text-anchor="middle">'1h'</text></g>
+  <g transform="translate(750 262) rotate(-12)"><text class="mono" x="45" y="20" font-size="15" font-weight="700" fill="#2c1d10" text-anchor="middle">'5m'</text></g>
+
+  <g class="serif board">
+    <text x="493" y="172" text-anchor="middle" font-style="italic" font-size="16">check in</text>
+    <text class="mono" x="434" y="198" font-weight="700" fill="#efc78a">'5m'</text>
+    <text x="552" y="198" text-anchor="end">1.25x</text>
+    <text class="mono" x="434" y="222" font-weight="700" fill="#efb6a0">'1h'</text>
+    <text x="552" y="222" text-anchor="end">2x</text>
+    <text x="434" y="258" font-style="italic">pick up</text>
+    <text x="552" y="258" text-anchor="end" fill="#c9d69c">a fraction</text>
+    <text x="493" y="282" text-anchor="middle" font-size="13" font-style="italic" fill="#e6d4ad">of the input price</text>
+  </g>
+
+  <text class="serif" x="605" y="199" font-size="14" font-weight="700" fill="#5a3f22" text-anchor="middle">A</text>
+  <text class="serif" x="643" y="239" font-size="14" font-weight="700" fill="#5a3f22" text-anchor="middle">B</text>
+  <text class="serif" x="742" y="216" font-size="34" font-weight="700" fill="#a4492e" text-anchor="middle">?</text>
+
+  <!-- Labels -->
+  <text class="mono name" x="310" y="436" fill="#7a4512" text-anchor="middle">cache</text>
+  <text class="serif note" x="310" y="456" text-anchor="middle">the first turn checks the coat in, and every turn after picks it up</text>
+  <text class="serif" x="622" y="436" font-size="15" font-style="italic" fill="#2c1d10" text-anchor="middle">a router</text>
+  <text class="serif note" x="622" y="456" text-anchor="middle">can send you on</text>
+  <text class="mono name" x="780" y="436" fill="#6a2517" text-anchor="middle">cache_miss</text>
+  <text class="serif note" x="780" y="456" text-anchor="middle">a different upstream</text>
+  <text class="serif note" x="780" y="474" text-anchor="middle">has no coat for you</text>
+
+  <path d="M 120 488 L 800 488" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="mono" x="300" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#2c1d10">cache: <tspan fill="#7a5534">'off'</tspan> | <tspan fill="#9a5f1f">'5m'</tspan> | <tspan fill="#a4492e">'1h'</tspan></text>
+  <text class="serif" x="500" y="514" font-size="15" font-style="italic" fill="#5a3f22">and a <tspan class="mono" font-style="normal" font-weight="700" font-size="15" fill="#566532">session_id</tspan> keeps every turn at one counter</text>
+</svg>

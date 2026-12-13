@@ -18,7 +18,7 @@ Call it `flow.ts`. A reader should be able to say "first the reviewer runs, then
 
 ## Pick the Right Tier First
 
-Not every app should be a full composition. Fascicle has three useful adoption tiers; pick the smallest one that keeps your topology legible, and pick it *per subsystem*, not per project (a deterministic CLI can be tier 0 while its eval harness is tier 1).
+Not every app should be a full composition. Fascicle has three useful adoption tiers; pick the smallest one that keeps your topology legible, and pick it *per subsystem*, not per project (a deterministic CLI can be tier 1 while its eval harness is tier 3).
 
 | Tier | Fascicle owns | You write | Reach for it when |
 | --- | --- | --- | --- |
@@ -89,6 +89,10 @@ src/
   tools/             make_* Tool factories, limits.ts, index.ts
   services/          plain IO modules (git, db, http) that steps wrap
 ```
+
+![A cutaway house with one room per module](./images/fuse-box-house.svg)
+
+*The standard layout as a house: power enters at one fuse box where `create_engine` is called, and `flow.ts` is the window that shows the whole topology.*
 
 Each module has one reason to exist and a strict import contract:
 
@@ -193,7 +197,7 @@ System prompts are contract artifacts, not incidental strings. Keep them as mark
 ---
 name: reviewer
 description: Reviews a PR diff and emits structured suggestions
-model: claude-sonnet-4-6
+model: claude-sonnet-5-5
 ---
 
 You are a senior code reviewer. Review the diff for clarity, correctness,
@@ -313,14 +317,14 @@ Match your reader's parameter type to how the state arrives, which differs by ca
 ## `main.ts`: The Shell
 
 - Parses input, resolves config, builds the engine, calls `run(flow, input, options)` once, and turns the result into artifacts, side effects, and an exit code. All external side effects (posting comments, pushing branches) happen *after* `run` returns, keyed off the typed result, so the flow stays replayable.
-- Suspend-bearing apps drive the run with `run.until_suspended` and persist what they need to resume after a restart (the original input, the suspend id); the `resume` closure on the outcome cannot outlive the process.
+- Suspend-bearing apps drive the run with `run.until_suspended` and persist what they need to resume after a restart (the original input, the suspend id). The `resume` closure on the outcome lives in memory and cannot outlive the process, so a run that has to wait across restarts wraps its flow in `durable` with a store, which keeps that state for you (see [durable-runs.md](./durable-runs.md)).
 - Adapters are injected here and only here, as `trajectory: filesystem_logger(...)` and `checkpoint_store: filesystem_store(...)`. Steps don't construct their own logging.
 - Pass `install_signal_handlers: false` everywhere except the one top-level run that should own Ctrl-C.
 - Map Fascicle's typed errors to exit codes in one small module, discriminating on error kind, and default the unknown case explicitly.
 
 ## Testing: Stub the Engine, Not the Flow
 
-The `Engine` type is a small interface, and `fascicle/testing` ships the two doubles that an app needs, so a test runs the *real* flow through the *real* `run()` with zero network and no mocking framework:
+The `Engine` type is a small interface, and `fascicle/testing` ships the doubles that an app needs, so a test runs the *real* flow through the *real* `run()` with zero network and no mocking framework:
 
 ```ts
 import { make_stub_engine, make_capture_engine } from 'fascicle/testing';
@@ -334,7 +338,7 @@ const { engine: capture, calls } = make_capture_engine();
 // ...run a stage against `capture`, then assert on calls[0].tools, .system, ...
 ```
 
-`make_stub_engine(canned, options?)` answers each call with the first entry whose `prefix` the system prompt starts with (an empty-string prefix matches everything, the single-role case) and throws on an unmatched system; `options` sets the reported usage numbers and model id. `make_capture_engine(options?)` records every call's `GenerateOptions` into the live `calls` array and answers with a canned result. Responses that must vary per call are covered too: a canned `content` may be a function of the call and its per-route index, and `make_script_engine(responses)` plays a strict call-order queue (tool calls, finish reasons, and thrown errors included). `engine_from_generate` wraps a bare `generate` into a full `Engine` when you do need to hand-roll one. The full guide is [testing.md](./testing.md).
+`make_stub_engine(canned, options?)` answers each call with the first entry whose `prefix` the system prompt starts with (an empty-string prefix matches everything, the single-role case) and throws on an unmatched system; `options` sets the reported usage numbers and model id. `make_capture_engine(options?)` records every call's `GenerateOptions` into the live `calls` array and answers with a canned result. Responses that must vary per call are covered too: a canned `content` may be a function of the call and its per-route index, and `make_script_engine(responses)` plays a strict call-order queue (tool calls, finish reasons, and thrown errors included). `engine_from_generate` wraps a bare `generate` into a full `Engine` when you do need to hand-roll one. Three more helpers cover the harder cases. `make_loop_engine` plays a script under the engine's own tool loop, so your tools really run and every request the model was sent is kept. `assert_prefix_stable` checks that those requests only ever append, so a provider's prompt cache can hold. `checkpoint_store_conformance` proves a store you wrote keeps the `CheckpointStore` contract. The full guide is [testing.md](./testing.md).
 
 Three details that make this pattern pay:
 
@@ -380,7 +384,7 @@ Each of these was observed in the wild; the fix is in parentheses.
 
 Conventions decay, and machine-checked conventions don't. The codebases that stayed clean all enforce the blueprint with [ast-grep](https://ast-grep.github.io/) rules in CI. Working, tested copies of the three rules below live in [`examples/pr-improve/rules/`](../examples/pr-improve/rules/), wired through [`examples/pr-improve/sgconfig.yml`](../examples/pr-improve/sgconfig.yml) and runnable with `pnpm --filter ./examples/pr-improve check:rules`. Copy that directory into your own app as a starting point.
 
-Rule 1 — [`create-engine-only-in-engine.yml`](../examples/pr-improve/rules/create-engine-only-in-engine.yml): the one-engine-factory seam.
+Rule 1 is [`create-engine-only-in-engine.yml`](../examples/pr-improve/rules/create-engine-only-in-engine.yml), the one-engine-factory seam.
 
 ```yaml
 id: create-engine-only-in-engine
@@ -396,7 +400,7 @@ rule:
   pattern: create_engine($$$)
 ```
 
-Rule 2 — [`flow-no-imperative-loops.yml`](../examples/pr-improve/rules/flow-no-imperative-loops.yml): iteration in the composition layer goes through `loop()`/`map()`.
+Rule 2 is [`flow-no-imperative-loops.yml`](../examples/pr-improve/rules/flow-no-imperative-loops.yml). Iteration in the composition layer goes through `loop()`/`map()`.
 
 ```yaml
 id: flow-no-imperative-loops
@@ -413,7 +417,7 @@ rule:
     - kind: do_statement
 ```
 
-Rule 3 — [`fascicle-value-imports-confined.yml`](../examples/pr-improve/rules/fascicle-value-imports-confined.yml): value imports from `fascicle` are allowed only in `engine.ts` (`create_engine`), `flow.ts` (composition), `main.ts` (`run`), and `stages/**` (`model_step` / `model_call`); everywhere else, `import type` stays free. The brace/default/namespace patterns match value imports without matching `import type { ... }`, so business logic files that need only Fascicle types are untouched. A tool factory's one value import is `define_tool`, which hands back the spec it's given with a wider type and composes nothing, so the `not` clause lets `import { define_tool } from 'fascicle'` through when it's an import statement of its own, with the types in a separate `import type`; an import that names anything else beside it is still caught. If your app uses subpath imports (`fascicle/adapters`, `fascicle/mcp`), widen the `$PATH` regex to `^fascicle(/|$)` and add `main.ts` / `tools/**` to the ignore list as appropriate.
+Rule 3 is [`fascicle-value-imports-confined.yml`](../examples/pr-improve/rules/fascicle-value-imports-confined.yml). Value imports from `fascicle` are allowed only in `engine.ts` (`create_engine`), `flow.ts` (composition), `main.ts` (`run`), and `stages/**` (`model_step` / `model_call`); everywhere else, `import type` stays free. The brace/default/namespace patterns match value imports without matching `import type { ... }`, so business logic files that need only Fascicle types are untouched. A tool factory's one value import is `define_tool`, which hands back the spec it's given with a wider type and composes nothing, so the `not` clause lets `import { define_tool } from 'fascicle'` through when it's an import statement of its own, with the types in a separate `import type`; an import that names anything else beside it is still caught. If your app uses subpath imports (`fascicle/adapters`, `fascicle/mcp`), widen the `$PATH` regex to `^fascicle(/|$)` and add `main.ts` / `tools/**` to the ignore list as appropriate.
 
 ```yaml
 id: fascicle-value-imports-confined

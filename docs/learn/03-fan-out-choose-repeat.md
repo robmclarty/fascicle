@@ -6,6 +6,10 @@ several things at once, you pick one path out of two, and you do the same thing
 to every item in a list. In Fascicle they're `parallel`, `branch`, and `map`.
 About twenty minutes.
 
+![Fibers fanning out, switching, and repeating](../images/learn/plate-03-the-fan.svg)
+
+*`parallel` gives every member the same input at once, `branch` runs one arm, and `map` runs a step for each item, as many at a time as `concurrency` allows.*
+
 Create `03-shapes.ts` with the two steps you'll reuse:
 
 ```ts

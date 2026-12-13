@@ -6,6 +6,10 @@ something and want to know what else you broke. This lesson puts the solver
 under automated tests that run in a couple of seconds with no key and no
 network, and that check the real flow. About twenty minutes.
 
+![The creature inside a flight simulator](../images/learn/plate-10-the-simulator.svg)
+
+*In a test the cockpit is real and only the sky is painted, so stub the engine, not the flow.*
+
 ## Stub the Engine, Not the Flow
 
 The idea is short. A flow is plain composition, and the only part of it that's

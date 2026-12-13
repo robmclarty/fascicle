@@ -5,6 +5,10 @@ final answer, from `run`. A lot happens in between. Steps start and finish,
 models get called, time passes, money gets spent. This lesson records all of
 that and lets you watch it in your browser. About fifteen minutes.
 
+![An eye watching the spine run](../images/learn/plate-07-the-eye.svg)
+
+*A trajectory is an eye that watches one run and writes down every step, and the viewer reads that record back while the diagram only shows what the flow could do.*
+
 ## Label the Map
 
 A diagram is only as good as its labels, so start by telling the solver what
@@ -98,9 +102,16 @@ pnpm exec fascicle-diagram solver/diagram.ts --prefix ' * '
 ## Record a Run
 
 A diagram shows what a flow can do. A **trajectory** records what one run of it
-actually did: the structure first, system prompts included, then an event each
-time a step starts or ends, an event for each model request and reply with its
-token counts but not its text, what each call cost, and how the run ended. You record one by handing `run` a logger. Update `solver/main.ts`:
+actually did. It holds five things:
+
+- the flow's structure, system prompts included
+- an event each time a step starts or ends
+- an event for each model request and reply, with its token counts but not its
+  text
+- what each call cost
+- how the run ended
+
+You record one by handing `run` a logger. Update `solver/main.ts`:
 
 ```ts
 // solver/main.ts

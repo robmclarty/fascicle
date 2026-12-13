@@ -29,6 +29,10 @@ Here's the second request of a short exchange, on Anthropic's Messages API. The 
 
 "There" means Oslo only because the second request carries the first exchange. Send the last message on its own and the model has no way to know where "there" is.
 
+![An oracle with no memory rereading its scroll](./images/memento-scroll.svg)
+
+*A model keeps nothing between requests, so the program sends the whole conversation again every time.*
+
 That's also what "the model forgot" means, nearly every time. The model has no memory to lose. When it seems to forget something, either the thing wasn't in the array that it got (the program dropped it, trimmed it, or never put it there) or it was there but buried under so much else that the model gave it little weight (see [The Window Is a Budget](#the-window-is-a-budget)). Either way, the question to ask is what the request held, and [What the Model Saw](#what-the-model-saw) is about how to answer it. A few APIs offer to keep the conversation on the server (OpenAI's Responses API does), but that only moves where the array lives. The earlier messages still count as input on every turn.
 
 **In Fascicle**, every model call builds its array from what it's given (a system prompt and its input, which is a string or a `Message[]`) and sends it. Within one call, the [tool loop](#the-loop) keeps the array across turns for you. Between two model calls nothing carries over, so a flow carries context forward on purpose, by putting what the next call needs into its input. Here the reviewer gets the question again, because from the answer alone it couldn't tell whether the answer fits:
@@ -155,6 +159,10 @@ while the reply asks for tools:
 return the reply
 ```
 
+![A kitchen pass where tickets become tool calls](./images/restaurant-pass.svg)
+
+*In the tool loop the model only calls for tools, the harness runs each call and brings the result back, and `max_steps` caps how many turns the rail can hold.*
+
 Each pass is one model turn, and the reply's stop reason says which way to go. A model that wants a tool stops with `tool_use` (or `tool_calls`), and the loop goes round again. A model that's done stops with `end_turn` (or `stop`), and the loop returns its text. A reply that hit the output cap stops with `max_tokens` (or `length`), partway through a sentence or a call, and that's not an answer, whatever it looks like.
 
 Two more rules make the loop safe to leave running. It needs a cap on its turns, because a model can keep calling tools for as long as you let it, whether a tool keeps failing or a search keeps coming up short. And an error goes back as input rather than ending the loop. A tool that throws becomes a result that says what went wrong, and the model reads it on its next turn and usually corrects course, by fixing its input, trying another tool, or saying that it's stuck. That's most of what makes an agent seem resourceful.
@@ -200,6 +208,10 @@ You pay for every input token on every turn, and every turn sends the whole conv
 A prompt cache is what makes a long loop affordable. A provider that caches keeps the part of a request that it has already processed for a few minutes, and a later request that starts with exactly the same tokens reads that part back at a fraction of the input price. On Anthropic, a read costs a tenth of the input price or less, depending on the model, while a write costs more than plain input (1.25 times the input price for a five-minute entry, and twice for an hour). With the cache on, each turn of that loop pays the write price for what it added and the read price for everything before it. At a read price of a tenth, the input for those twenty turns costs as much as about 57,000 tokens at the plain input price rather than 290,000, or about a fifth, and less again on a model whose reads cost less.
 
 The catch is in "exactly the same tokens." A cache matches a request by its prefix, in the order that the wire sends it (the tools, then the system prompt, then the messages), so it pays only while the top of the array stays the same and the loop only appends. A system prompt that carries the current time, a tool list that's rebuilt in another order, or an earlier message that's rewritten pays full price again from the change on. And an entry that nothing reads expires, so a loop that waits on a slow tool or a person can come back to a cold cache.
+
+![Scrolls stacked into a staircase of growing cost](./images/cost-staircase.svg)
+
+*Every turn sends everything before it again, so input grows with the square of the turns, and a prompt cache cuts the cost only while the loop appends.*
 
 **In Fascicle**, every result carries `usage`, with cache reads and cache writes split out where the provider reports them, and `cost` when the engine has a price for the model. The `cache` option asks for a prompt cache, as `'5m'` or `'1h'`, or turns it off with `'off'`. Left unset, Anthropic caches for five minutes on any call that has tools, on either transport, since that's where the reads pay for the writes. OpenAI and Gemini cache long prompts on their own, OpenRouter's native transport caches when you ask, and a provider that can't honor a setting that you asked for records `option_ignored`.
 
@@ -288,6 +300,10 @@ Guards come in layers, with the strongest first, since each one leaves less for 
 3. **Ask a person.** Hold the calls that matter for a yes, and treat anything short of a clear yes as a no. Ask only where it counts, though, because a person who's asked about everything stops reading the questions.
 4. **Contain the damage.** Run the agent where a mistake is cheap to undo, such as a container, a throwaway worktree, or an account whose credentials reach only what the job needs. This is the layer that holds when the others miss.
 
+![A castle with rings of walls guarding the model](./images/odysseus-guards.svg)
+
+*Each layer of guards is code that stops what the layer before it missed, with the strongest first and the island as the backstop that contains the damage.*
+
 One gap is worth knowing about. A server-side tool (a web search that the provider runs inside the request, say) never passes through your loop, so no guard of yours sees it.
 
 **In Fascicle**, the first two layers are how you write your tools (the `tools` you hand each model call, a tight `input_schema`, and checks in `execute`), and the engine checks every call against its schema before anything runs. For the third, flag a tool with `needs_approval` (`true`, or a function of the call's checked input) and give the call an `on_tool_approval` handler. A flagged tool with no handler throws, so a missing handler fails closed, and a denied call goes back to the model as a tool error under the default `tool_error_policy`:
@@ -335,4 +351,6 @@ export const tidy = model_step({
 
 The schema keeps a name like `../notes.txt` from ever reaching `execute`, and the approval makes a name that passes wait for a yes.
 
-Over ACP, `serve_acp`'s modes set how often a coding session asks. Manual asks before every edit and every command, Accept edits asks only before commands, and Auto never asks, so an agent that runs on your own machine rather than in a container leaves Auto out, with `modes: ['manual', 'accept_edits']`. Its workspace tools also keep every path inside the session's directories and out of `.git` and `node_modules`. The web tools from `fascicle/web` are narrow in the same way, since `web_fetch` refuses loopback and private addresses, and `allow_hosts` holds it to the hosts that you name. The fourth layer is yours, since Fascicle runs wherever you run it. See [human-in-the-loop.md](./human-in-the-loop.md#synchronous-tool-approval) for approval, [acp.md](./acp.md#modes) for the modes, and [web.md](./web.md#untrusted-text-and-a-way-out) for what a fetched page can do.
+Tools that a server brings can be held the same way. `mcp_client({ needs_approval })` puts the tools of an MCP server behind the same approval, so you don't have to wrap each one yourself ([mcp.md](./mcp.md) has the details).
+
+Over ACP, `serve_acp`'s modes set how often a coding session asks. Manual asks before every edit and every command, Accept edits asks only before commands, and Auto never asks, so an agent that runs on your own machine rather than in a container leaves Auto out, with `modes: ['manual', 'accept_edits']`. Its workspace tools also keep every path inside the session's directories and out of `.git` and `node_modules`. The web tools from `fascicle/web` are narrow in the same way, since `web_fetch` refuses loopback and private addresses, and `allow_hosts` holds it to the hosts that you name. The fourth layer is mostly yours, since Fascicle runs wherever you run it. The one piece it does give you is for the `claude_cli` provider: `sandbox: { kind: 'claude_code' }` runs the `claude` program under Claude Code's own sandbox, which the operating system enforces, so its commands reach only the hosts in `network_allowlist` and write only where you allow. Add `allow_local_binding: true` if a command has to start a server and talk to it (it matters on macOS only). [cli.md](./cli.md) lists every field. See [human-in-the-loop.md](./human-in-the-loop.md#synchronous-tool-approval) for approval, [acp-coding.md](./acp-coding.md#modes) for the modes, and [web.md](./web.md#untrusted-text-and-a-way-out) for what a fetched page can do.

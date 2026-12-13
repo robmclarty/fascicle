@@ -7,7 +7,7 @@ upgrade on purpose.
 
 ## Shipped
 
-The published surface as of v0.20.1:
+The published surface as of v0.20.3, with the changes of v0.20.2 and v0.20.3 listed at the end:
 
 - **Composition.** 23 primitives over a single `Step<i, o>` value type. You get
   the `chain` spine (`.step` / `.stage` / `.output`), `model_step` as the default
@@ -36,10 +36,11 @@ The published surface as of v0.20.1:
   `durable` makes lands only on the record it read. `object_store` in
   `fascicle/adapters` keeps a run in a bucket for more than one host to drive,
   over a small client that you write for your bucket, `sqlite_store` keeps one
-  in a single file on `node:sqlite`, and
+  in a single file on `node:sqlite`, `memory_store` keeps one in memory for
+  tests and for a single process (it ends with the process), and
   [`examples/object-store/`](../examples/object-store/) runs the first of them.
   A drive can stream with `record_chunks`.
-- **A provider-sovereign engine.** One `generate` seam fronts eight providers.
+- **One engine for every provider, with no lock-in.** One `generate` seam fronts eight providers, and you can bring your own.
   Most wrap the Vercel AI SDK, and five can instead run `transport: 'native'`
   (raw HTTP, no SDK in the path). Those five are `anthropic` on the Messages API,
   `openai` / `openrouter` / `lmstudio` on a shared OpenAI-compatible core, and
@@ -178,6 +179,17 @@ The published surface as of v0.20.1:
   `checkpoint_store_conformance` checks that a store you wrote
   keeps the `CheckpointStore` contract, with scopes, claims, and the
   compare-and-set included.
+- **Small changes in v0.20.2.** The five HTTP providers (`anthropic`,
+  `openai`, `openrouter`, `ollama`, `lmstudio`) take an optional `fetch` in
+  their config, so you can read a response header or fake a response in a test
+  (see [providers.md](./providers.md#fetch-reading-a-responses-headers)).
+  `openai` and `lmstudio` on the native transport pass a server's flat
+  `reasoning` delta to `on_chunk`. A `provider_error` from a stream that fails
+  midway carries the server's own words as `provider_message`. The repo gained a
+  `lookouts` check slot and a `mise.toml` that pins Node 24, and both are for
+  people who work on Fascicle itself.
+- **Tooling in v0.20.3.** The dev tools (checkride, oxlint, fallow) moved to
+  their current releases. Nothing in the published package changed.
 - **Supply-chain posture.** Releases publish from CI with npm Trusted Publishing
   (OIDC) and a signed provenance attestation, and you can verify one with
   `npm audit signatures`. See [SECURITY.md](../SECURITY.md).
@@ -191,7 +203,7 @@ The published surface as of v0.20.1:
   runciter, and to list an agent in the registry.
 - **A run of `object_store` against a real service.** The store passes the
   conformance suite over real HTTP against LocalStack's S3, with the client
-  that [human-in-the-loop.md](./human-in-the-loop.md#the-store-a-run-lives-in)
+  that [durable-runs.md](./durable-runs.md#the-store-a-run-lives-in)
   prints. An emulator can't say whether S3, R2, or Tigris checks a condition
   under a race, so I'll run it against a real bucket before I call the store
   proven there.
@@ -281,7 +293,7 @@ appears.
 These are the exclusions I've chosen. Each one trades surface correctness for
 interior work you can't see, or adds scope that Fascicle doesn't need:
 
-- **Feature parity with the broad frameworks**, so no memory modules, no `Agent`
+- **Feature parity with the broad frameworks**, so no long-term memory modules, no `Agent`
   class, no multi-agent handoffs. [comparison.md](./comparison.md) names the tools
   that do these well.
 - **A rename or camelCase conversion.**

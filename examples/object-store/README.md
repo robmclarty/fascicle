@@ -6,13 +6,18 @@ the scopes, the claims, and the conditional writes that `durable` needs, so a
 run that waits at a gate can live where every host in a fleet reaches it. The
 client here is an in-memory fake with S3's shape. Swap in a real one and the
 store works the same way
-([human-in-the-loop.md](../../docs/human-in-the-loop.md#the-store-a-run-lives-in)
+([durable-runs.md](../../docs/durable-runs.md#the-store-a-run-lives-in)
 has one for `@aws-sdk/client-s3`).
 
-![terminal output of the object-store example: the store passes all 32 conformance checks, the run waits at the approval with three objects in the bucket, the approval finishes it, and deleting the run empties the bucket](./screenshot.png)
+![Terminal output of the object-store example](./screenshot.png)
 
-The screenshot is from before the suite grew its compare-and-set checks. The
-store passes all 49 now.
+## What It Teaches
+
+Use this when your drivers run on more than one machine and a local file store won't do. The example shows what a store over a bucket has to get right (keys, conditional writes, claims, and clearing a scope), and how `checkpoint_store_conformance` proves that it did. If you write a store of your own, that suite is the test to run it against.
+
+## What You Need
+
+Nothing but pnpm and Node 24 or newer. The bucket is an in-memory fake, so there is no key, no network, and no model.
 
 ## How the Store Works
 
@@ -67,8 +72,18 @@ expense        sequence: reimburse an expense report once a manager approves it
 └─ reimburse   pay the employee back
 ```
 
-## Run
+## How to Run
 
 ```bash
 pnpm exec tsx examples/object-store/main.ts
 ```
+
+## What You'll See
+
+A JSON report. It says that all 49 conformance checks passed with none failed or skipped, that the run is waiting at `approve` with three objects in the bucket (the run's record, the checkpointed total, and the released lease), that the approval finished it, and that deleting the run left the bucket empty.
+
+## Read Next
+
+- [docs/durable-runs.md](../../docs/durable-runs.md#the-store-a-run-lives-in) explains compare-and-set, the four stores, and how to write one of your own.
+- [durable-runs](../durable-runs/) is the same kind of flow over a store on one machine.
+- [Lesson 15, Pause and Pick Up Later](../../docs/learn/15-pause-and-pick-up-later.md) teaches `durable` step by step.

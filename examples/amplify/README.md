@@ -1,14 +1,28 @@
-# amplify — a self-improvement loop on Fascicle
+# amplify: a Self-Improvement Loop on Fascicle
 
-A Fascicle example that drives Claude Opus 4.7 in a **propose → cascade-eval → keep-best** loop on a single starter file. Each round generates N candidates in parallel, runs them through a syntax-check → regression-gate → measure cascade, accepts the best survivor (if it strictly beats the parent), and stops on iterations / wall-clock / plateau.
+Amplify takes one starter file and makes it better, round after round, with a score that you define. Each round it asks a model for several rewrites, tests every rewrite, keeps the best one only if it beats the current file, and stops when it runs out of rounds, time, or progress.
 
-![fascicle-viewer running against an amplify trajectory: span tree on the left, event log on the right, $2.55 cost rolled up in the header](./screenshot.png)
+Amplify runs only on the `claude_cli` provider, which means it needs the `claude` command and a Claude subscription. If you have no subscription, start with [ollama-chat](../ollama-chat/) or [tool-loop](../tool-loop/), which run on a local Ollama model.
 
-The point of the example is the **`Metric` protocol**: the user supplies "what better means" as a regression gate (a shell command) and a `score` function (a thunk returning a number). The harness is metric-agnostic. Speed, code quality, output match — anything you can compute is a metric.
+![Diagram output for the amplify flow](./screenshot.png)
 
-For the full design rationale (the academic landscape, the OSS prior art, the failure modes we're avoiding, the sources), see [`research/`](./research/README.md).
+## What It Teaches
 
-## How it works
+Amplify shows how to build a loop that can't fool itself. The one idea to take away is the `Metric` protocol. You supply "what better means" as two small pieces: a regression gate (a shell command whose exit code must be 0) and a `score` function (a function that returns a number). The loop never looks inside either one, so speed, code size, or output match all work the same way.
+
+Use this when you want a model to improve something that a program can measure, and you want a guarantee that it never breaks the tests along the way. For the full design reasoning (the research, the prior art, the failure modes that it avoids, and the sources), read [`research/`](./research/README.md).
+
+## What You Need
+
+- The `claude` command on your PATH, signed in with `claude auth login`. This signs in with your Claude account, and no API key is needed.
+- pnpm and Node 24 or newer.
+- A few minutes of wall-clock time. A default run has up to 5 rounds with 3 candidates each and stops at 30 minutes, so it makes many model calls.
+
+## How It Works
+
+![A bake-off timed with a stopwatch](../../docs/images/examples/amplify.svg)
+
+*Each round, every candidate passes a cheap syntax check and the locked gate before the metric times it, and only a strictly better score replaces the current file.*
 
 ```text
 chain
@@ -48,16 +62,16 @@ chain
 
 The top-level `chain` opens on the `brief` binding, which holds the task, the target, and the metric. Each `output` row is where a chain closes: the inner one hands the settled round state back to the loop, and the outer one summarizes the run and names the rule that stopped it.
 
-The harness uses six Fascicle primitives heavily:
+The harness leans on six Fascicle primitives:
 
-- `chain` — the spine: named, typed bindings for the brief, baseline, research, and seeded round state
-- `loop` — the round loop, with the stop rule as a `guard` and progress as immutable carry-state rather than mutable closure variables
-- `map` — the per-round fan-out: proposals run concurrently, scoring runs at concurrency 1 because each candidate is swapped into the metric's mutable path while it is evaluated
-- `branch` — the accept/reject decision, so it shows up in the trajectory
-- `fallback` — the research stage degrades from web search to offline as an edge in the topology, not a `try` inside a step
-- `model_step` — `claude_cli` provider with `model: 'opus'` (an id the CLI resolves; API providers need a concrete id) at `effort: 'xhigh'`
+- `chain` is the spine. It holds named, typed bindings for the brief, baseline, research, and seeded round state
+- `loop` is the round loop. The stop rule is its `guard`, and progress is carried as immutable state rather than mutable closure variables
+- `map` is the per-round fan-out. Proposals run concurrently, and scoring runs one at a time because each candidate is swapped into the metric's mutable path while it is evaluated
+- `branch` is the accept or reject decision, which puts it in the trajectory
+- `fallback` makes the research stage degrade from web search to offline as an edge in the topology, not a `try` inside a step
+- `model_step` calls the `claude_cli` provider with `model: 'opus'` at `effort: 'xhigh'`. That `opus` is the CLI's own alias, and the CLI decides which Claude model it names. API providers need a concrete model id instead
 
-The starter target is a deliberately slow log aggregator (`target/src/log_aggregator.ts`) with several plausible improvement axes: pre-compile the regex, single-pass, streaming, drop substring allocations.
+The starter target is a log aggregator that is slow on purpose (`target/src/log_aggregator.ts`) with several plausible improvement axes: pre-compile the regex, single-pass, streaming, drop substring allocations.
 
 ## Layout
 
@@ -93,7 +107,7 @@ examples/amplify/
 │   ├── golden.ts                      tests pass + per-char match vs golden
 │   └── quality.ts                     tests pass + LOC + branch-count
 ├── target/
-│   ├── src/log_aggregator.ts          starter — slow on purpose
+│   ├── src/log_aggregator.ts          starter, slow on purpose
 │   ├── tests/log_aggregator.test.ts   locked regression suite (the gate)
 │   ├── fixtures/gen.ts                deterministic ~5MB fixture generator
 │   ├── bench.ts                       wall-clock harness (median over N runs)
@@ -101,35 +115,34 @@ examples/amplify/
 └── .runs/                             per-run trajectories + candidate archive (gitignored)
 ```
 
-## Prerequisites
+## How to Run
 
-- `claude` CLI on PATH
-- An authenticated session (`claude auth login`) — uses OAuth, no API key required
-- pnpm + Node 24+
-
-## Running
+From the repo root:
 
 ```bash
 pnpm install
-pnpm --filter @repo/example-amplify gen-fixture            # writes target/fixtures/sample.log (~5 MB)
-
+pnpm --filter @repo/example-amplify gen-fixture   # writes target/fixtures/sample.log (about 5 MB)
 pnpm --filter @repo/example-amplify amplify
 ```
 
-Defaults: `speed` metric, 5 rounds, 3 candidates/round, 30 min wall-clock, patience = max(2, ⌈rounds/3⌉) rounds without progress, `effort: 'xhigh'`.
+The defaults are the `speed` metric, 5 rounds, 3 candidates a round, a 30 minute wall-clock cap, patience of max(2, ceil(rounds / 3)) rounds without progress, and `effort: 'xhigh'`.
 
 ### Tuning
 
+Add flags after the script name:
+
 ```bash
-amplify --metric quality                 # switch builtin metric
-amplify --rounds 10 --candidates 5       # bigger search
-amplify --budget-min 60                  # 1 hour wall-clock cap
-amplify --metric ./my-metric.ts          # custom metric (any path)
-amplify --effort max                     # reasoning effort: none/low/medium/high/xhigh/max
-amplify --task "Refactor for clarity, keep behavior identical"
+pnpm --filter @repo/example-amplify amplify --metric quality            # switch builtin metric
+pnpm --filter @repo/example-amplify amplify --rounds 10 --candidates 5  # bigger search
+pnpm --filter @repo/example-amplify amplify --budget-min 60             # 1 hour wall-clock cap
+pnpm --filter @repo/example-amplify amplify --metric ./my-metric.ts     # custom metric (any path)
+pnpm --filter @repo/example-amplify amplify --effort max                # none, low, medium, high, xhigh, or max
+pnpm --filter @repo/example-amplify amplify --task "Refactor for clarity, keep behavior identical"
 ```
 
-### Custom metrics
+Two environment variables also apply. `AMPLIFY_EFFORT` sets the effort when no flag does, and `AMPLIFY_RESEARCH=offline` skips the web search and uses the model's own knowledge.
+
+### Custom Metrics
 
 A metric is a single-file `.ts` exporting `make_metric(target_dir: string): Metric`. Every metric declares a regression gate (a shell command) and a `score` function (a thunk returning a number). See `metrics/speed.ts` for the canonical example.
 
@@ -157,9 +170,9 @@ export function make_metric(target_dir: string): Metric {
 
 The harness never inspects the score's meaning. As long as the gate keeps your locked tests passing, the loop will optimize the score in the direction you asked for.
 
-## Output
+## What You'll See
 
-Each run gets its own directory under `.runs/<timestamp>/`:
+The terminal prints each round as it finishes. Each run also gets its own directory under `.runs/<timestamp>/`:
 
 ```text
 .runs/20260426-220500/
@@ -173,15 +186,15 @@ Each run gets its own directory under `.runs/<timestamp>/`:
 
 Replay = read the JSONL. The candidate archive lets you diff any winner against the baseline, and lets you re-run the bench against any historical candidate via `IMPL_PATH`.
 
-## Why this design
+## Why This Design
 
-Three sub-agents researched simplicity, academic literature, and OSS production patterns. They converged. Highlights of what we adopted and what we explicitly didn't:
+The design came from three lines of research: simplicity, academic literature, and open-source production patterns. They agreed with each other. Here is what the design adopted and what it left out on purpose:
 
 | Adopted | Source |
 |---|---|
 | Deterministic gate as primary fitness; LLM judge only as tiebreak | AlphaEvolve, FunSearch, OpenEvolve |
 | Population + Best-of-N per round, not greedy regenerate | AlphaEvolve, FunSearch |
-| Diff-replacing-rewrite candidates (still smaller than rewriting from scratch) | Aider architect/editor |
+| Complete-file candidates, because models emit broken diffs often enough that parsing them costs more than it saves | Aider architect/editor, and [`research/03-design.md`](./research/03-design.md) D10 |
 | Cascade evaluation: cheap → mid → expensive | OpenEvolve, Inspect AI, Stryker mutation states |
 | Lessons buffer (capped, summarized) | Reflexion, Voyager |
 | Triple-OR stop: max iterations, wall-clock, plateau | OpenEvolve docs, Anthropic harnesses post |
@@ -195,10 +208,16 @@ Three sub-agents researched simplicity, academic literature, and OSS production 
 
 For citations, the longer version, and the failure-mode-by-failure-mode catalog, read [`research/`](./research/README.md).
 
-## Final gate
+## Final Gate
 
 ```bash
 pnpm check:all
 ```
 
 is the only signal that counts for "done" at the repo level (per `AGENTS.md`).
+
+## Read Next
+
+- [docs/composition.md](../../docs/composition.md) covers `loop`, `map`, `branch`, and `fallback`, the primitives that this example is built from.
+- [Lesson 3, Fan Out, Choose, Repeat](../../docs/learn/03-fan-out-choose-repeat.md) teaches the same three moves on a small scale.
+- [docs/blueprint.md](../../docs/blueprint.md) explains the layout that `src/` follows.

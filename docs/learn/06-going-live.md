@@ -7,6 +7,10 @@ you'll move the same flow to a different model, from a different company, by
 changing one setting, and the flow won't change at all. About twenty minutes,
 and the first lesson that costs money (a small fraction of a cent).
 
+![Nerves reaching out to five providers](../images/learn/plate-06-nerves-out.svg)
+
+*One file, `engine.ts`, grows the nerves to every provider, a setting picks the one that fires, and the flow is never touched.*
+
 ## Pick a Provider
 
 A provider is whoever runs the model for you. Fascicle talks to several, and
@@ -221,12 +225,17 @@ when privacy does.
 
 ## What Each Provider Was Sent
 
+This section is optional reading. It shows what actually went over the wire,
+and nothing later in the course depends on it, so skip ahead to
+[What It Costs](#what-it-costs) if you'd rather keep moving.
+
 The flow didn't change, but the request underneath it did. Providers don't all
 speak the same dialect, and the engine writes your model call in the one that
 the provider reads. Here's the body that the extract step sends to OpenRouter
-for the muffin question. OpenRouter speaks OpenAI's Chat Completions, so the
-system prompt rides in the array of messages, as a message with the role
-`system`:
+for the muffin question. OpenRouter speaks the dialect of OpenAI's Chat
+Completions API, which is a request shape that many providers copy. In that
+dialect, the system prompt rides in the array of messages, as a message with
+the role `system`:
 
 ```json
 {
@@ -246,10 +255,10 @@ system prompt rides in the array of messages, as a message with the role
 }
 ```
 
-And here's the same model call with `FASCICLE_PROVIDER=anthropic`, which talks
-to Anthropic's Messages API. The system prompt moves out of the array into a
-field of its own, and `max_tokens` turns up, since every Anthropic request has
-to set it:
+And here's the same model call with `FASCICLE_PROVIDER=anthropic`. This one
+talks to Anthropic's Messages API, which is Anthropic's own request shape. The
+system prompt moves out of the array into a field of its own, and `max_tokens`
+turns up, since every Anthropic request has to set it:
 
 ```json
 {
@@ -268,12 +277,12 @@ to set it:
 
 Read either one and you've read everything the model was told. Your question
 went as a message with the role `user`, and your system prompt went word for
-word. The engine added an instruction to the end of it, which spells out the
-schema that you gave `model_step` as JSON Schema, and that's how the model
-learns the field names. `"stream": true` asks the provider to send its reply a
-piece at a time, and the engine puts the pieces back together before the step
-hands you the answer. On OpenRouter, `stream_options` asks for the token counts
-at the end of the stream.
+word. The engine added an instruction to the end of it. That instruction spells
+out the schema that you gave `model_step` in JSON Schema, which is a standard
+way to write down a data shape, and that's how the model learns the field names.
+`"stream": true` asks the provider to send its reply a piece at a time, and the
+engine puts the pieces back together before the step hands you the answer. On
+OpenRouter, `stream_options` asks for the token counts at the end of the stream.
 
 Fascicle's `capture` option recorded these bodies, and
 [lesson 8](./08-when-things-break.md) comes back to it.
@@ -283,7 +292,8 @@ the two dialects side by side.
 ## What It Costs
 
 A live run of the solver makes two model calls, one to read the question and
-one to explain the answer. On Claude Haiku 5.5 through OpenRouter, a run measured at a hundredth or two of a cent. The next lesson shows you where to
+one to explain the answer. On Claude Haiku 5.5 through OpenRouter, a run
+measured at a hundredth or two of a cent. The next lesson shows you where to
 see the cost of every run, without doing any arithmetic yourself.
 
 On Claude Code your plan pays, and the cost that Fascicle shows is what the same
@@ -297,7 +307,7 @@ along on every call, so that comes to a few tenths of a cent a run.
 | `OPENROUTER_API_KEY is not set: add it to .env, or export it in your shell` | You left off `--env-file=.env`, or `.env` doesn't have the line. |
 | `provider_auth_error: openrouter authentication failed (401): User not found: check providers.openrouter.api_key` | The key is wrong, or it's been revoked. |
 | `provider_error: openrouter API error 400: anthropic/claude-haiku-9 is not a valid model ID` | That model name doesn't exist on that provider. Look it up in the provider's model list, and copy it exactly. |
-| `unknown FASCICLE_PROVIDER "open-router"` | A typo in the setting. |
+| `unknown FASCICLE_PROVIDER "open-router": use stub, openrouter, anthropic, openai, ollama, or claude_cli` | A typo in the setting. |
 | `provider_error: network after 4 attempts: ollama could not be reached at http://localhost:11434/api/chat: fetch failed (ECONNREFUSED): check base_url, and that the server is running (ollama serve)`, after a pause | Ollama isn't running, so the engine tried four times and gave up. Start it with `ollama serve`. |
 | `schema_validation_error` from a live model | The model couldn't produce the shape, even after one try at fixing it. Try a bigger model, or make the example in the prompt clearer. |
 | `claude_cli_error: failed to spawn 'claude': spawn claude ENOENT: install Claude Code, or set providers.claude_cli.binary to where it is` | Claude Code isn't installed, or `claude` isn't on your `PATH`. |

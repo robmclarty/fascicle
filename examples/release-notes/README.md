@@ -1,14 +1,18 @@
 # release-notes
 
-A whole agent in one file. The blueprint
-([docs/blueprint.md](../../docs/blueprint.md)) describes the layered layout
-for multi-role apps; this example is deliberately the other end of that
-spectrum. One model role, so the system prompt is an inline string, the
-schema sits beside it, and the whole topology is a single `chain` read top to
-bottom. Reach for the layered layout when roles multiply or the prompt
-deserves its own review surface, not before.
+**What it teaches:** how a whole agent fits in one file. It has one model role, and the flow reads top to bottom as a single `chain`.
 
-![terminal output of the release-notes example: rendered release notes with highlights and a commit-type tally](./screenshot.png)
+**Use this when** an agent has one model role and a short prompt. Start here, and reach for the layered layout in [the blueprint](../../docs/blueprint.md) only when roles multiply or the prompt needs its own review.
+
+![Terminal output of the release-notes example](./screenshot.png)
+
+The system prompt is an inline string, the schema sits beside it, and the whole topology is one `chain`.
+
+## What You Need
+
+Nothing. The engine is a canned stub, so the example runs with no keys and no network. To go live, swap `make_stub_engine()` for `create_engine({...})`.
+
+## Flow
 
 ```text
 chain
@@ -19,13 +23,15 @@ chain
 └─ output     step
 ```
 
-The `output` row renders the release-notes markdown, and it's pure too.
-
-The engine is a canned stub, so the example runs with no keys and no network;
-swap `make_stub_engine()` for `create_engine({...})` to go live.
+The `output` row renders the release-notes markdown, and it is pure too.
 
 ## Run
 
 ```bash
 pnpm exec tsx examples/release-notes/main.ts
 ```
+
+## Read Next
+
+- [Blueprint](../../docs/blueprint.md): the layered layout for larger apps.
+- [Lesson 4: The Spine](../../docs/learn/04-the-spine.md).

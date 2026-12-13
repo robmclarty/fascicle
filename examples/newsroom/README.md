@@ -6,116 +6,68 @@ builder. This is a tour rather than a template: a real app needs the subset
 its problem calls for ([docs/blueprint.md](../../docs/blueprint.md),
 anti-pattern 8).
 
-![terminal output of the newsroom example: the described flow tree, the suspension at the editor gate, and the signed-off article with its cost line](./screenshot.png)
+![Terminal output of the newsroom example](./screenshot.png)
 
-The shape is three layers: model boundaries as leaves (`model_step`, plus one
-`model_call` where the shell wants the usage envelope), named arms composed
-from primitives (hardening, selection, verification), and a `chain` spine
-that sequences the arms with `ctx.call`, declaring each as `arm` metadata so
-`describe.diagram` draws the full tree below.
+## What It Teaches
+
+Use this when you've read about the primitives one at a time and want to see them working together, or when you're looking for the right tool for a job (retrying, falling back, taking a vote, pausing for a person) and want to see it in context.
+
+The example has three layers, and [docs/leaf-arm-spine.md](../../docs/leaf-arm-spine.md) explains the idea behind them. The leaves are the model boundaries, which are `model_step` calls plus one `model_call` where the shell wants the usage numbers. The arms are named pieces built from primitives, such as research that hardens itself against a failing page, a draft that is chosen from several, and a fact-check that needs agreement. The spine is a `chain` that runs the arms in order with `ctx.call`, and it lists each one as `arm` metadata so that `describe.diagram` can draw the whole tree.
+
+![A newsroom floor with its desks](../../docs/images/examples/newsroom.svg)
+
+*Leaves are the lit lamps, arms are the desks, and one `chain` runs overhead to carry the record from desk to desk.*
+
+## What You Need
+
+Nothing but pnpm and Node 24 or newer. The example runs without a key against a stub engine that routes each call by the start of its system prompt.
+
+## How to Run
+
+```bash
+pnpm exec tsx examples/newsroom/main.ts
+```
+
+## What You'll See
+
+The described flow tree, then the run itself. It suspends at the editor gate, and `main` resumes it with a canned approval, so you also see the signed-off article with its cost line (the screenshot above).
+
+The tree below keeps one row per composite. The real `describe` output is longer, because it also shows the plumbing inside `adversarial`, `ensemble_step`, and `consensus` (`scope`, `stash`, `use`, and the snapshot steps that feed them). Run the example to see all of it.
 
 ```text
 chain
-├─ inputs                                                        the corpus and the style guide
-│  └─ parallel                                                   gather sources and style at once
-│     ├─ corpus  branch                                          is the brief an update?
-│     │  ├─ then  prior_corpus                                   the prior coverage, no fetching
-│     │  └─ else  sequence                                       research, then widen the corpus
-│     │     ├─ research                                          compose: fetch and summarize urls
-│     │     │  └─ sequence                                       list the urls, then fetch each
-│     │     │     ├─ urls                                        every source for a fresh brief
-│     │     │     └─ map                                         each url, two in flight
-│     │     │        └─ checkpoint                               cache keyed on research:<url>
-│     │     │           └─ sequence                              fetch one page, then summarize it
-│     │     │              ├─ fallback                           fall back to the archived copy
-│     │     │              │  ├─ timeout                         give up after five seconds
-│     │     │              │  │  └─ retry                        two tries at the live page
-│     │     │              │  │     └─ fetch                     fetch the live page
-│     │     │              │  └─ fetch_archive                   read the page from the archive
-│     │     │              └─ pipe                               tag the summary with its source
-│     │     │                 └─ summarize                       a model summarizes the page
-│     │     └─ widen                                             loop: add sources, max 3 rounds
-│     │        ├─ chain
-│     │        │  ├─ more                                        a follow-up source if under three
-│     │        │  └─ output                                      step
-│     │        └─ guard  enough                                  stop at three sources
-│     └─ style  style_guide                                      the house style guide
+├─ inputs                      parallel: gather the corpus and the style guide at once
+│  ├─ corpus  branch           is the brief an update?
+│  │  ├─ then  prior_corpus    reuse the prior coverage, no fetching
+│  │  └─ else  sequence        research, then widen the corpus
+│  │     ├─ research           map: each url, two in flight; cached, timed out, retried, with an archive fallback
+│  │     └─ widen              loop: add sources, max 3 rounds
+│  └─ style  style_guide       the house style guide
 ├─ stage  gathered
-│  ├─ outline                                                    outline from the topic and sources
-│  │  └─ outline                                                 a model picks angle and sections
-│  ├─ article                                                    draft the article from the outline
-│  │  └─ adversarial                                             compose: until ship, max 3 rounds
-│  │     └─ loop
-│  │        ├─ scope
-│  │        │  ├─ stash
-│  │        │  │  └─ snapshot                                    step
-│  │        │  ├─ to_build_input                                 step
-│  │        │  ├─ sequence                                       prompt, then draft both voices
-│  │        │  │  ├─ draft_prompt                                add any critique to the prompt
-│  │        │  │  └─ ensemble_step                               compose: keep the best-judged voice
-│  │        │  │     └─ scope
-│  │        │  │        ├─ stash
-│  │        │  │        │  └─ parallel
-│  │        │  │        │     ├─ formal  draft_formal            a model drafts in a formal voice
-│  │        │  │        │     └─ breezy  draft_breezy            a model drafts in a breezy voice
-│  │        │  │        ├─ ensemble_step_to_pairs                step
-│  │        │  │        ├─ map
-│  │        │  │        │  └─ scope
-│  │        │  │        │     ├─ stash
-│  │        │  │        │     │  └─ ensemble_step_item_snapshot  step
-│  │        │  │        │     ├─ ensemble_step_extract_value     step
-│  │        │  │        │     ├─ sequence                        judge the text of one draft
-│  │        │  │        │     │  ├─ to_text                      just the draft's body
-│  │        │  │        │     │  └─ style_judge                  a model scores the style
-│  │        │  │        │     └─ use
-│  │        │  │        └─ use
-│  │        │  └─ use
-│  │        └─ guard  scope
-│  │           ├─ stash
-│  │           │  └─ snapshot                                    step
-│  │           ├─ extract_candidate                              step
-│  │           ├─ sequence                                       critique the winning draft
-│  │           │  ├─ critique_prompt                             hand the critic the body
-│  │           │  └─ critique                                    a model says ship or revise
-│  │           └─ use
-│  ├─ verified                                                   fact-check the article body
-│  │  └─ consensus                                               compose: all three ok, max 2 rounds
-│  │     └─ loop
-│  │        ├─ scope
-│  │        │  ├─ stash
-│  │        │  │  └─ snapshot                                    step
-│  │        │  ├─ extract_input                                  step
-│  │        │  ├─ parallel
-│  │        │  │  ├─ first  check_1                              a model checks the claims
-│  │        │  │  ├─ second  check_2                             a model checks the claims
-│  │        │  │  └─ third  check_3                              a model checks the claims
-│  │        │  └─ use
-│  │        └─ guard  agree                                      step
-│  └─ headline                                                   title plus usage for the cost line
-│     └─ headline                                                a model_call, envelope and all
+│  ├─ outline                  a model picks the angle and the sections
+│  ├─ article                  adversarial: draft, critique, until ship, max 3 rounds
+│  │  ├─ build                 sequence: ensemble_step keeps the best-judged of a formal and a breezy draft
+│  │  └─ critique              a model says ship or revise
+│  ├─ verified                 consensus: three fact-checkers must agree, max 2 rounds
+│  └─ headline                 a model_call that returns usage for the cost line
 └─ stage  editorial
-   ├─ signed                                                     resumed via run.until_suspended
-   │  └─ editor_signoff                                          suspend: await editor sign-off
-   └─ output                                                     step
+   ├─ signed                   suspend: wait for the editor to sign off
+   └─ output                   render the article with its cost line
 ```
 
 The `gathered` stage narrows the record to the brief, corpus, and style, and
 the chain's `output` step renders the article markdown with its cost line.
 
-Some vocabulary is deliberately absent from the builder: `scope`/`stash`/`use`
-(the low-level state primitives `chain` supersedes, which the tree shows only
-as the plumbing inside `adversarial`, `ensemble_step`, and `consensus`),
-`tournament` and plain `ensemble` (pick-best variants; see
-[ensemble-judge](../ensemble-judge/)), and the self-improvement pair
-`improve`/`learn` (see [improve](../improve/) and [learn](../learn/), where
-`learn` runs over recorded trajectories, never in the request path).
+Some vocabulary is deliberately absent from the builder. `chain` supersedes
+the low-level state primitives `scope`, `stash`, and `use`, so they appear in
+the full tree only as plumbing inside `adversarial`, `ensemble_step`, and
+`consensus`. `tournament` and plain `ensemble` are pick-best variants (see
+[ensemble-judge](../ensemble-judge/)). The self-improvement pair `improve` and
+`learn` is also left out (see [improve](../improve/) and [learn](../learn/),
+where `learn` runs over recorded trajectories, never in the request path).
 
-The example runs keyless against a stub engine routed by system-prompt
-prefix. The run suspends at the editor gate, and `main` resumes it with
-canned approval.
+## Read Next
 
-## Run
-
-```bash
-pnpm exec tsx examples/newsroom/main.ts
-```
+- [docs/leaf-arm-spine.md](../../docs/leaf-arm-spine.md) explains the three layers.
+- [docs/composition.md](../../docs/composition.md) and [docs/advanced-composition.md](../../docs/advanced-composition.md) cover each primitive that appears above.
+- [Lesson 4, The Spine](../../docs/learn/04-the-spine.md) teaches `chain` step by step.

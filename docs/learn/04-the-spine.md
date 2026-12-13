@@ -6,6 +6,10 @@ lesson introduces `chain`, the tool for that moment, and a small vocabulary
 (leaf, arm, and spine) for the shape that almost every real Fascicle flow grows
 into. About twenty minutes.
 
+![A bucket brigade beside a spine of named vertebrae](../images/learn/plate-04-the-spine.svg)
+
+*A chain is a spine with one named binding per vertebra, so a late step can read any earlier value without every step copying the whole bucket forward.*
+
 ## The Bucket Brigade
 
 Say you want a report on a pair of numbers that mentions the pair itself, its
@@ -97,9 +101,9 @@ error TS2353: Object literal may only specify known properties, and 'a' does not
 ```
 
 The type in each error is a note that tells you the fix, which is to say what
-goes in. You'll also see chains opened the other way in Fascicle's own
-docs, as `chain<Pair, 'pair'>('pair')`, which means exactly the same thing, and
-as `chain<Pair>()`, which names the input `input` instead of `pair`.
+goes in. You'll also see chains opened the other way in Fascicle's own docs,
+as `chain<Pair, 'pair'>('pair')`, which means exactly the same thing, and as
+`chain<Pair>()`, which names the input `input` instead of `pair`.
 
 ## Sequence or Chain?
 
@@ -111,9 +115,9 @@ the step right before it?
 - If any step needs something older (the original input, or two earlier results
   together), use `chain`.
 
-That's the whole rule. Fascicle's docs call it "fan-in decides," because the
-moment two earlier values have to come together in one place, you want them to
-have names.
+That's the whole rule. Fascicle's docs call it "fan-in decides." Fan-in means
+two or more earlier values flow into one step, and the moment that happens, you
+want those values to have names.
 
 ## Leaves, Arms, and a Spine
 
@@ -130,9 +134,9 @@ up with. It has three layers:
   it steers the whole job rather than hardening one piece of it.
 
 Read a well-shaped flow from the top and the spine tells the story. Each binding
-is a chapter, and the arms and leaves underneath it are the details. When you want
-the full treatment, [Leaves, Arms, Spine](../leaf-arm-spine.md) is the guide
-behind this idea.
+is a chapter, and the arms and leaves underneath it are the details. When you
+want the full treatment, [Leaves, Arms, Spine](../leaf-arm-spine.md) is the
+guide behind this idea.
 
 ## Another Way to Write It
 
@@ -150,17 +154,19 @@ const report_direct = step('report', async (pair: Pair, ctx) => {
 
 Every step's function gets a second argument, `ctx`, and `ctx.call(add, pair)`
 runs another step from inside the body. Use it instead of calling `add.run`
-yourself, because `ctx.call` keeps the run visible to the viewer and passes
-along cancellation. The `{ arm: add }` option tells `describe` that this body
-uses `add`, so the diagram still shows it:
+yourself, because `ctx.call` lets Fascicle keep track of the step it runs, so
+Fascicle can stop it on Ctrl-C and draw it in the viewer that you'll meet in
+[lesson 7](./07-watch-it-run.md). The `{ arm: add }` option tells `describe`
+the steps that this body calls, which here is just `add`, so the diagram still
+shows it:
 
 ```text
 report  step
 └─ add  step
 ```
 
-(The option is called `arm` because the steps that a body runs are usually
-composed pieces, but any step works.)
+(The option is called `arm` because the steps that a body calls are usually
+composed pieces, the arms from the section above, but any step works.)
 
 Same answer, different feel. The chain puts the shape on display, and the
 direct style reads like the code you already write. Both are first-class, and

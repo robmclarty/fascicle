@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" role="img" aria-labelledby="myc-title myc-desc">
-  <title id="myc-title">fascicle — a substrate for agents</title>
-  <desc id="myc-desc">Three mushrooms — model_call, step, and tool — fruit from a shared mycelium network in the soil. Each mushroom is a Step&lt;i, o&gt;; the threads weaving them together are compositions.</desc>
+  <title id="myc-title">Fascicle, a substrate for agents</title>
+  <desc id="myc-desc">Three mushrooms fruit from a shared mycelium network in the soil. The first is model_call, a call to a language model. The second is step, a plain function. The third is parallel, a cluster of steps that run side by side and together make one step. Each mushroom is a Step&lt;i, o&gt;, and the threads weaving them together are compositions. The tools a model uses are not mushrooms of their own, because a tool is handed to a model call rather than run as a step.</desc>
 
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -39,9 +39,9 @@
     <style>
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-      .label    { font-size: 12px; font-weight: 700; fill: #2c1d10; letter-spacing: 0.02em; }
-      .sublabel { font-size: 10px; fill: #6b4f2e; font-style: italic; }
-      .caption  { font-size: 12.5px; fill: #2c1d10; }
+      .label    { font-size: 14px; font-weight: 700; fill: #2c1d10; letter-spacing: 0.02em; }
+      .sublabel { font-size: 13px; fill: #6b4f2e; font-style: italic; }
+      .caption  { font-size: 13px; fill: #2c1d10; }
       .stem-fill { fill: #f1e1be; }
       .stroke-dark { stroke: #2c1d10; }
       .gill { stroke: #6b4a28; stroke-width: 0.55; opacity: 0.7; stroke-linecap: round; }
@@ -82,9 +82,9 @@
 
   <g class="myc-thick" stroke-width="2.1">
     <path id="myc-arc-mc-step"       d="M 180 222 C 240 240, 320 252, 380 248 S 420 240, 440 232"/>
-    <path id="myc-arc-step-tool"     d="M 440 232 C 500 244, 560 256, 620 252 S 680 240, 700 222"/>
+    <path id="myc-arc-step-par"     d="M 440 232 C 500 244, 560 256, 620 252 S 680 240, 700 222"/>
     <path id="myc-arc-mc-step-deep"  d="M 180 224 C 250 268, 360 296, 440 244"/>
-    <path id="myc-arc-tool-step-deep" d="M 700 224 C 630 268, 520 296, 440 244"/>
+    <path id="myc-arc-par-step-deep" d="M 700 224 C 630 268, 520 296, 440 244"/>
   </g>
   <g class="myc-mid" stroke-width="1.3">
     <path d="M 180 226 C 250 248, 330 260, 440 240"/>
@@ -181,26 +181,26 @@
                dur="2.3s" begin="3.1s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- step reaches out to tool (top arc, forward) -->
+    <!-- step reaches out to parallel (top arc, forward) -->
     <circle r="1.9" fill="#fff5d6" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="2.9s" begin="1.7s" repeatCount="indefinite">
-        <mpath href="#myc-arc-step-tool"/>
+        <mpath href="#myc-arc-step-par"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1"
                dur="2.9s" begin="1.7s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- tool answers back to step (top arc, reversed) -->
+    <!-- parallel answers back to step (top arc, reversed) -->
     <circle r="1.7" fill="#ffe9a6" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="2.5s" begin="4.6s" repeatCount="indefinite"
                      calcMode="linear" keyPoints="1;0" keyTimes="0;1">
-        <mpath href="#myc-arc-step-tool"/>
+        <mpath href="#myc-arc-step-par"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1"
                dur="2.5s" begin="4.6s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- deeper, slower thread: step → model_call (lower arc, reversed) -->
+    <!-- deeper, slower thread: step to model_call (lower arc, reversed) -->
     <circle r="1.5" fill="#f5d989" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="3.7s" begin="5.0s" repeatCount="indefinite"
                      calcMode="linear" keyPoints="1;0" keyTimes="0;1">
@@ -210,7 +210,7 @@
                dur="3.7s" begin="5.0s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- deeper return: model_call → step (lower arc, forward) -->
+    <!-- deeper return: model_call to step (lower arc, forward) -->
     <circle r="1.5" fill="#ffe9a6" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="3.1s" begin="8.3s" repeatCount="indefinite">
         <mpath href="#myc-arc-mc-step-deep"/>
@@ -219,20 +219,20 @@
                dur="3.1s" begin="8.3s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- deeper, slower thread: step → tool (lower arc, reversed) -->
+    <!-- deeper, slower thread: step to parallel (lower arc, reversed) -->
     <circle r="1.5" fill="#f5d989" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="3.3s" begin="6.9s" repeatCount="indefinite"
                      calcMode="linear" keyPoints="1;0" keyTimes="0;1">
-        <mpath href="#myc-arc-tool-step-deep"/>
+        <mpath href="#myc-arc-par-step-deep"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.1;0.9;1"
                dur="3.3s" begin="6.9s" repeatCount="indefinite"/>
     </circle>
 
-    <!-- deeper return: tool → step (lower arc, forward) -->
+    <!-- deeper return: parallel to step (lower arc, forward) -->
     <circle r="1.5" fill="#ffe9a6" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="3.5s" begin="10.4s" repeatCount="indefinite">
-        <mpath href="#myc-arc-tool-step-deep"/>
+        <mpath href="#myc-arc-par-step-deep"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.1;0.9;1"
                dur="3.5s" begin="10.4s" repeatCount="indefinite"/>
@@ -249,7 +249,7 @@
     <circle r="1.1" fill="#f3d28a" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="4.3s" begin="6.5s" repeatCount="indefinite"
                      calcMode="linear" keyPoints="1;0" keyTimes="0;1">
-        <mpath href="#myc-arc-step-tool"/>
+        <mpath href="#myc-arc-step-par"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;0.65;0.65;0" keyTimes="0;0.12;0.88;1"
                dur="4.3s" begin="6.5s" repeatCount="indefinite"/>
@@ -258,14 +258,14 @@
     <!-- a long, slow wanderer that overlays both top arcs -->
     <circle r="1.3" fill="#fff5d6" opacity="0" filter="url(#pulse-glow)">
       <animateMotion dur="5.9s" begin="9.7s" repeatCount="indefinite">
-        <mpath href="#myc-arc-step-tool"/>
+        <mpath href="#myc-arc-step-par"/>
       </animateMotion>
       <animate attributeName="opacity" values="0;0.8;0.8;0" keyTimes="0;0.1;0.9;1"
                dur="5.9s" begin="9.7s" repeatCount="indefinite"/>
     </circle>
   </g>
 
-  <!-- Mushroom 1: model_call — tall ochre, morel/chanterelle silhouette -->
+  <!-- Mushroom 1: model_call, tall ochre, morel/chanterelle silhouette -->
   <g transform="translate(180, 0)">
     <path d="M -7 215 Q -11 188, -8 158 L 8 158 Q 11 188, 7 215 Z"
           class="stem-fill stroke-dark" stroke-width="1.2"/>
@@ -294,7 +294,7 @@
     </g>
   </g>
 
-  <!-- Mushroom 2: step — classic dome, burgundy with cream spots -->
+  <!-- Mushroom 2: step, classic dome, burgundy with cream spots -->
   <g transform="translate(440, 0)">
     <path d="M -10 215 Q -13 184, -10 158 L 10 158 Q 13 184, 10 215 Z"
           class="stem-fill stroke-dark" stroke-width="1.3"/>
@@ -324,7 +324,7 @@
     </g>
   </g>
 
-  <!-- Mushroom 3: tool — small sage cluster -->
+  <!-- Mushroom 3: parallel, a sage cluster of steps from one base -->
   <g transform="translate(700, 0)">
     <g transform="translate(-22, 0)">
       <path d="M -5 215 Q -6 196, -4 178 L 4 178 Q 6 196, 5 215 Z"
@@ -380,20 +380,20 @@
   </g>
 
   <g class="mono">
-    <text x="180" y="38" text-anchor="middle" class="label">model_call</text>
-    <text x="180" y="52" text-anchor="middle" class="sublabel">an LLM call</text>
-
-    <text x="440" y="38" text-anchor="middle" class="label">step</text>
-    <text x="440" y="52" text-anchor="middle" class="sublabel">a plain function</text>
-
-    <text x="700" y="38" text-anchor="middle" class="label">tool</text>
-    <text x="700" y="52" text-anchor="middle" class="sublabel">a tool call</text>
+    <text x="180" y="36" text-anchor="middle" class="label">model_call</text>
+    <text x="440" y="36" text-anchor="middle" class="label">step</text>
+    <text x="700" y="36" text-anchor="middle" class="label">parallel</text>
+  </g>
+  <g class="sans">
+    <text x="180" y="55" text-anchor="middle" class="sublabel">a call to a model</text>
+    <text x="440" y="55" text-anchor="middle" class="sublabel">a plain function</text>
+    <text x="700" y="55" text-anchor="middle" class="sublabel">steps side by side</text>
   </g>
 
   <rect y="380" width="880" height="30" fill="#f3e9cc"/>
   <line x1="0" y1="380" x2="880" y2="380" stroke="#8a6536" stroke-width="0.5" opacity="0.6"/>
 
   <text x="440" y="400" text-anchor="middle" class="sans caption">
-    a substrate for agents — every mushroom is a <tspan class="mono" font-weight="700">Step&lt;i, o&gt;</tspan>, every thread is a composition
+    a substrate for agents: every mushroom is a <tspan class="mono" font-weight="700">Step&lt;i, o&gt;</tspan>, and every thread is a composition
   </text>
 </svg>

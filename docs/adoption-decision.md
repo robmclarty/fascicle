@@ -25,16 +25,24 @@ agent layer (`ToolLoopAgent`, `WorkflowAgent`, `HarnessAgent`) is enough on its
 own.
 
 That default is no longer the only path, and the difference matters for the
-argument below. Providers plug in at one of three depths, and five of the eight
-(`anthropic`, `openai`, `openrouter`, `lmstudio`, `ollama`) can be switched to
-`transport: 'native'`, which is raw HTTP, hand-rolled streaming, and no
-`@ai-sdk/*` package in the path. Only `google` and `bedrock` are AI-SDK-only, and
-`claude_cli` is a subprocess that was always outside it. The same
-tool loop, retry, salvage, cost, and trajectory sit above both depth-1 kinds, so
-the transport swaps without the loop changing. And the swap goes all the way
-down. `generate.ts` imports the `ai_sdk` transport module dynamically, on the
-first `ai_sdk` call, so `ai` stays off the dependency graph of a native-only
-install entirely. "Uninstall `ai`" is real today, not aspirational.
+argument below. Fascicle reaches a model in one of three ways, which this page
+calls depths:
+
+1. **Through the AI SDK.** The `ai` package and its `@ai-sdk/*` provider
+   packages do the talking. This is the default.
+2. **Over native HTTP.** Fascicle sends the request itself, with hand-rolled
+   streaming, and no `@ai-sdk/*` package sits in the path.
+3. **Through a subprocess.** The `claude_cli` provider runs the `claude` program
+   and reads what it prints. It was always outside the AI SDK.
+
+Five of the eight providers (`anthropic`, `openai`, `openrouter`, `lmstudio`,
+`ollama`) can be switched to `transport: 'native'`. Only `google` and `bedrock`
+are AI-SDK-only. The same tool loop, retry, salvage, cost, and trajectory sit
+above the first two depths, so the transport swaps without the loop changing. And
+the swap goes all the way down. `generate.ts` imports the `ai_sdk` transport
+module dynamically, on the first `ai_sdk` call, so `ai` stays off the dependency
+graph of a native-only install entirely. "Uninstall `ai`" is real today, not
+aspirational.
 
 ## What You Are Actually Buying
 
@@ -133,7 +141,7 @@ common shapes and how they decompose:
 | Adversarial code reviewer (propose, critique, revise until a judge accepts) | `adversarial({ build, critique, accept })` |
 | Bug fixer pairing a builder with an independent reviewer | a builder step behind a reviewer `loop`, or `sequence` plus `adversarial` |
 | Knowledge-base concierge (retrieval, memory, external tools, chat) | tool loops over `mcp_client` tools, retrieval as plain steps, wired with `sequence`/`branch` |
-| Long-horizon overnight builder (runs for hours, survives restarts) | `loop` plus `checkpoint`, with `suspend`/`resume` for durability opted in per step |
+| Long-horizon overnight builder (runs for hours, survives restarts) | `loop` plus `checkpoint`, wrapped in `durable` with a store, so a fresh process can pick the run up (see [durable-runs.md](./durable-runs.md)) |
 | A fleet of simulator variations, then adjudicated | `ensemble_step` or `consensus` over `parallel`, with a scoring reducer |
 | A one-prompt classifier or extractor (markdown prompt, zod output) | `define_agent` from `fascicle/agents`, which folds a prompt file plus a schema into a `Step` |
 | A stage that tunes itself against a scored fixture set | `improve` online, or `learn` offline over recorded trajectories |
@@ -188,8 +196,7 @@ its design quality. If you're evaluating it seriously, name them:
 What makes these survivable is the shape of the thing:
 
 - It's Apache-2.0 and public, so a fork is always available as an escape hatch.
-- It's small and readable (one package, roughly 28k lines of code with tests and
-  comments excluded, and a mutation-tested core), and a *library*, not a
+- It's small and readable (one package with a mutation-tested core), and a *library*, not a
   framework. Because every unit is a substitutable `Step`, you can excise it
   one piece at a time instead of being locked into a lifecycle.
 - **Consume it as an ordinary published dependency.** Pin a reviewed version from
@@ -229,14 +236,14 @@ is my bet that containment is cheaper than absorption over time.
 
 ## Further Reading
 
-- [comparison.md](./comparison.md) — the six axes, and where each neighbor
+- [comparison.md](./comparison.md) for the six axes, and where each neighbor
   (LangChain, Mastra, Strands, OpenAI Agents SDK, Inngest AgentKit) sits on them.
-- [concepts.md](./concepts.md) — step-as-value, run context, trajectories.
-- [providers.md](./providers.md) — the three integration depths, the `transport`
+- [concepts.md](./concepts.md) for step-as-value, run context, trajectories.
+- [providers.md](./providers.md) for the three integration depths, the `transport`
   switch, and the per-provider capability matrix.
-- [blueprint.md](./blueprint.md) — the standard app architecture, once you decide
+- [blueprint.md](./blueprint.md) for the standard app architecture, once you decide
   to adopt.
-- [leaf-arm-spine.md](./leaf-arm-spine.md) — the three-layer shape that
+- [leaf-arm-spine.md](./leaf-arm-spine.md) for the three-layer shape that
   well-factored flows converge on, and the decision rules for each layer.
-- [SECURITY.md](../SECURITY.md) — the supply-chain posture and its honest residual
+- [SECURITY.md](../SECURITY.md) for the supply-chain posture and its honest residual
   risks.

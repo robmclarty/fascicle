@@ -7,6 +7,10 @@ picking the right primitive at each one. The canonical worked example is
 once, each in its suggested role; the app-scale versions are the reference apps under
 [examples/](../examples/).
 
+![A creature with a spine, arms, and leaves](./images/leaf-arm-spine-creature.svg)
+
+*A flow is built like an animal. One `chain` spine carries the typed record, arms such as `retry` and `ensemble_step` do the work, and every glowing fingertip is a model call to spend sparingly.*
+
 | Layer | What it is | Built from |
 | --- | --- | --- |
 | **Leaf** | one boundary, so a model role, a tool, or a pure function | `model_step`, `model_call`, `step`, `define_agent` |
@@ -105,13 +109,15 @@ Dispatch ignores the metadata, since the body's `ctx.call` is what runs the arm,
 and `describe` renders the arm's subtree as the binding's child, so your printed
 tree shows the whole topology without running anything.
 
-The rule for spine versus straight pipe is that **fan-in decides**. The moment any
-step needs a value that isn't its immediate predecessor's output (the brief
-three steps back, two arms' results combined), you're at spine level and
-`chain` is the tool. A linear pipe where each step consumes exactly the
-previous output is an arm-level `sequence`, and forcing it into a chain is
-ceremony. In practice, a step that needs only step N-1 keeps you in `sequence`, and
-the first step that needs N-2 moves you to `chain`.
+The rule for spine versus straight pipe is about how far back a step has to
+look. A step that needs only the output of the step just before it keeps you in
+a plain `sequence`. Once a step needs something from earlier than the step just
+before it (the brief three steps back, or two arms' results combined), use
+`chain`, because a chain lets any binding read any earlier binding by name, and a `sequence` doesn't. A
+linear pipe where each step consumes exactly the previous output is an
+arm-level `sequence`, and forcing it into a chain is ceremony. In practice, a
+step that needs only step N-1 stays in `sequence`, and the first step that needs
+N-2 moves you to `chain`.
 
 ## The Shape, End to End
 
@@ -151,9 +157,67 @@ export function build_flow(engine: Engine): Step<string, string> {
 }
 ```
 
-`describe(build_flow(engine))` prints this same structure as a tree. The chain
-comes first with its plan, then each binding with its arm's subtree nested
-beneath it, down to the leaves that carry their role ids. The full-size
+`describe(build_flow(engine))` prints this same structure as a tree, without
+running anything. Here's what it prints for the flow above (the step ids such as
+`chain_1` and `sequence_1` are numbered by `describe` for steps that you didn't
+name):
+
+```text
+chain(chain_1)
+  input: "url"
+  plan: ["summary", "verified", "output"]
+  step(summary)
+    sequence(sequence_1)
+      step(fetch)
+      timeout(timeout_1)
+        ms: 30000
+        retry(retry_1)
+          max_attempts: 2
+          backoff_ms: 1000
+          max_delay_ms: 30000
+          jitter: true
+          step(summarize)
+            has_tools: false
+            has_schema: false
+            has_project: true
+            has_prepare_step: false
+            system: "app/summarize"
+  step(verified)
+    consensus(compose_1)
+      parts: { first: [0, 0, 2, 0], second: [0, 0, 2, 1] }
+      loop(loop_1)
+        max_rounds: 2
+        scope(scope_1)
+          stash(stash_1)
+            key: "state"
+            step(snapshot)
+          step(extract_input)
+          parallel(parallel_1)
+            keys: ["first", "second"]
+            step(check_1)
+              has_tools: false
+              has_schema: true
+              has_project: true
+              has_prepare_step: false
+              system: "app/check"
+            step(check_2)
+              has_tools: false
+              has_schema: true
+              has_project: true
+              has_prepare_step: false
+              system: "app/check"
+          use(use_1)
+            keys: ["state"]
+        step(agree)
+  step(output)
+```
+
+Read it from the top. The chain comes first, and its plan lists the
+bindings in the order they'll run. Under each binding sits its arm's subtree: `summary` holds the
+`sequence` that fetches, then retries and times out the `summarize` leaf, and
+`verified` holds the `consensus` with its two `check` leaves. Each leaf carries
+its role id (`app/summarize`, `app/check`), which is the same key that
+`make_stub_engine` routes on in a test, so you can't mistake one leaf for another. The full-size
 version of this shape is newsroom's brief-to-article flow; the app-scale
 versions are change-triage (minimal spine, one leaf), pr-improve (branching
 between chains), amplify (a loop whose carry-state rides the spine's

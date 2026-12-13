@@ -1,6 +1,6 @@
 # Viewer
 
-A minimal in-repo dashboard that shows you a Fascicle run as it executes, or
+A small dashboard that ships in the `fascicle` package and shows you a Fascicle run as it executes, or
 after the fact. It reads the trajectory you already log, over either of two
 transports (file-tail and HTTP push), and draws the flow as a run canvas, a
 picture where the composition is dim geometry and the run is amber light that
@@ -11,6 +11,10 @@ using `filesystem_logger` (or, opt-in, `http_logger`) exactly as you do today,
 and the viewer is a separate process that reads what you already write. The
 canvas ships compiled inside the package, so running it stays one command with
 nothing for you to build.
+
+![A flight recorder replaying a run](./images/flight-recorder.svg)
+
+*The viewer replays one trajectory on two tracks, with the canvas showing what ran and the turn inspector showing what was said.*
 
 ## Quickstart
 
@@ -24,6 +28,13 @@ pnpm exec tsx examples/viewer-demo/main.ts
 pnpm fascicle-viewer .trajectory.jsonl
 # → http://127.0.0.1:4242
 ```
+
+That `pnpm fascicle-viewer` form is for a checkout of this repo, where a root
+script runs the viewer. (`node dist/bin/fascicle-viewer.js` does the same once
+the repo is built.) In a project that installs `fascicle`, the bin is linked
+for you, so run `pnpm exec fascicle-viewer .trajectory.jsonl` instead. The
+rest of this page writes the installed form, and you can swap in the
+repo form when you work here.
 
 [`examples/viewer-demo/main.ts`](../examples/viewer-demo/main.ts) writes
 `.trajectory.jsonl` through `filesystem_logger`, and any flow of your own that

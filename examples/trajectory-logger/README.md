@@ -1,15 +1,18 @@
 # trajectory-logger
 
-Observe a run via `filesystem_logger` plus a custom sink. Two loggers are
-wired into the same run: the packaged `filesystem_logger` writes one JSON
-object per line to a file, and an in-memory `TrajectoryLogger` captures
-events so the harness can assert on them. Composing loggers is a matter of
-forwarding each call to both sinks, because the `TrajectoryLogger` type is a
-plain object.
+**What it teaches:** how to send one run's events to two places at once, a file and an in-memory sink.
 
-![terminal output of the trajectory-logger example: the flow result, the captured span names, and the JSONL line count](./screenshot.png)
+**Use this when** you want to write your own logger, or you want to keep a run's record so a test can check it.
 
-Every step is a deterministic stub: no engine layer, no network, no LLM calls.
+![Terminal output of the trajectory-logger example](./screenshot.png)
+
+Two loggers watch the same run. The packaged `filesystem_logger` writes one JSON object per line to a file. An in-memory `TrajectoryLogger` keeps the events, so the program can check them. To compose loggers, forward each call to both sinks. A `TrajectoryLogger` is a plain object, so this takes only a few lines.
+
+Every step is a deterministic stub, so there is no engine, no network, and no model call.
+
+## What You Need
+
+Nothing.
 
 ## Flow
 
@@ -24,3 +27,8 @@ sequence      each node opens a span that both loggers see
 ```bash
 pnpm exec tsx examples/trajectory-logger/main.ts
 ```
+
+## Read Next
+
+- [Concepts](../../docs/concepts.md#trajectories): what a trajectory records.
+- [Lesson 7: Watch It Run](../../docs/learn/07-watch-it-run.md).

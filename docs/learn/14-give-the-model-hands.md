@@ -14,6 +14,10 @@ replaces anything. Then you'll read back exactly what the model was sent.
 You still don't need a key. A stand-in plays the model again, but this one keeps
 Fascicle's real tool loop, so your tools really run. About thirty minutes.
 
+![Hands asking for tools across a counter](../images/learn/plate-14-hands-and-tools.svg)
+
+*The model asks across the counter and the program does the work, with every tool defined by a name, a description, and a schema, writing locked behind approval, and a punch card that caps the turns.*
+
 ## A Tool Is a Function the Model Can Ask For
 
 Make a `notes` folder in your workbench, and put one note in it,
@@ -482,6 +486,43 @@ Then pass it to `build_helper(engine, model, ask_a_person)` in place of
 `say_no`. Pressing Enter on its own counts as a no, so the safe answer is the
 easy one.
 
+## Tools You Don't Have to Write
+
+Every tool in this lesson was one that you wrote. You won't always have to.
+Two kinds of tools come ready-made, and both kinds are the same `Tool` values
+that `list_notes` and `read_note` are, so everything you learned here (the
+loop, `max_steps`, tool errors, and approval) still applies.
+
+The first kind comes from an MCP server. MCP, the Model Context Protocol, is a
+shared way for programs to offer tools to a model, and a lot of programs
+already speak it: file systems, issue trackers, databases, and browsers among
+them. `mcp_client` from `fascicle/mcp` connects to one of those servers and
+gives you back its tools as a list that you pass to `tools` the same way you
+passed your own. It also gives you a `close` function, which ends the
+connection when you're done. Two of its options matter as soon as you use it:
+
+- **`name_prefix`** puts a few letters in front of each tool's name, so two
+  servers that both have a tool called `search` don't collide in one call.
+- **`needs_approval`** holds the server's tools for a yes before they run,
+  through the same `on_tool_approval` handler that guarded `write_note`. Set
+  it to `true` to hold every tool, or hand it a function that decides for
+  each one. You didn't write that server's code, so asking first is a good
+  default.
+
+MCP needs one more package, `@modelcontextprotocol/sdk`, and if it's missing,
+the error tells you the command that installs it.
+[mcp.md](../mcp.md) covers the rest, including how to run a flow of your own
+as an MCP server, so that other programs can call it.
+
+The second kind is the web. `web_tools` from `fascicle/web` gives you
+`web_fetch`, a tool that reads a page, which needs no key and no setup. Hand it
+a search backend too (`searxng_search` for a SearXNG server that you run, or
+`brave_search` with a Brave Search key), and you get `web_search` as well.
+Whatever a page says was written by a stranger, and a model can be talked into
+following it. [web.md](../web.md) explains that risk and the defenses against
+it, starting with `allow_hosts`, which limits the sites that `web_fetch` can
+reach.
+
 ## Where to Go Next
 
 You know enough now to build real tools, and the rest of Fascicle's docs will
@@ -498,6 +539,18 @@ read differently than they would have this morning.
 - [web.md](../web.md) has two tools that you don't have to write, one that
   fetches a page and one that searches the web, and you import them from
   `fascicle/web`.
+- [mcp.md](../mcp.md) connects your flows to MCP servers, in both
+  directions.
+- [human-in-the-loop.md](../human-in-the-loop.md) puts a person in the middle
+  of a run, to approve a tool call or answer a question.
+- [durable-runs.md](../durable-runs.md) saves a run as it goes, so it can stop,
+  wait as long as it has to, and pick up in a different process.
+- [protocols.md](../protocols.md) explains what ACP, MCP, and A2A are each for,
+  and helps you pick one.
+- [acp.md](../acp.md) runs your program as the AI assistant inside an editor
+  like Zed.
+- [a2a.md](../a2a.md) lets your agent call other agents, and be called by
+  them, across a network.
 - [testing.md](../testing.md) covers the four stand-in engines in depth.
 - [troubleshooting.md](../troubleshooting.md) maps errors to their causes.
 - [examples/release-notes/](../../examples/release-notes/) is a whole agent in
@@ -546,9 +599,7 @@ is still there afterwards, and that the tool error reached the model.
 - `capture` records what each model turn sent, and `captured_turns` reads it
   back.
 
-That's the course. You started with a function that added two numbers, and
-you've finished with a model-backed tool that you'll use tomorrow, a model that
-can call your own code, a method for turning ideas into flows, and a shared
-vocabulary with your agent. Go build something.
+Every run so far has finished while you watched. The last lesson makes one
+wait for a person, and survive a restart while it waits.
 
-[← Grow into the Blueprint](./13-grow-into-the-blueprint.md) · [Back to the course map](./README.md)
+[← Grow into the Blueprint](./13-grow-into-the-blueprint.md) · [Pause and Pick Up Later →](./15-pause-and-pick-up-later.md)

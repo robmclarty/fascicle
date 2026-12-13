@@ -3,8 +3,9 @@
 Fascicle is a library that wires LLM calls, tool calls, and subprocesses into
 typed workflows. That puts it on the path of API credentials, model output, and
 a spawned child process (the `claude_cli` provider's, or a shell command that a
-coding agent runs through `fascicle/acp`), so the security model below is worth
-reading before you wire it into anything sensitive.
+coding agent runs through `fascicle/acp`). With `fascicle/a2a` it can also be a
+server that other programs reach over the network. So the security model below
+is worth reading before you wire it into anything sensitive.
 
 ## Reporting a vulnerability
 
@@ -44,11 +45,17 @@ Pin a version you have reviewed and upgrade deliberately.
   [docs/configuration.md](./docs/configuration.md).
 - **Credentials are not persisted or logged by Fascicle.** They live only in the
   engine config you construct and are handed to the underlying provider SDK.
-- **Trajectory and checkpoint files are sensitive.** They capture prompts, model
-  output, and tool inputs/outputs in plain text. The bundled `filesystem_logger`
-  and `filesystem_store` adapters write unencrypted files to disk; treat their
-  output paths like any other secret-bearing artifact and keep them out of
-  version control. `filesystem_session_store` from `fascicle/acp` keeps whole
+- **Trajectories and every store are sensitive.** A trajectory records the
+  prompts, the model's output, and what each tool was given and gave back, all
+  in plain text. A store holds the same kind of data, because a checkpoint or
+  a durable run keeps the values that passed between steps. None of the
+  bundled adapters encrypts anything. `filesystem_logger` and
+  `filesystem_store` write plain files to disk, `sqlite_store` writes them
+  into one database file, `memory_store` keeps them in the process,
+  `object_store` puts them in your bucket, and `sqlite_task_store` from
+  `fascicle/a2a` keeps every A2A task's messages. Guard each of those the way
+  you'd guard any file that holds a secret, keep the local ones out of version
+  control, and lock down who can read the bucket. `filesystem_session_store` from `fascicle/acp` keeps whole
   conversations the same way, in files that only their owner can read. A
   stored session holds each turn as the client saw it, so it holds the file
   contents the model read, the diffs it wrote, and the output of the commands
@@ -105,6 +112,10 @@ and `search` read files, `write_file` and `edit_file` change them, and
 anything it reads (a README, a code comment, the output of a command) can try
 to steer it. So treat whatever the tools can reach as something a prompt
 injection can reach too.
+
+![The workspace drawn as a walled garden](./docs/images/walled-garden.svg)
+
+*Containment binds the file tools only: `run_command` walks out through an open gate, and `web_fetch` crosses to public hosts but never back to your own network.*
 
 - **The file tools stay inside the workspace.** A path is allowed only when its
   real path, with every symlink resolved, lands under the session's `cwd` or
@@ -166,7 +177,7 @@ injection can reach too.
   fetches a page or an issue is one more way for a prompt injection to reach
   it.
 
-[docs/acp.md](./docs/acp.md#coding-sessions) covers the tools, the modes, and
+[docs/acp-coding.md](./docs/acp-coding.md) covers the tools, the modes, and
 the prompts in full.
 
 ## Web tools (`fascicle/web`)
@@ -226,6 +237,39 @@ didn't write and that runs with whatever rights its server has.
 What a tool returns is text that somebody else wrote, as a fetched page is.
 [docs/mcp.md](./docs/mcp.md#asking-before-a-tool-runs) covers the gate in
 full.
+
+## Network agents (`fascicle/a2a`)
+
+`serve_a2a` is a network server. It takes JSON-RPC over HTTP from any client
+that can reach its port, and every message it accepts runs your flow, with
+your tools and your model calls, on your bill.
+
+- **It listens on `127.0.0.1` unless you say otherwise.** Nothing off the
+  machine can connect until you set `host`, so reaching the network is a
+  decision that somebody makes on purpose.
+- **Without an `authenticate` hook, every caller is anonymous.** All of them
+  share one set of tasks, so any caller can read, list, or cancel a task that
+  another one started. With the hook, each caller's name scopes their own
+  tasks. The card advertises `security_schemes` and `security_requirements` as
+  you give them, and Fascicle checks nothing that the hook doesn't. Keep an
+  agent with no hook on localhost, or behind something that authenticates.
+- **Serving `workspace_tools` over A2A hands the machine to whoever can reach
+  the port.** The same holds for any tool that touches files, runs commands,
+  or reads a secret. Without an `authenticate` hook, anyone who can connect
+  can make the model run those tools, so never serve them that way.
+- **The limits are on by default.** The server answers 413 to a body over
+  `max_body_bytes` (1 MiB), and it answers 429 to a new task past
+  `max_drives` (8 at once). The JSON-RPC path takes only a body that says
+  it's `application/json`. A web page can't send that to localhost without
+  the browser asking first, so a page you happen to visit can't start tasks
+  on an agent that's listening on your machine.
+- **`a2a_step` keeps your headers on the origin you named.** Its `headers` go
+  only to the origin of its `url`. A remote card that names another origin
+  gets its requests without them, so your token stays with the host that you
+  meant to trust.
+
+[docs/a2a.md](./docs/a2a.md#callers-and-limits) covers the hook and the
+limits in full.
 
 ## Supply-chain posture
 
