@@ -64,9 +64,9 @@ try {
 
 `model_step` hands the next step the model's answer, which is a `string`, or the checked value when you set a `schema`. Use it when the answer is all you want, and your flow keeps reading as step, step, model step, step. Use `model_call` when you also want to know what the call cost. It takes the same config and returns the whole `GenerateResult`, which holds the token counts, the cost, the tool calls, and the reason that the model stopped, and its optional `project` picks out the part you need. Both of them pass along the run's cancel signal (`ctx.abort`), its event log (`ctx.trajectory`), and the text that streams in as the model writes it.
 
-![Two coaches, one with loose reins and one with a driver in control](./docs/images/coachman.svg)
+![A stagecoach on a straight road, above a rider who wanders](./docs/images/coachman.svg)
 
-*Your code holds the reins and the model chooses at one fork, because determinism is the default and the model is the exception.*
+*One plan, run two ways. When your code holds the reins the model works inside each step and the route is the same on every run, because determinism is the default and the model is the exception.*
 
 ## What's in the box
 
@@ -348,7 +348,7 @@ The canonical worked example is [examples/pr-improve/](./examples/pr-improve/), 
 
 - [docs/blueprint.md](./docs/blueprint.md) is **the agent blueprint**, the standard architecture for an app (start here when you're building one)
 - [docs/getting-started.md](./docs/getting-started.md) walks you through installing Fascicle and running your first flow
-- [docs/learn/](./docs/learn/README.md) is a course in fifteen short lessons that starts from a single step and ends with giving the model hands, tools that it calls on its own, with notes written for your coding agent as well
+- [docs/learn/](./docs/learn/README.md) is a course in sixteen short lessons that starts from a single step and ends with runs that wait for your yes and survive a restart, with notes written for your coding agent as well
 - [docs/what-a-harness-does.md](./docs/what-a-harness-does.md) explains what the program around a model does, from the request on the wire to the tool loop, the prompt cache, and the guards on its tools
 - [docs/concepts.md](./docs/concepts.md) explains the ideas underneath, which are steps as values, trajectories, and cancellation
 - [docs/composition.md](./docs/composition.md) covers the whole composition surface, with the 23 primitives, `run` and `run.stream`, and checkpointing

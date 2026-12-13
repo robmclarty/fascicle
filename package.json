@@ -144,6 +144,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "render:svg": "node scripts/render-svg.mjs",
     "check": "checkride",
     "check:all": "checkride --all --skip security",
     "check:json": "checkride --json",
@@ -240,6 +241,7 @@
     "@opentelemetry/sdk-metrics": "3.1.2",
     "@opentelemetry/sdk-trace": "3.1.2",
     "@playwright/test": "1.65.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@standard-schema/spec": "1.1.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",

@@ -68,8 +68,9 @@ words hold an ff, fi, or fl pair. Split the line into a serif `<text>` and a
 mono `<text>`, or put a zero-width non-joiner (`&#x200C;`) between the two
 letters, which is what `salvage-foreman.svg` does.
 
-Check each image in two renderers before it ships, a browser and resvg (the
-`@resvg/resvg-js` package renders a PNG from Node), and look at both. They
+Check each image in two renderers before it ships, a browser and resvg, and
+look at both. `pnpm render:svg docs/images/<name>.svg` draws the resvg one as a
+PNG under `.check/svg/`, and with no path it draws every picture in this folder. They
 should differ only in how they draw the text.
 
 ## The Palette
@@ -196,7 +197,7 @@ so the series reads as a single study.
 | 12 | From a thought to a flow | a dissection of a thought |
 | 13 | Grow into the blueprint | the body grown into its house |
 | 14 | Give the model hands | hands that use tools |
-| 15 | Pause and resume | sleep and waking |
+| 15 | Pause and pick up later | sleep and waking |
 
 Each plate draws what the earlier plates drew, smaller or fainter, and adds its
 own new part in full detail. A margin vignette can carry an everyday metaphor for
@@ -275,7 +276,7 @@ change one of those six, copy it over again, or the site keeps the old picture.
 | File | What it shows | Used in |
 | --- | --- | --- |
 | [`mycelium.svg`](../../mycelium.svg) | three mushrooms (`model_call`, `step`, and `parallel`) fruiting from one mycelium, so every part is a `Step<i, o>` and every thread is a composition | the top of [README.md](../../README.md) |
-| [`coachman.svg`](./coachman.svg) | two coaches, one with loose reins wandering a maze and one held to a road of `sequence` and `step` milestones, with the horse choosing only at the `model_step` fork | [README.md](../../README.md), after the 60-second tour |
+| [`coachman.svg`](./coachman.svg) | one plan run two ways: a stagecoach on a straight `sequence` road that hitches two more horses at a `parallel` post, above a bareback rider whose horse wanders off to ask wild horses, loops back, and gets there eventually for more coins | [README.md](../../README.md), after the 60-second tour |
 | [`two-towns-one-bridge.svg`](./two-towns-one-bridge.svg) | the composition layer and the engine layer as two towns, with `model_call` as the one bridge between them | [concepts.md](../concepts.md#two-layers) |
 | [`nesting-dolls.svg`](./nesting-dolls.svg) | `retry`, `adversarial`, `ensemble`, and `step` as nesting dolls, each stamped `Step<i, o>` | [concepts.md](../concepts.md#step-as-value) |
 | [`retry-timeout-fallback.svg`](./retry-timeout-fallback.svg) | a track meet for `retry`, `timeout`, and `fallback`, above two timelines that show why the nesting order matters | [composition.md](../composition.md) |
