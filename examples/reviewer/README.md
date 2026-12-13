@@ -1,25 +1,38 @@
 # reviewer
 
-**What it teaches:** how an agent turns a diff into typed findings, each with a severity tag, and checks the result against a schema.
-
-**Use this when** you want a first-pass automated code review, or you want a short example of a markdown-defined agent.
+A code reviewer that reads a diff and gives back typed findings, each with a
+severity, a category, and a message, plus a one-paragraph summary. The agent
+is a markdown prompt and a zod schema joined by `define_agent`, and the
+[reviewer](../agents/reviewer/) definition is demo code in
+[`../agents/`](../agents/), so copy it next to this example when you port it
+into your own project.
 
 ![Terminal output of the reviewer example](./screenshot.png)
 
-The example wires the markdown-defined [reviewer](../agents/reviewer/) agent to a small in-process engine. That engine returns canned output that matches the schema, so there is no key and no network. It shows how an agent factory plugs into the rest of Fascicle and returns structured findings.
+## What It Teaches
 
-To drive the same flow against a real provider, swap `make_stub_engine` for `create_engine({...})` from `fascicle`. The agent definition is demo code in [`../agents/`](../agents/). Copy it next to this example when you port it into your own project.
+Use this when you want a first pass of review on a diff before a person reads
+it, or when you want to see how small an agent can be. The prompt lives in
+`prompt.md`, where the frontmatter names the agent and the body sets the role
+and the output rules. The schema says what a finding holds (a severity of
+`info`, `minor`, `major`, or `blocker`, a category, a message, and an optional
+file, line, and suggestion). `define_agent` turns the two into a step that
+takes `{ diff, focus }` and returns a review that has already been checked
+against that schema.
 
 ## What You Need
 
-Nothing. The engine is a stub.
+Nothing but pnpm and Node 24 or newer. The engine is a stub that answers any
+prompt with one canned review, so there is no key and no network. To go live,
+swap `make_stub_engine` for `create_engine({...})` from `fascicle`.
 
 ## Flow
 
-The flow is the single `reviewer` step, so this tree draws the program that drives it.
+The flow is the one `reviewer` step, so this tree draws the program that
+drives it.
 
 ```text
-run_reviewer         review the sample payments diff, no keys or network
+run_reviewer         review a sample payments diff
 ├─ make_stub_engine  answer any prompt with one canned review
 └─ reviewer          the model call, focused on correctness and tests
    ├─ md_path        prompt.md, sent as the system prompt
@@ -27,13 +40,20 @@ run_reviewer         review the sample payments diff, no keys or network
    └─ schema         check the reply against reviewer_output_schema
 ```
 
-## Run
+## How to Run
 
 ```bash
 pnpm exec tsx examples/reviewer/main.ts
 ```
 
+## What You'll See
+
+The summary, then two findings: a `major` correctness finding at
+`src/payments.ts:12` with a suggested fix, and a `minor` note that no test
+covers the new branch.
+
 ## Read Next
 
-- [Lesson 5: The Model Is Just Another Step](../../docs/learn/05-the-model-is-a-step.md).
-- [Blueprint](../../docs/blueprint.md): how agents fit in a larger app.
+- [docs/api-reference.md](../../docs/api-reference.md#define_agent-markdown-driven-agents) covers `define_agent` and the prompt file's frontmatter.
+- [agents](../agents/) lists the reference agents and how each one is built.
+- [Lesson 5, The Model Is Just Another Step](../../docs/learn/05-the-model-is-a-step.md) teaches the schema and the stand-in engine step by step.

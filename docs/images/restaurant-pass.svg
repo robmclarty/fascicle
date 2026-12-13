@@ -1,16 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 548" role="img" aria-labelledby="pass-title pass-desc">
   <title id="pass-title">The tool loop as a restaurant pass</title>
-  <desc id="pass-desc">A restaurant kitchen as the tool loop. Behind the pass stands the chef, the model, who only calls for dishes: each call is a ticket. A runner in a burgundy apron, the harness, carries each ticket round a loop to the stations, which are the tools get_weather and run_tests, where each tool's execute does the work, and carries the result back to the pass. A burnt plate on the pass shows that a failed call comes back to the model too. Over the kitchen hangs a ticket rail with ten hooks, one for each model turn: max_steps is 10 by default, and a call that fills the rail ends with finish_reason max_steps. The bell on the pass is end_turn: when the model calls for nothing more, its reply goes out.</desc>
+  <desc id="pass-desc">A restaurant kitchen as the tool loop. Behind the pass stands the chef, the model, who only calls for dishes: each call is a ticket. A runner in a burgundy apron, the harness, carries each ticket round a loop to the stations, which are the tools get_weather and run_tests, where each tool's execute does the work, and carries the result back to the pass. A burnt plate on the pass shows that a failed call comes back to the model too. Over the kitchen hangs a ticket rail with ten hooks, one for each model turn: max_steps is 10 by default, and a call that fills the rail ends with finish_reason max_steps. The bell on the pass is finish_reason 'stop' (end_turn on Anthropic's wire): when the model calls for nothing more, its reply goes out.</desc>
   <defs>
-    <style>
-      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]), .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 15px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="pass-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -31,142 +22,144 @@
   <rect x="17" y="17" width="886" height="514" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <g filter="url(#pass-wobble)">
-    <rect class="ink" x="40" y="57" width="576" height="10" rx="5" fill="#b89668"/>
-    <path class="fine" d="M 48 61 L 606 61" stroke="#fbf0d8" opacity="0.8"/>
-    <path class="ink" fill="#8d6c40" d="M 65 65 L 79 65 L 77 74 L 67 74 Z"/>
-    <circle class="fine" cx="72" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 123 65 L 137 65 L 135 74 L 125 74 Z"/>
-    <circle class="fine" cx="130" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 181 65 L 195 65 L 193 74 L 183 74 Z"/>
-    <circle class="fine" cx="188" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 239 65 L 253 65 L 251 74 L 241 74 Z"/>
-    <circle class="fine" cx="246" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 297 65 L 311 65 L 309 74 L 299 74 Z"/>
-    <circle class="fine" cx="304" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 355 65 L 369 65 L 367 74 L 357 74 Z"/>
-    <circle class="fine" cx="362" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 413 65 L 427 65 L 425 74 L 415 74 Z"/>
-    <circle class="fine" cx="420" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 471 65 L 485 65 L 483 74 L 473 74 Z"/>
-    <circle class="fine" cx="478" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 529 65 L 543 65 L 541 74 L 531 74 Z"/>
-    <circle class="fine" cx="536" cy="76" r="2.6" fill="#5e4424"/>
-    <path class="ink" fill="#8d6c40" d="M 587 65 L 601 65 L 599 74 L 589 74 Z"/>
-    <circle class="fine" cx="594" cy="76" r="2.6" fill="#5e4424"/>
+    <rect x="40" y="57" width="576" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 48 61 L 606 61" stroke="#fbf0d8" opacity="0.8" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 65 65 L 79 65 L 77 74 L 67 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="72" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 123 65 L 137 65 L 135 74 L 125 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="130" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 181 65 L 195 65 L 193 74 L 183 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="188" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 239 65 L 253 65 L 251 74 L 241 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="246" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 297 65 L 311 65 L 309 74 L 299 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="304" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 355 65 L 369 65 L 367 74 L 357 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="362" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 413 65 L 427 65 L 425 74 L 415 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="420" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 471 65 L 485 65 L 483 74 L 473 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="478" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 529 65 L 543 65 L 541 74 L 531 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="536" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 587 65 L 601 65 L 599 74 L 589 74 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="594" cy="76" r="2.6" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g transform="rotate(-3 72 74)">
-    <path class="ink" fill="#fbf0d8" d="M 52 74 L 92 74 L 92 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z"/>
-    <path class="fine" opacity="0.6" d="M 59 100 l 22 0 M 59 108 l 16 0 M 59 116 l 24 0"/>
+    <path fill="#fbf0d8" d="M 52 74 L 92 74 L 92 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.6" d="M 59 100 l 22 0 M 59 108 l 16 0 M 59 116 l 24 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g transform="rotate(2 130 74)">
-    <path class="ink" fill="#fbf0d8" d="M 110 74 L 150 74 L 150 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z"/>
-    <path class="fine" opacity="0.6" d="M 117 100 l 22 0 M 117 108 l 16 0 M 117 116 l 24 0"/>
+    <path fill="#fbf0d8" d="M 110 74 L 150 74 L 150 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.6" d="M 117 100 l 22 0 M 117 108 l 16 0 M 117 116 l 24 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g transform="rotate(-7 188 74)">
-    <path class="ink" fill="#fbf0d8" d="M 168 74 L 208 74 L 208 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z"/>
-    <path class="fine" opacity="0.6" d="M 175 100 l 22 0 M 175 108 l 16 0 M 175 116 l 24 0"/>
+    <path fill="#fbf0d8" d="M 168 74 L 208 74 L 208 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.6" d="M 175 100 l 22 0 M 175 108 l 16 0 M 175 116 l 24 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g transform="rotate(6 188 74)">
-    <path class="ink" fill="#fbf0d8" d="M 168 74 L 208 74 L 208 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z"/>
-    <path class="fine" opacity="0.6" d="M 175 100 l 22 0 M 175 108 l 16 0 M 175 116 l 24 0"/>
+    <path fill="#fbf0d8" d="M 168 74 L 208 74 L 208 130 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 l -5 4 l -5 -4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.6" d="M 175 100 l 22 0 M 175 108 l 16 0 M 175 116 l 24 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
-    <path class="fine" d="M 30 440 C 200 438 330 441 440 440 M 628 440 C 720 441 800 439 890 440"/>
+    <path d="M 30 440 C 200 438 330 441 440 440 M 628 440 C 720 441 800 439 890 440" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g>
-      <path class="ink" fill="#9aac63" d="M 102 342 C 100 300 110 270 134 262 L 166 262 C 190 270 200 300 198 342 Z"/>
+      <path fill="#9aac63" d="M 102 342 C 100 300 110 270 134 262 L 166 262 C 190 270 200 300 198 342 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#pass-hatch)" d="M 170 266 C 190 274 198 300 196 342 L 180 342 C 182 310 180 284 170 266 Z"/>
-      <path class="fine" d="M 144 270 L 144 340 M 158 270 L 158 340"/>
-      <circle class="fine" cx="136" cy="290" r="2.2" fill="#fbf0d8"/><circle class="fine" cx="136" cy="310" r="2.2" fill="#fbf0d8"/>
-      <path class="ink" fill="#fbf0d8" d="M 136 262 L 150 276 L 164 262 Z"/>
-      <circle class="ink" cx="150" cy="236" r="22" fill="#fbeedb"/>
-      <path class="fine" d="M 141 234 q 3 2 6 0 M 154 234 q 3 2 6 0 M 145 246 q 5 4 10 0"/>
-      <path class="ink" fill="#fbf0d8" d="M 130 222 L 128 206 C 110 200 114 176 132 180 C 134 164 162 160 166 176 C 186 172 192 198 172 206 L 170 222 Z"/>
-      <path class="fine" d="M 130 214 L 170 214 M 142 206 L 144 186 M 156 206 L 158 186"/>
-      <path class="ink" fill="#9aac63" d="M 190 300 C 210 300 224 290 232 274 L 240 280 C 232 300 214 314 192 316 Z"/>
-      <circle class="fine" cx="238" cy="272" r="7" fill="#fbeedb"/>
-      <path class="ink" fill="#fbf0d8" transform="rotate(-12 246 256)" d="M 238 236 L 258 236 L 258 268 L 238 268 Z"/>
-      <path class="fine" opacity="0.6" transform="rotate(-12 246 256)" d="M 242 246 l 12 0 M 242 252 l 9 0 M 242 258 l 12 0"/>
+      <path d="M 144 270 L 144 340 M 158 270 L 158 340" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="136" cy="290" r="2.2" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="136" cy="310" r="2.2" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M 136 262 L 150 276 L 164 262 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="150" cy="236" r="22" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M 141 234 q 3 2 6 0 M 154 234 q 3 2 6 0 M 145 246 q 5 4 10 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M 130 222 L 128 206 C 110 200 114 176 132 180 C 134 164 162 160 166 176 C 186 172 192 198 172 206 L 170 222 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M 130 214 L 170 214 M 142 206 L 144 186 M 156 206 L 158 186" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#9aac63" d="M 190 300 C 210 300 224 290 232 274 L 240 280 C 232 300 214 314 192 316 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="238" cy="272" r="7" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" transform="rotate(-12 246 256)" d="M 238 236 L 258 236 L 258 268 L 238 268 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path opacity="0.6" transform="rotate(-12 246 256)" d="M 242 246 l 12 0 M 242 252 l 9 0 M 242 258 l 12 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
-    <rect class="ink" x="44" y="350" width="378" height="88" fill="#d5b27a"/>
+    <rect x="44" y="350" width="378" height="88" fill="#d5b27a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pass-hatch)" d="M 360 350 L 422 350 L 422 438 L 380 438 Z"/>
-    <path class="fine" opacity="0.6" d="M 60 372 C 150 370 260 374 410 371 M 60 404 C 170 406 280 402 410 405"/>
-    <rect class="ink" x="34" y="338" width="398" height="13" rx="3" fill="#b89668"/>
-    <ellipse class="ink" cx="262" cy="336" rx="30" ry="6" fill="#fbf0d8"/>
-    <path class="ink" fill="#9aac63" d="M 246 334 C 248 320 276 320 278 334 Z"/>
+    <path opacity="0.6" d="M 60 372 C 150 370 260 374 410 371 M 60 404 C 170 406 280 402 410 405" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="34" y="338" width="398" height="13" rx="3" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse cx="262" cy="336" rx="30" ry="6" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#9aac63" d="M 246 334 C 248 320 276 320 278 334 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#8d6c40" stroke-width="1.1" stroke-linecap="round" d="M 254 314 c -4 -6 4 -10 0 -16 M 266 312 c -4 -6 4 -10 0 -16"/>
-    <ellipse class="ink" cx="326" cy="336" rx="26" ry="5.5" fill="#fbf0d8"/>
-    <path class="ink" fill="#5e4424" d="M 312 334 C 314 324 338 324 340 334 Z"/>
+    <ellipse cx="326" cy="336" rx="26" ry="5.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#5e4424" d="M 312 334 C 314 324 338 324 340 334 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#2c1d10" stroke-width="1.1" stroke-linecap="round" opacity="0.6" d="M 320 320 c -6 -6 6 -10 -1 -18 c -5 -5 4 -8 0 -12 M 332 320 c -5 -6 5 -9 0 -15"/>
-    <path class="ink" fill="#daa05a" d="M 380 336 C 380 316 410 316 410 336 Z"/>
-    <rect class="ink" x="374" y="334" width="42" height="5" rx="2" fill="#9a5f1f"/>
-    <circle class="fine" cx="395" cy="314" r="3" fill="#9a5f1f"/>
+    <g transform="translate(-8 0)">
+    <path fill="#daa05a" d="M 380 336 C 380 316 410 316 410 336 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="374" y="334" width="42" height="5" rx="2" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="395" cy="314" r="3" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </g>
     <path fill="none" stroke="#7a5534" stroke-width="0.8" stroke-linecap="round" d="M 312 291 L 322 304"/>
-    <path fill="none" stroke="#9a5f1f" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 5" d="M 435.9 273.1 L 437.8 266.4 L 440.1 259.9 L 442.7 253.5 L 445.7 247.3 L 449.1 241.4 L 452.8 235.7 L 456.8 230.2 L 461 225.1 L 465.6 220.2 L 470.4 215.7 L 475.5 211.6 L 480.8 207.8 L 486.3 204.4 L 492 201.4 L 497.8 198.8 L 503.8 196.6 L 509.8 194.8 L 516 193.4 L 522.2 192.5 L 528.5 192.1 L 534.8 192 L 541.1 192.5 L 547.3 193.3 L 553.5 194.6 L 559.6 196.3 L 565.5 198.5 L 571.4 201.1 L 577.1 204 L 582.6 207.4 L 587.9 211.1 L 593 215.3 L 597.9 219.7 L 602.5 224.5 L 606.8 229.6 L 610.8 235 L 614.5 240.7 L 617.9 246.7 L 620.9 252.8 L 623.6 259.2 L 626 265.7"/>
+    <path fill="none" stroke="#9a5f1f" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 5" d="M 440.1 259.9 L 442.7 253.5 L 445.7 247.3 L 449.1 241.4 L 452.8 235.7 L 456.8 230.2 L 461 225.1 L 465.6 220.2 L 470.4 215.7 L 475.5 211.6 L 480.8 207.8 L 486.3 204.4 L 492 201.4 L 497.8 198.8 L 503.8 196.6 L 509.8 194.8 L 516 193.4 L 522.2 192.5 L 528.5 192.1 L 534.8 192 L 541.1 192.5 L 547.3 193.3 L 553.5 194.6 L 559.6 196.3 L 565.5 198.5 L 571.4 201.1 L 577.1 204 L 582.6 207.4 L 587.9 211.1 L 593 215.3 L 597.9 219.7 L 602.5 224.5 L 606.8 229.6 L 610.8 235 L 614.5 240.7 L 617.9 246.7 L 620.9 252.8 L 623.6 259.2 L 626 265.7"/>
     <path fill="none" stroke="#566532" stroke-width="2" stroke-linecap="round" d="M 626 342.3 L 623.6 348.8 L 620.9 355.2 L 617.9 361.3 L 614.5 367.3 L 610.8 373 L 606.8 378.4 L 602.5 383.5 L 597.9 388.3 L 593 392.7 L 587.9 396.9 L 582.6 400.6 L 577.1 404 L 571.4 406.9 L 565.5 409.5 L 559.6 411.7 L 553.5 413.4 L 547.3 414.7 L 541.1 415.5 L 534.8 416 L 528.5 415.9 L 522.2 415.5 L 516 414.6 L 509.8 413.2 L 503.8 411.4 L 497.8 409.2 L 492 406.6 L 486.3 403.6 L 480.8 400.2 L 475.5 396.4 L 470.4 392.3 L 465.6 387.8 L 461 382.9 L 456.8 377.8 L 452.8 372.3 L 449.1 366.6 L 445.7 360.7 L 442.7 354.5 L 440.1 348.1 L 437.8 341.6 L 435.9 334.9"/>
     <path fill="none" stroke="#9a5f1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 618.2 259.4 L 626 265.7 L 627.5 255.8"/>
     <path fill="none" stroke="#566532" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 443.3 341.6 L 435.9 334.9 L 433.7 344.6"/>
     <g>
-      <path class="ink" fill="#5e4424" d="M 526 344 L 508 398 L 518 400 L 534 352 Z"/>
-      <path class="ink" fill="#5e4424" d="M 534 344 L 554 394 L 562 388 L 546 342 Z"/>
-      <ellipse class="fine" cx="510" cy="401" rx="9" ry="3.5" fill="#2c1d10"/><ellipse class="fine" cx="562" cy="392" rx="9" ry="3.5" fill="#2c1d10"/>
-      <path class="ink" fill="#fbf0d8" d="M 512 352 C 508 320 512 290 528 282 L 544 282 C 558 290 560 320 554 352 Z"/>
-      <path class="ink" fill="#a4492e" d="M 516 304 L 552 304 L 556 360 L 512 360 Z"/>
-      <path class="fine" stroke="#fbf0d8" d="M 516 310 L 552 310"/>
-      <circle class="ink" cx="536" cy="264" r="15" fill="#fbeedb"/>
-      <path class="ink" fill="#5e4424" d="M 521 262 C 520 246 548 244 551 258 C 542 254 532 254 521 262 Z"/>
+      <path fill="#5e4424" d="M 526 344 L 508 398 L 518 400 L 534 352 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#5e4424" d="M 534 344 L 554 394 L 562 388 L 546 342 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <ellipse cx="510" cy="401" rx="9" ry="3.5" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><ellipse cx="562" cy="392" rx="9" ry="3.5" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M 512 352 C 508 320 512 290 528 282 L 544 282 C 558 290 560 320 554 352 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#a4492e" d="M 516 304 L 552 304 L 556 360 L 512 360 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path stroke="#fbf0d8" d="M 516 310 L 552 310" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="536" cy="264" r="15" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#5e4424" d="M 521 262 C 520 246 548 244 551 258 C 542 254 532 254 521 262 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <circle cx="543" cy="264" r="1.5" fill="#2c1d10"/>
-      <path class="ink" fill="#fbf0d8" d="M 546 292 C 560 286 570 276 576 262 L 582 266 C 576 282 564 296 550 302 Z"/>
-      <path class="ink" fill="#fbf0d8" transform="rotate(10 584 250)" d="M 574 232 L 592 232 L 592 262 L 574 262 Z"/>
-      <path class="fine" opacity="0.6" transform="rotate(10 584 250)" d="M 578 242 l 10 0 M 578 248 l 7 0 M 578 254 l 10 0"/>
-      <path class="ink" fill="#fbf0d8" d="M 522 292 C 506 300 496 312 492 322 L 500 326 C 504 316 514 306 526 302 Z"/>
-      <rect class="ink" x="458" y="318" width="54" height="5" rx="2" fill="#b89668"/>
-      <path class="ink" fill="#fbf0d8" d="M 464 318 C 466 300 504 300 506 318 Z"/>
-      <circle class="fine" cx="485" cy="303" r="2.4" fill="#fbf0d8"/>
+      <path fill="#fbf0d8" d="M 546 292 C 560 286 570 276 576 262 L 582 266 C 576 282 564 296 550 302 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" transform="rotate(10 584 250)" d="M 574 232 L 592 232 L 592 262 L 574 262 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path opacity="0.6" transform="rotate(10 584 250)" d="M 578 242 l 10 0 M 578 248 l 7 0 M 578 254 l 10 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M 522 292 C 506 300 496 312 492 322 L 500 326 C 504 316 514 306 526 302 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect x="458" y="318" width="54" height="5" rx="2" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M 464 318 C 466 300 504 300 506 318 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="485" cy="303" r="2.4" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
-    <rect class="ink" x="642" y="350" width="252" height="88" fill="#d5b27a"/>
+    <rect x="642" y="350" width="252" height="88" fill="#d5b27a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pass-hatch)" d="M 842 350 L 894 350 L 894 438 L 862 438 Z"/>
-    <rect class="ink" x="636" y="338" width="264" height="13" rx="3" fill="#b89668"/>
-    <path class="fine" d="M 766 352 L 766 438"/>
-    <path class="ink" fill="#8d6c40" d="M 670 338 L 674 330 L 734 330 L 738 338 Z"/>
-    <path class="ink" fill="#a4492e" opacity="0.85" d="M 684 331 q 4 -8 8 0 q 4 -10 8 0 q 4 -8 8 0 q 4 -10 8 0 q 4 -8 8 0 Z"/>
-    <path class="ink" fill="#daa05a" d="M 676 326 L 678 288 L 730 288 L 732 326 Z"/>
+    <rect x="636" y="338" width="264" height="13" rx="3" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 766 352 L 766 438" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 670 338 L 674 330 L 734 330 L 738 338 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" opacity="0.85" d="M 684 331 q 4 -8 8 0 q 4 -10 8 0 q 4 -8 8 0 q 4 -10 8 0 q 4 -8 8 0 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#daa05a" d="M 676 326 L 678 288 L 730 288 L 732 326 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pass-hatch)" d="M 716 290 L 730 290 L 732 326 L 718 326 Z"/>
-    <ellipse class="ink" cx="704" cy="288" rx="27" ry="5" fill="#5e4424"/>
-    <path class="ink" d="M 676 298 l -8 0 M 732 298 l 8 0"/>
+    <ellipse cx="704" cy="288" rx="27" ry="5" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 676 298 l -8 0 M 732 298 l 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#8d6c40" stroke-width="1.1" stroke-linecap="round" d="M 696 278 c -5 -7 5 -11 0 -18 M 710 278 c -5 -7 5 -11 0 -18"/>
-    <rect class="ink" x="786" y="328" width="88" height="10" rx="3" fill="#b89668"/>
-    <path class="ink" fill="#fbf0d8" d="M 800 312 C 802 330 836 330 838 312 Z"/>
-    <path class="ink" fill="#9aac63" d="M 803 314 Q 819 318 835 314 Q 819 311 803 314 Z"/>
-    <path class="fine" d="M 848 326 L 850 304"/><ellipse class="fine" cx="850.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8"/>
-    <path class="fine" d="M 856 326 L 858 304"/><ellipse class="fine" cx="858.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8"/>
-    <path class="fine" d="M 864 326 L 866 304"/><ellipse class="fine" cx="866.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8"/>
+    <rect x="786" y="328" width="88" height="10" rx="3" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 800 312 C 802 330 836 330 838 312 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#9aac63" d="M 803 314 Q 819 318 835 314 Q 819 311 803 314 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 848 326 L 850 304" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><ellipse cx="850.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 856 326 L 858 304" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><ellipse cx="858.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 864 326 L 866 304" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><ellipse cx="866.5" cy="300" rx="3" ry="4.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#566532" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 845 290 l 4 5 l 8 -10"/>
-    <path class="fine" d="M 704 186 L 704 212"/>
-    <rect class="ink" x="647.7" y="212" width="112.6" height="26" rx="4" fill="#fbf0d8"/>
-    <path class="fine" d="M 830 186 L 830 212"/>
-    <rect class="ink" x="782.3" y="212" width="95.4" height="26" rx="4" fill="#fbf0d8"/>
-    <path class="ink" d="M 642 186 L 894 186"/>
+    <path d="M 704 186 L 704 212" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="647.7" y="212" width="112.6" height="26" rx="4" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 830 186 L 830 212" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="782.3" y="212" width="95.4" height="26" rx="4" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 642 186 L 894 186" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
   </g>
-  <text class="serif" x="72" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517">I</text>
-  <text class="serif" x="130" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517">II</text>
-  <text class="serif" x="188" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517">III</text>
-  <text class="mono" x="640" y="68" font-size="17" font-weight="700" fill="#2c1d10">max_steps: 10</text>
-  <text class="serif note" x="640" y="90">a hook for each model turn</text>
-  <text class="serif note" x="640" y="112">a full rail ends with</text>
-  <text class="mono" x="640" y="132" font-size="13" font-weight="700" fill="#6a2517">finish_reason: 'max_steps'</text>
-  <text class="serif note" x="246" y="112">two calls in turn III share a hook</text>
-  <text class="serif note" x="300" y="268" text-anchor="middle">a failure</text>
-  <text class="serif note" x="300" y="285" text-anchor="middle">comes back too</text>
-  <text class="mono" x="395" y="286" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f">end_turn</text>
-  <text class="serif note" x="395" y="303" text-anchor="middle">order up</text>
-  <text class="serif" x="532" y="182" text-anchor="middle" font-size="15" font-weight="700" font-style="italic" fill="#9a5f1f">the call</text>
-  <text class="serif" x="532" y="433" text-anchor="middle" font-size="15" font-weight="700" font-style="italic" fill="#566532">the result</text>
-  <text class="mono" x="704" y="230" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f">get_weather</text>
-  <text class="mono" x="830" y="230" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f">run_tests</text>
-  <text class="serif" x="150" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#566532">the model</text>
-  <text class="serif note" x="150" y="485" text-anchor="middle">only calls for tools</text>
-  <text class="serif" x="532" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#6a2517">the harness</text>
-  <text class="serif note" x="532" y="485" text-anchor="middle">runs each call, carries the result back</text>
-  <text class="serif" x="768" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#9a5f1f">the tools</text>
-  <text class="serif note" x="768" y="485" text-anchor="middle">each <tspan class="mono" font-style="normal" font-weight="700" font-size="13" fill="#2c1d10">execute</tspan> does the work</text>
-  <path d="M 120 500 L 800 500" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="526" text-anchor="middle" font-size="17" font-style="italic" fill="#2c1d10">The model only asks. The harness runs every call and brings the result back, turn after turn.</text>
+  <text x="72" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">I</text>
+  <text x="130" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">II</text>
+  <text x="188" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">III</text>
+  <text x="640" y="68" font-size="17" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">max_steps: 10</text>
+  <text x="640" y="90" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">a hook for each model turn</text>
+  <text x="640" y="112" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">a full rail ends with</text>
+  <text x="640" y="132" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">finish_reason: 'max_steps'</text>
+  <text x="246" y="112" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">two calls in turn III share a hook</text>
+  <text x="300" y="268" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">a failure</text>
+  <text x="300" y="285" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">comes back too</text>
+  <text x="387" y="286" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">'stop'</text>
+  <text x="387" y="303" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">order up</text>
+  <text x="532" y="182" text-anchor="middle" font-size="15" font-weight="700" font-style="italic" fill="#9a5f1f" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the call</text>
+  <text x="532" y="433" text-anchor="middle" font-size="15" font-weight="700" font-style="italic" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the result</text>
+  <text x="704" y="230" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">get_weather</text>
+  <text x="830" y="230" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">run_tests</text>
+  <text x="150" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the model</text>
+  <text x="150" y="485" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">only calls for tools</text>
+  <text x="532" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the harness</text>
+  <text x="532" y="485" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">runs each call, carries the result back</text>
+  <text x="768" y="466" text-anchor="middle" font-size="16" font-weight="700" font-style="italic" fill="#9a5f1f" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the tools</text>
+  <text x="768" y="485" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">each <tspan font-style="normal" font-weight="700" font-size="13" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">execute</tspan> does the work</text>
+  <path d="M 120 500 L 800 500" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="526" text-anchor="middle" font-size="17" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">The model only asks. The harness runs every call and brings the result back, turn after turn.</text>
 </svg>

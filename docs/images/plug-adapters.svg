@@ -1,19 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-labelledby="plug-title plug-desc">
   <title id="plug-title">Three ways to plug a laptop in: the three integration depths</title>
-  <desc id="plug-desc">The same laptop, standing for your flow, appears three times along one wall. Each laptop has the same charger brick on its cord, and the charger stands for the Fascicle loop that sits above the seam: the tool loop, retry, salvage, and cost. On the left, the ai_sdk kind: the plug goes into a travel adapter tagged @ai-sdk/*, a package you install as a peer, and the adapter goes into the wall socket. In the middle, the native kind: the plug goes straight into a socket whose wires run up through the wall to the provider's own API, with nothing to install. Both are depth 1 and share the same charger. On the right, claude_cli, an external kind at depth 2: a concierge carries the laptop off on a tray and runs the whole job himself, wearing his own loop badge, while the charger lies unplugged on the floor because the engine's loop sits out.</desc>
+  <desc id="plug-desc">The same laptop, standing for your flow, appears three times along one wall. Each laptop has the same charger brick on its cord, and the charger stands for the Fascicle loop that sits above the seam: the tool loop, retry, salvage, and cost. On the left, the ai_sdk kind: the plug goes into a travel adapter tagged @ai-sdk/*, a package you install as a peer, and the adapter goes into the wall socket. In the middle, the native kind: the plug goes straight into a socket whose wires run up through the wall to the provider's own API, with nothing to install. Both are depth 1 and share the same charger. On the right, the external kind at depth 2, which is claude_cli: a concierge carries the laptop off on a tray and runs the whole job himself, wearing his own loop badge, while the charger lies unplugged on the floor because the engine's loop sits out.</desc>
 
   <defs>
-    <style>
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .cord { fill: none; stroke: #3b2a18; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 17px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
 
     <filter id="plug-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
@@ -34,36 +23,36 @@
 
     <!-- The laptop: base centre at the origin. The screen shows a tiny flow. -->
     <g id="plug-laptop">
-      <rect class="ink" x="-42" y="-66" width="84" height="58" rx="3" fill="#5e4424"/>
-      <rect class="fine" x="-37" y="-61" width="74" height="47" rx="1.5" fill="#fbf0d8"/>
-      <path class="fine" d="M -22 -38 L 22 -38"/>
-      <circle class="fine" cx="-22" cy="-38" r="5.5" fill="#daa05a"/>
-      <circle class="fine" cx="0" cy="-38" r="5.5" fill="#a4492e"/>
-      <circle class="fine" cx="22" cy="-38" r="5.5" fill="#9aac63"/>
-      <path class="ink" fill="#b89668" d="M -50 0 L 50 0 L 44 -9 L -44 -9 Z"/>
-      <path class="fine" d="M -36 -5 L 36 -5" opacity="0.6"/>
+      <rect class="ink" x="-42" y="-66" width="84" height="58" rx="3" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect class="fine" x="-37" y="-61" width="74" height="47" rx="1.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" d="M -22 -38 L 22 -38" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle class="fine" cx="-22" cy="-38" r="5.5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle class="fine" cx="0" cy="-38" r="5.5" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle class="fine" cx="22" cy="-38" r="5.5" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="ink" fill="#b89668" d="M -50 0 L 50 0 L 44 -9 L -44 -9 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" d="M -36 -5 L 36 -5" opacity="0.6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#plug-hatch)" d="M 30 -66 L 42 -66 L 42 -8 L 30 -8 Z"/>
     </g>
 
     <!-- The charger brick (the Fascicle loop): centre at the origin. -->
     <g id="plug-brick">
-      <rect class="ink" x="-29" y="-16" width="58" height="32" rx="6" fill="#8d6c40"/>
+      <rect class="ink" x="-29" y="-16" width="58" height="32" rx="6" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#plug-hatch)" d="M -26 6 L 26 6 L 26 13 Q 26 15 23 15 L -23 15 Q -26 15 -26 13 Z"/>
       <circle cx="21" cy="-9" r="2" fill="#9aac63"/>
     </g>
 
     <!-- The plug seen from behind as it sits in a socket: centre at the origin. -->
     <g id="plug-plug">
-      <rect class="ink" x="-12" y="-15" width="24" height="30" rx="5" fill="#fbf0d8"/>
-      <path class="fine" d="M -6 -8 L 6 -8 M -6 -3 L 6 -3 M -6 2 L 6 2"/>
-      <path class="ink" fill="#5e4424" d="M -5 15 L 5 15 L 4 21 L -4 21 Z"/>
+      <rect class="ink" x="-12" y="-15" width="24" height="30" rx="5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" d="M -6 -8 L 6 -8 M -6 -3 L 6 -3 M -6 2 L 6 2" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="ink" fill="#5e4424" d="M -5 15 L 5 15 L 4 21 L -4 21 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
 
     <!-- A wall plate: centre at the origin. -->
     <g id="plug-plate">
-      <rect class="ink" x="-22" y="-32" width="44" height="64" rx="4" fill="#fbf0d8"/>
-      <circle class="fine" cx="0" cy="-25" r="2"/>
-      <circle class="fine" cx="0" cy="25" r="2"/>
+      <rect class="ink" x="-22" y="-32" width="44" height="64" rx="4" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle class="fine" cx="0" cy="-25" r="2" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle class="fine" cx="0" cy="25" r="2" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -74,7 +63,7 @@
   <rect x="17" y="17" width="886" height="526" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading -->
-  <g class="serif">
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="44" y="64" font-size="25" font-style="italic" fill="#2c1d10">Three ways to plug in</text>
     <path d="M 46 76 C 120 70 200 78 286 72" fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round"/>
     <text x="876" y="58" font-size="14.5" fill="#5a3f22" text-anchor="end">Your flow is the laptop, and the charger is the Fascicle loop.</text>
@@ -85,122 +74,122 @@
     <!-- Wall, cornice, baseboard, floor -->
     <rect x="28" y="108" width="864" height="276" fill="#f6ecd3"/>
     <rect x="28" y="108" width="864" height="276" fill="url(#plug-paperstripe)"/>
-    <path class="ink" fill="#d5b27a" d="M 28 104 L 892 104 L 892 116 L 28 116 Z"/>
+    <path class="ink" fill="#d5b27a" d="M 28 104 L 892 104 L 892 116 L 28 116 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#plug-hatch)" d="M 28 116 L 892 116 L 892 121 L 28 121 Z"/>
-    <path class="ink" fill="#b89668" d="M 28 380 L 892 380 L 892 393 L 28 393 Z"/>
-    <path class="ink" fill="#d5b27a" d="M 28 393 L 892 393 L 892 412 L 28 412 Z"/>
-    <path class="fine" d="M 90 393 L 84 412 M 230 393 L 224 412 M 380 393 L 374 412 M 530 393 L 524 412 M 690 393 L 684 412 M 830 393 L 824 412" opacity="0.6"/>
-    <path class="fine" d="M 50 402 C 150 400 260 404 360 401 M 450 403 C 560 400 660 404 760 401" opacity="0.4"/>
+    <path class="ink" fill="#b89668" d="M 28 380 L 892 380 L 892 393 L 28 393 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#d5b27a" d="M 28 393 L 892 393 L 892 412 L 28 412 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" d="M 90 393 L 84 412 M 230 393 L 224 412 M 380 393 L 374 412 M 530 393 L 524 412 M 690 393 L 684 412 M 830 393 L 824 412" opacity="0.6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" d="M 50 402 C 150 400 260 404 360 401 M 450 403 C 560 400 660 404 760 401" opacity="0.4" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Faint pilasters between the three bays -->
-    <path class="fine" d="M 304 121 L 304 380 M 312 121 L 312 380 M 596 121 L 596 380 M 604 121 L 604 380" opacity="0.35"/>
+    <path class="fine" d="M 304 121 L 304 380 M 312 121 L 312 380 M 596 121 L 596 380 M 604 121 L 604 380" opacity="0.35" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Bay 1: ai_sdk -->
-    <path class="ink" fill="#b89668" d="M 40 318 L 152 318 L 152 326 L 40 326 Z"/>
-    <path class="ink" d="M 50 326 L 52 382 M 142 326 L 140 382"/>
+    <path class="ink" fill="#b89668" d="M 40 318 L 152 318 L 152 326 L 40 326 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" d="M 50 326 L 52 382 M 142 326 L 140 382" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#plug-laptop" x="96" y="318"/>
-    <path class="cord" d="M 138 314 C 170 310 150 384 166 376"/>
+    <path class="cord" d="M 138 314 C 170 310 150 384 166 376" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#plug-brick" x="194" y="370"/>
-    <path class="cord" d="M 223 372 C 252 388 262 384 262 340 L 262 284"/>
+    <path class="cord" d="M 223 372 C 252 388 262 384 262 340 L 262 284" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#plug-plate" x="262" y="262"/>
     <!-- the travel adapter, sticking out of the wall -->
-    <path class="ink" fill="#9a5f1f" d="M 234 238 L 242 230 L 298 230 L 290 238 Z"/>
-    <path class="ink" fill="#9a5f1f" d="M 290 238 L 298 230 L 298 282 L 290 290 Z"/>
+    <path class="ink" fill="#9a5f1f" d="M 234 238 L 242 230 L 298 230 L 290 238 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#9a5f1f" d="M 290 238 L 298 230 L 298 282 L 290 290 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#plug-hatch)" d="M 290 238 L 298 230 L 298 282 L 290 290 Z"/>
-    <rect class="ink" x="234" y="238" width="56" height="52" rx="3" fill="#daa05a"/>
+    <rect class="ink" x="234" y="238" width="56" height="52" rx="3" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#plug-plug" x="262" y="262"/>
     <!-- its price tag -->
-    <path class="fine" d="M 238 236 C 230 222 226 214 219 212"/>
-    <path class="ink" fill="#fbf0d8" d="M 120 199 L 212 197 L 226 211 L 212 225 L 120 227 Z"/>
-    <circle class="fine" cx="216" cy="211" r="2.2"/>
+    <path class="fine" d="M 238 236 C 230 222 226 214 219 212" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 120 199 L 212 197 L 226 211 L 212 225 L 120 227 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="fine" cx="216" cy="211" r="2.2" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Bay 2: native -->
-    <path class="ink" fill="#b89668" d="M 316 318 L 428 318 L 428 326 L 316 326 Z"/>
-    <path class="ink" d="M 326 326 L 328 382 M 418 326 L 416 382"/>
+    <path class="ink" fill="#b89668" d="M 316 318 L 428 318 L 428 326 L 316 326 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" d="M 326 326 L 328 382 M 418 326 L 416 382" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#plug-laptop" x="372" y="318"/>
-    <path class="cord" d="M 414 314 C 446 310 426 384 442 376"/>
+    <path class="cord" d="M 414 314 C 446 310 426 384 442 376" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#plug-brick" x="470" y="370"/>
-    <path class="cord" d="M 499 372 C 526 388 534 384 534 340 L 534 284"/>
+    <path class="cord" d="M 499 372 C 526 388 534 384 534 340 L 534 284" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- the wall opened above the socket, wires running straight up -->
-    <path class="ink" fill="#5e4424" d="M 514 230 L 512 206 L 518 196 L 513 178 L 520 160 L 514 140 L 519 121 L 552 121 L 548 138 L 555 156 L 549 176 L 556 194 L 550 212 L 554 230 Z"/>
-    <path class="fine" stroke="#8d6c40" d="M 516 150 L 552 150 M 515 172 L 552 172 M 514 194 L 553 194 M 514 216 L 552 216" opacity="0.8"/>
+    <path class="ink" fill="#5e4424" d="M 514 230 L 512 206 L 518 196 L 513 178 L 520 160 L 514 140 L 519 121 L 552 121 L 548 138 L 555 156 L 549 176 L 556 194 L 550 212 L 554 230 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" stroke="#8d6c40" d="M 516 150 L 552 150 M 515 172 L 552 172 M 514 194 L 553 194 M 514 216 L 552 216" opacity="0.8" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#daa05a" stroke-width="2.4" stroke-linecap="round" d="M 529 232 C 527 200 531 160 528 121"/>
     <path fill="none" stroke="#9aac63" stroke-width="2.4" stroke-linecap="round" d="M 539 232 C 541 200 537 160 540 121"/>
     <use href="#plug-plate" x="534" y="262"/>
     <use href="#plug-plug" x="534" y="262"/>
 
-    <!-- Bay 3: claude_cli, the concierge -->
+    <!-- Bay 3: external (claude_cli), the concierge -->
     <!-- the charger, unplugged on the floor -->
-    <ellipse class="fine" cx="650" cy="378" rx="30" ry="6" fill="none" stroke="#3b2a18" stroke-width="2.6"/>
-    <ellipse class="fine" cx="652" cy="375" rx="24" ry="5" fill="none" stroke="#3b2a18" stroke-width="2.6"/>
-    <path class="cord" d="M 676 377 C 690 380 694 372 700 370"/>
+    <ellipse class="fine" cx="650" cy="378" rx="30" ry="6" fill="none" stroke="#3b2a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse class="fine" cx="652" cy="375" rx="24" ry="5" fill="none" stroke="#3b2a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="cord" d="M 676 377 C 690 380 694 372 700 370" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#plug-brick" x="650" y="362" opacity="0.92"/>
-    <path class="cord" d="M 622 376 C 608 382 598 378 596 368"/>
+    <path class="cord" d="M 622 376 C 608 382 598 378 596 368" fill="none" stroke="rgb(59, 42, 24)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <g transform="translate(598 354) rotate(-24)"><use href="#plug-plug"/></g>
 
     <!-- concierge -->
     <ellipse cx="770" cy="384" rx="44" ry="4" fill="url(#plug-hatch)"/>
-    <path class="ink" fill="#5e4424" d="M 748 300 L 744 382 L 766 382 L 770 322 L 774 382 L 796 382 L 792 300 Z"/>
-    <ellipse class="ink" cx="752" cy="383" rx="13" ry="5" fill="#2c1d10"/>
-    <ellipse class="ink" cx="790" cy="383" rx="13" ry="5" fill="#2c1d10"/>
+    <path class="ink" fill="#5e4424" d="M 748 300 L 744 382 L 766 382 L 770 322 L 774 382 L 796 382 L 792 300 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse class="ink" cx="752" cy="383" rx="13" ry="5" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse class="ink" cx="790" cy="383" rx="13" ry="5" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- left arm, at his side -->
-    <path class="ink" fill="#a4492e" d="M 744 210 C 732 230 728 262 730 290 L 742 291 C 742 266 746 240 752 222 Z"/>
-    <circle class="ink" cx="736" cy="297" r="7" fill="#fbf0d8"/>
+    <path class="ink" fill="#a4492e" d="M 744 210 C 732 230 728 262 730 290 L 742 291 C 742 266 746 240 752 222 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="ink" cx="736" cy="297" r="7" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- jacket -->
-    <path class="ink" fill="#a4492e" d="M 742 206 C 738 240 740 282 744 308 L 796 308 C 800 282 802 240 798 206 C 788 197 752 197 742 206 Z"/>
+    <path class="ink" fill="#a4492e" d="M 742 206 C 738 240 740 282 744 308 L 796 308 C 800 282 802 240 798 206 C 788 197 752 197 742 206 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#plug-hatch)" d="M 784 204 C 794 230 796 280 792 306 L 796 308 C 800 282 802 240 798 206 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 760 201 L 770 224 L 780 201 Z"/>
-    <path class="ink" fill="#6a2517" d="M 766 208 L 770 214 L 774 208 L 770 204 Z"/>
-    <path class="fine" d="M 770 224 L 770 306"/>
+    <path class="ink" fill="#fbf0d8" d="M 760 201 L 770 224 L 780 201 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#6a2517" d="M 766 208 L 770 214 L 774 208 L 770 204 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" d="M 770 224 L 770 306" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g fill="#daa05a" stroke="#6a2517" stroke-width="0.8">
       <circle cx="764" cy="236" r="2.6"/><circle cx="764" cy="256" r="2.6"/><circle cx="764" cy="276" r="2.6"/>
     </g>
-    <path class="ink" fill="#daa05a" d="M 740 204 L 754 200 L 755 206 L 742 210 Z M 800 204 L 786 200 L 785 206 L 798 210 Z"/>
+    <path class="ink" fill="#daa05a" d="M 740 204 L 754 200 L 755 206 L 742 210 Z M 800 204 L 786 200 L 785 206 L 798 210 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- his own loop, a badge on the breast pocket -->
-    <circle class="ink" cx="783" cy="250" r="13" fill="#fbf0d8"/>
+    <circle class="ink" cx="783" cy="250" r="13" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#6a2517" stroke-width="2.2" stroke-linecap="round" d="M 789 244 A 8 8 0 1 0 791 253"/>
     <path fill="#6a2517" stroke="#6a2517" stroke-width="1" stroke-linejoin="round" d="M 785 241.5 L 792.5 242 L 790 248.5 Z"/>
     <!-- head and cap -->
-    <path class="ink" fill="#fbf0d8" d="M 764 196 L 776 196 L 776 202 L 764 202 Z"/>
-    <circle class="ink" cx="770" cy="181" r="17" fill="#fbf0d8"/>
+    <path class="ink" fill="#fbf0d8" d="M 764 196 L 776 196 L 776 202 L 764 202 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="ink" cx="770" cy="181" r="17" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="764" cy="178" r="1.6" fill="#2c1d10"/>
     <circle cx="776" cy="178" r="1.6" fill="#2c1d10"/>
-    <path class="fine" fill="#5e4424" d="M 761 188 C 764 184 768 185 770 187 C 772 185 776 184 779 188 C 776 186 772 189 770 189 C 768 189 764 186 761 188 Z"/>
+    <path class="fine" fill="#5e4424" d="M 761 188 C 764 184 768 185 770 187 C 772 185 776 184 779 188 C 776 186 772 189 770 189 C 768 189 764 186 761 188 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="762" cy="186" r="3" fill="#d9826a" opacity="0.5"/>
     <circle cx="778" cy="186" r="3" fill="#d9826a" opacity="0.5"/>
     <g transform="rotate(-8 770 160)">
-      <path class="ink" fill="#a4492e" d="M 756 168 L 757 152 Q 770 147 783 152 L 784 168 Q 770 171 756 168 Z"/>
-      <path class="ink" fill="#daa05a" d="M 756 164 Q 770 167 784 164 L 784 168 Q 770 171 756 168 Z"/>
+      <path class="ink" fill="#a4492e" d="M 756 168 L 757 152 Q 770 147 783 152 L 784 168 Q 770 171 756 168 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="ink" fill="#daa05a" d="M 756 164 Q 770 167 784 164 L 784 168 Q 770 171 756 168 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <!-- right arm, raised, holding the tray -->
-    <path class="ink" fill="#a4492e" d="M 794 210 C 812 222 824 236 826 250 C 830 236 832 224 834 214 L 844 218 C 842 236 838 254 830 266 C 822 270 816 262 810 252 C 804 242 796 234 790 228 Z"/>
-    <circle class="ink" cx="840" cy="212" r="7" fill="#fbf0d8"/>
-    <ellipse class="ink" cx="838" cy="204" rx="40" ry="6" fill="#e9dcbd"/>
-    <path class="fine" d="M 806 206 Q 838 211 870 206" opacity="0.6"/>
+    <path class="ink" fill="#a4492e" d="M 794 210 C 812 222 824 236 826 250 C 830 236 832 224 834 214 L 844 218 C 842 236 838 254 830 266 C 822 270 816 262 810 252 C 804 242 796 234 790 228 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="ink" cx="840" cy="212" r="7" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse class="ink" cx="838" cy="204" rx="40" ry="6" fill="#e9dcbd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" d="M 806 206 Q 838 211 870 206" opacity="0.6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#plug-laptop" transform="translate(838 200) scale(0.62)"/>
   </g>
 
   <!-- Words that live on the drawing -->
-  <text class="mono" x="164" y="216" font-size="13.5" font-weight="700" fill="#7a4512" text-anchor="middle">@ai-sdk/*</text>
-  <text x="194" y="375" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle">loop</text>
-  <text x="470" y="375" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle">loop</text>
-  <text x="650" y="367" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle">loop</text>
-  <text class="serif note" x="504" y="152" text-anchor="end">wired straight</text>
-  <text class="serif note" x="504" y="170" text-anchor="end">to the provider</text>
+  <text class="mono" x="164" y="216" font-size="13.5" font-weight="700" fill="#7a4512" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">@ai-sdk/*</text>
+  <text x="194" y="375" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">loop</text>
+  <text x="470" y="375" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">loop</text>
+  <text x="650" y="367" class="serif" font-size="13" font-style="italic" fill="#fbf0d8" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">loop</text>
+  <text class="serif note" x="504" y="152" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">wired straight</text>
+  <text class="serif note" x="504" y="170" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">to the provider</text>
 
   <!-- Labels -->
   <g text-anchor="middle">
-    <text class="mono name" x="166" y="440" fill="#7a4512">ai_sdk</text>
-    <text class="serif note" x="166" y="460">an adapter you install as a peer</text>
-    <text class="mono name" x="452" y="440" fill="#566532">native</text>
-    <text class="serif note" x="452" y="460">straight into the provider's own API</text>
-    <text class="mono name" x="748" y="440" fill="#6a2517">claude_cli</text>
-    <text class="serif note" x="748" y="460">a concierge who runs the whole job</text>
+    <text class="mono name" x="166" y="440" fill="#7a4512" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">ai_sdk</text>
+    <text class="serif note" x="166" y="460" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">an adapter you install as a peer</text>
+    <text class="mono name" x="452" y="440" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">native</text>
+    <text class="serif note" x="452" y="460" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">straight into the provider's own API</text>
+    <text class="mono name" x="748" y="440" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">external</text>
+    <text class="serif note" x="748" y="460" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-style="normal" font-size="13" font-weight="700" fill="#6a2517">claude_cli</tspan>, a concierge who runs the whole job</text>
   </g>
 
   <!-- The shared part, and the part that sits out -->
   <path d="M 52 484 Q 52 494 64 494 L 296 494 Q 308 494 310 504 Q 312 494 324 494 L 556 494 Q 568 494 568 484" fill="none" stroke="#9a5f1f" stroke-width="1.4" stroke-linecap="round"/>
-  <text class="serif" x="310" y="528" font-size="15" fill="#2c1d10" text-anchor="middle"><tspan font-style="italic">depth 1:</tspan> one charger for both, with the tool loop, retry, salvage, and cost</text>
+  <text class="serif" x="310" y="528" font-size="15" fill="#2c1d10" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="italic">depth 1:</tspan> one charger for both, with the tool loop, retry, salvage, and cost</text>
   <path d="M 640 494 L 856 494" fill="none" stroke="#6a2517" stroke-width="1.2" stroke-dasharray="4 5" stroke-linecap="round"/>
-  <text class="serif" x="748" y="528" font-size="15" fill="#2c1d10" text-anchor="middle"><tspan font-style="italic">depth 2:</tspan> the engine's loop sits out</text>
+  <text class="serif" x="748" y="528" font-size="15" fill="#2c1d10" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="italic">depth 2:</tspan> the engine's loop sits out</text>
 </svg>

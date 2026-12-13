@@ -1,6 +1,6 @@
 # Images
 
-<!-- cspell:words Menlo Consolas Palatino Antiqua Segoe Neue -->
+<!-- cspell:words Menlo Consolas Palatino Antiqua Segoe Neue resvg -->
 
 This folder holds the pictures in Fascicle's docs. They aren't diagrams in the
 usual sense. Each one carries an idea through an analogy you already know, so a
@@ -30,8 +30,12 @@ screen reader.
 - No label is smaller than 13px at 1x. Handwritten labels are 15px or larger,
   because those fonts run small.
 - No external fonts, no `<script>`, no animation, and no embedded raster image.
-  Filters, patterns, gradients, and `<textPath>` are all fine.
-- A file stays under about 60KB.
+  Filters, patterns, gradients, and `<textPath>` are all fine. The one
+  exception to the animation rule is `mycelium.svg`, the picture at the top of
+  the README. Its pulses start invisible and stop under
+  `prefers-reduced-motion`, so a renderer that ignores animation still draws
+  the whole picture.
+- A file stays under about 90KB.
 - The picture sits on its own card (a filled rectangle with rounded corners),
   so it reads the same on a white page and on GitHub's dark page (`#0d1117`).
   Nothing outside the card is drawn, which leaves the corners transparent.
@@ -40,10 +44,33 @@ screen reader.
 - API names appear in the monospace stack, spelled exactly as they are in code:
   `model_call`, `Step<i, o>`, `retry`. Prose labels never use monospace.
 
-One trap catches everyone once. A CSS class beats a presentation attribute, so
-a class that says `fill: none` erases the `fill="#f2e4c4"` on any element that
-carries it. Leave fills out of classes, or write the class as
-`.ink:not([fill]) { fill: none; }`.
+Every fill, stroke, width, dash, font, and font size goes on the element as a
+presentation attribute, and a finished file doesn't keep a `<style>` block. Not
+every renderer reads CSS the way a browser does. resvg, which draws the SVGs in
+Zed's markdown preview, ignores selectors such as `.ink:not([fill])`. A shape
+that counted on one for `fill: none` turns into a solid black block, and an arc
+meant as an arrow fills into a black arch. An open path with no `fill="none"`
+of its own does the same in every renderer.
+
+A `<style>` block that's left behind once the attributes are written does harm
+of its own. A CSS class rule beats a presentation attribute, in browsers and in
+resvg alike, so a class that stays on an element quietly overrides the color or
+width that sits beside it. Delete the block when the drawing is done. Then give
+every `<text>` a `font-size` of its own, because a browser that finds none falls
+back to 16px, and resvg falls back to 12px.
+
+Two more resvg traps are easy to miss. resvg doesn't honor
+`vector-effect: non-scaling-stroke`, so a stroke that sits inside a scaled group
+draws as a hairline there, while a browser keeps its weight. Write the width you
+want, divided by the scale, on the element instead. resvg also drops a whole
+`<text>` element when Iowan Old Style and the monospace stack share it and its
+words hold an ff, fi, or fl pair. Split the line into a serif `<text>` and a
+mono `<text>`, or put a zero-width non-joiner (`&#x200C;`) between the two
+letters, which is what `salvage-foreman.svg` does.
+
+Check each image in two renderers before it ships, a browser and resvg (the
+`@resvg/resvg-js` package renders a PNG from Node), and look at both. They
+should differ only in how they draw the text.
 
 ## The Palette
 
@@ -83,9 +110,10 @@ The line should look drawn by a steady hand with a dip pen, not plotted.
 
 - **Outlines** are 1.5 to 1.7 units wide, in ink, with round caps and joins.
   Fine detail is 0.8 to 1 unit wide.
-- **Scaled shapes** keep their line weight with
-  `vector-effect: non-scaling-stroke`. This lets one shape be drawn once in
-  `<defs>` and placed at several sizes with `<use>`.
+- **Scaled shapes** keep their line weight with a stroke width that's divided
+  by the scale and written on each element. resvg doesn't honor
+  `vector-effect: non-scaling-stroke`, so a shape that leans on it alone turns
+  into a hairline there.
 - **Wobble** comes from one filter applied to the drawing (never to the text):
   `feTurbulence` at a base frequency near 0.035, then `feDisplacementMap` at a
   scale of 2.5 to 3.5. It makes straight lines waver and leaves text crisp.
@@ -236,12 +264,18 @@ line after it, in italics, and say in it what the reader should take away:
 
 Every image in this folder, what it shows, and the page that uses it.
 
+The website uses six of these pictures as well, and it keeps its own copies in
+`site/images/`, because the Pages workflow publishes only `site/`. They're
+`coachman.svg`, `nesting-dolls.svg`, `leaf-arm-spine-creature.svg`,
+`plug-adapters.svg`, `knocks-on-a-door.svg`, and `fuse-box-house.svg`. When you
+change one of those six, copy it over again, or the site keeps the old picture.
+
 ### Illustrations in the Docs
 
 | File | What it shows | Used in |
 | --- | --- | --- |
 | [`mycelium.svg`](../../mycelium.svg) | three mushrooms (`model_call`, `step`, and `parallel`) fruiting from one mycelium, so every part is a `Step<i, o>` and every thread is a composition | the top of [README.md](../../README.md) |
-| [`coachman.svg`](./coachman.svg) | two coaches, one with loose reins wandering a maze and one held to a road of `sequence` and `step` milestones, with the horse choosing only at the `model_call` fork | [README.md](../../README.md), after the 60-second tour |
+| [`coachman.svg`](./coachman.svg) | two coaches, one with loose reins wandering a maze and one held to a road of `sequence` and `step` milestones, with the horse choosing only at the `model_step` fork | [README.md](../../README.md), after the 60-second tour |
 | [`two-towns-one-bridge.svg`](./two-towns-one-bridge.svg) | the composition layer and the engine layer as two towns, with `model_call` as the one bridge between them | [concepts.md](../concepts.md#two-layers) |
 | [`nesting-dolls.svg`](./nesting-dolls.svg) | `retry`, `adversarial`, `ensemble`, and `step` as nesting dolls, each stamped `Step<i, o>` | [concepts.md](../concepts.md#step-as-value) |
 | [`retry-timeout-fallback.svg`](./retry-timeout-fallback.svg) | a track meet for `retry`, `timeout`, and `fallback`, above two timelines that show why the nesting order matters | [composition.md](../composition.md) |
@@ -257,14 +291,14 @@ Every image in this folder, what it shows, and the page that uses it.
 | [`switchboard-relay.svg`](./switchboard-relay.svg) | a switchboard operator relaying a child agent's calls to the editor and pulling every plug at close | [acp-relay.md](../acp-relay.md) |
 | [`dry-cleaning-ticket.svg`](./dry-cleaning-ticket.svg) | a dry cleaner's where the claim ticket is the task id and the rack of coats is the run store | [a2a.md](../a2a.md#a-task-is-a-durable-run) |
 | [`doorman.svg`](./doorman.svg) | a doorman, `web_fetch`, who checks the address once and bars the loopback and metadata doors | [web.md](../web.md) |
-| [`plug-adapters.svg`](./plug-adapters.svg) | one laptop plugged in three ways, for the `ai_sdk`, `native`, and `claude_cli` integration depths | [providers.md](../providers.md#three-integration-depths) |
+| [`plug-adapters.svg`](./plug-adapters.svg) | one laptop plugged in three ways, for the `ai_sdk`, `native`, and `external` kinds, where `claude_cli` is the concierge | [providers.md](../providers.md#three-integration-depths) |
 | [`salvage-foreman.svg`](./salvage-foreman.svg) | a foreman who files the tool calls that a model wrote into its text, awake under `ollama` and asleep under `openai` | [providers.md](../providers.md) |
 | [`coat-check-cache.svg`](./coat-check-cache.svg) | prompt caching as a coat check, and the `cache_miss` when a router sends a turn to another cloakroom | [providers.md](../providers.md#prompt-caching) |
 | [`knocks-on-a-door.svg`](./knocks-on-a-door.svg) | `DEFAULT_RETRY` as four knocks with growing gaps, a `Retry-After` sign, and no knocking once `on_chunk` hears a word | [configuration.md](../configuration.md#retry-policy) |
 | [`leaf-arm-spine-creature.svg`](./leaf-arm-spine-creature.svg) | a creature with a `chain` spine, `retry` and `ensemble_step` arms, and model calls as its glowing fingertips | [leaf-arm-spine.md](../leaf-arm-spine.md) |
 | [`fuse-box-house.svg`](./fuse-box-house.svg) | the blueprint's standard layout as a house, with one fuse box where `create_engine` is called | [blueprint.md](../blueprint.md#the-standard-layout) |
 | [`pneumatic-tubes.svg`](./pneumatic-tubes.svg) | a tube post office where `run_stdio` sends one result up stdout, chatter down stderr, and a lamp shows the exit code | [embedding-under-a-harness.md](../embedding-under-a-harness.md) |
-| [`flight-recorder.svg`](./flight-recorder.svg) | a flight recorder whose two tracks become the run canvas and the turn inspector | [viewer.md](../viewer.md) |
+| [`flight-recorder.svg`](./flight-recorder.svg) | a flight recorder whose two tracks become the run canvas and the turn inspector, with the voice track kept under `capture: 'turns'` or `'wire'` | [viewer.md](../viewer.md) |
 | [`walled-garden.svg`](./walled-garden.svg) | the workspace as a walled garden, with `run_command` walking out an open gate and `web_fetch` crossing only to public hosts | [SECURITY.md](../../SECURITY.md) |
 | [`ratchet.svg`](./ratchet.svg) | the baseline as a ratchet that lets a fix through, catches a new finding, and lifts only for a deliberate re-baseline | [CONTRIBUTING.md](../../CONTRIBUTING.md#the-baseline) |
 

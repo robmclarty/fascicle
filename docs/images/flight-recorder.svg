@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 580" role="img" aria-labelledby="fr-title fr-desc">
   <title id="fr-title">The viewer as a flight recorder played back</title>
-  <desc id="fr-desc">An orange flight recorder sits at the bottom, labelled .trajectory.jsonl: one black box with two tracks. The flight data track runs up to the run canvas on the left, a navigation chart that replays the flight path. Behind the aircraft the route is solid grey, ahead of it the route is dashed, and the aircraft itself glows amber because the run is alive there. A holding pattern in the route is a retry, with one spent lap crossed out. A scrubber under the chart can move the playhead to any moment, and the chip reads REPLAY. A node on the chart wears a 3 TURNS badge. The voice track runs up to the turn inspector on the right, which plays back what each captured turn sent the model and what came back, request beside reply, with a COPY TURN button. The voice track exists only when a model call runs with capture set to turns. The canvas shows what ran, and the turn inspector shows what was said.</desc>
+  <desc id="fr-desc">An orange flight recorder sits at the bottom, labelled .trajectory.jsonl: one black box with two tracks. The flight data track runs up to the run canvas on the left, a navigation chart that replays the flight path. Behind the aircraft the route is solid grey, ahead of it the route is dashed, and the aircraft itself glows amber because the run is alive there. A holding pattern in the route is a retry, with one spent lap crossed out. A scrubber under the chart can move the playhead to any moment, and the chip reads REPLAY. A node on the chart wears a 3 TURNS badge. The voice track runs up to the turn inspector on the right, which plays back what each captured turn sent the model and what came back, request beside reply, with a COPY TURN button. The voice track exists only when a model call runs with capture set to turns or wire. The canvas shows what ran, and the turn inspector shows what was said.</desc>
 
   <defs>
-    <style>
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]), .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 16px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-      .role { font-size: 13px; font-weight: 700; }
-    </style>
 
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="21" result="n"/>
@@ -41,7 +31,7 @@
   <rect x="17" y="17" width="886" height="546" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">Two tracks, one black box</text>
     <path d="M 46 74 C 120 68 220 76 318 70" fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round"/>
     <text x="46" y="100" font-size="14.5" fill="#5a3f22">The viewer plays back what ran, and what was said, side by side.</text>
@@ -49,17 +39,17 @@
 
   <g filter="url(#wobble)">
     <!-- The run canvas: a navigation chart -->
-    <rect class="ink" x="40" y="126" width="452" height="218" rx="6" fill="#fbf0d8"/>
+    <rect x="40" y="126" width="452" height="218" rx="6" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="46" y="132" width="440" height="206" rx="3" fill="url(#grid)"/>
-    <path class="ink" fill="#efe0bd" d="M 492 322 L 470 344 L 474 326 Z"/>
+    <path fill="#efe0bd" d="M 492 322 L 470 344 L 474 326 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="#f3e9cc" d="M 493 321 L 493 345 L 469 345 Z"/>
     <g fill="#a4492e" stroke="#2c1d10" stroke-width="0.9"><circle cx="52" cy="138" r="3.5"/><circle cx="480" cy="138" r="3.5"/><circle cx="52" cy="332" r="3.5"/></g>
     <!-- compass rose -->
     <g transform="translate(462 300)">
-      <path class="fine" fill="#a4492e" d="M 0 -16 L 4 0 L -4 0 Z"/>
-      <path class="fine" fill="#efe0bd" d="M 0 16 L 4 0 L -4 0 Z"/>
-      <path class="fine" d="M -12 0 L 12 0"/>
-      <circle class="fine" r="8"/>
+      <path fill="#a4492e" d="M 0 -16 L 4 0 L -4 0 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#efe0bd" d="M 0 16 L 4 0 L -4 0 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -12 0 L 12 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle r="8" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <!-- route behind the aircraft: traversed grey -->
     <path fill="none" stroke="#8d7a62" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M 72 292 L 150 262 L 194 246"/>
@@ -73,47 +63,47 @@
     <!-- route ahead: dim dashed -->
     <path fill="none" stroke="#a8865c" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6" d="M 330 205 L 388 190 L 462 168"/>
     <!-- waypoints -->
-    <circle class="ink" cx="72" cy="292" r="6" fill="#c9bba6"/>
-    <circle class="ink" cx="150" cy="262" r="6" fill="#c9bba6"/>
+    <circle cx="72" cy="292" r="6" fill="#c9bba6" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="150" cy="262" r="6" fill="#c9bba6" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="388" cy="190" r="6" fill="#fbf0d8" stroke="#a8865c" stroke-width="1.4" stroke-dasharray="3 3"/>
     <circle cx="462" cy="168" r="7" fill="#fbf0d8" stroke="#a8865c" stroke-width="1.4" stroke-dasharray="3 3"/>
     <!-- the aircraft, glowing where the run is alive -->
     <circle cx="312" cy="210" r="24" fill="#daa05a" opacity="0.15"/>
     <circle cx="312" cy="210" r="16" fill="#daa05a" opacity="0.3"/>
     <g transform="translate(312 210) rotate(-15)">
-      <path class="ink" fill="#daa05a" d="M -16 0 C -16 -3 -10 -4 0 -4 L 12 -3 C 17 -2 18 2 12 3 L 0 4 C -10 4 -16 3 -16 0 Z"/>
-      <path class="ink" fill="#daa05a" d="M -2 -3 L -8 -16 L -3 -16 L 6 -3 Z M -2 3 L -8 16 L -3 16 L 6 3 Z"/>
-      <path class="ink" fill="#daa05a" d="M -14 -1 L -18 -8 L -15 -8 L -10 -2 Z M -14 1 L -18 8 L -15 8 L -10 2 Z"/>
+      <path fill="#daa05a" d="M -16 0 C -16 -3 -10 -4 0 -4 L 12 -3 C 17 -2 18 2 12 3 L 0 4 C -10 4 -16 3 -16 0 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#daa05a" d="M -2 -3 L -8 -16 L -3 -16 L 6 -3 Z M -2 3 L -8 16 L -3 16 L 6 3 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#daa05a" d="M -14 -1 L -18 -8 L -15 -8 L -10 -2 Z M -14 1 L -18 8 L -15 8 L -10 2 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <!-- the scrubber, a time spine along the chart's foot -->
     <path fill="none" stroke="#8d7a62" stroke-width="2.4" stroke-linecap="round" d="M 64 316 L 300 316"/>
     <path fill="none" stroke="#a8865c" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 5" d="M 300 316 L 440 316"/>
     <path fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round" d="M 207 311 l 8 8 m 0 -8 l -8 8"/>
     <circle cx="300" cy="316" r="9" fill="#daa05a" opacity="0.3"/>
-    <circle class="ink" cx="300" cy="316" r="5" fill="#daa05a"/>
+    <circle cx="300" cy="316" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The turn inspector: the voice playback -->
-    <rect class="ink" x="530" y="126" width="350" height="218" rx="10" fill="#b89668"/>
+    <rect x="530" y="126" width="350" height="218" rx="10" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" d="M 860 128 L 878 128 L 878 342 L 860 342 Z"/>
-    <path class="ink" fill="#fbf5e2" d="M 544 144 L 866 144 L 866 316 L 846 336 L 544 336 Z"/>
-    <path class="ink" fill="#efe0bd" d="M 866 316 L 846 336 L 848 318 Z"/>
-    <rect class="ink" x="660" y="116" width="90" height="26" rx="5" fill="#8d6c40"/>
-    <rect class="ink" x="684" y="110" width="42" height="12" rx="6" fill="none"/>
-    <circle class="fine" cx="705" cy="130" r="4" fill="#efe0bd"/>
-    <path class="fine" d="M 700 192 L 700 290"/>
+    <path fill="#fbf5e2" d="M 544 144 L 866 144 L 866 316 L 846 336 L 544 336 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#efe0bd" d="M 866 316 L 846 336 L 848 318 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="660" y="116" width="90" height="26" rx="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="684" y="110" width="42" height="12" rx="6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="705" cy="130" r="4" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 700 192 L 700 290" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- headphones -->
     <g transform="translate(838 170)">
-      <path class="ink" d="M -13 6 C -13 -12 13 -12 13 6"/>
-      <rect class="ink" x="-17" y="2" width="8" height="12" rx="3" fill="#9aac63"/>
-      <rect class="ink" x="9" y="2" width="8" height="12" rx="3" fill="#9aac63"/>
+      <path d="M -13 6 C -13 -12 13 -12 13 6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect x="-17" y="2" width="8" height="12" rx="3" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect x="9" y="2" width="8" height="12" rx="3" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <!-- request rows -->
-    <circle class="fine" cx="560" cy="217" r="4.5" fill="#a4492e"/>
-    <circle class="fine" cx="560" cy="241" r="4.5" fill="#daa05a"/>
-    <circle class="fine" cx="560" cy="265" r="4.5" fill="#9aac63"/>
+    <circle cx="560" cy="217" r="4.5" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="560" cy="241" r="4.5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="560" cy="265" r="4.5" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#squig" x="640" y="217"/>
     <use href="#squig" x="610" y="241"/>
-    <path class="fine" opacity="0.4" d="M 554 229 L 690 229 M 554 253 L 690 253"/>
+    <path opacity="0.4" d="M 554 229 L 690 229 M 554 253 L 690 253" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- reply lines -->
     <use href="#squig" x="714" y="217"/>
     <use href="#squig" x="714" y="235"/>
@@ -123,17 +113,17 @@
     <use href="#squig" x="770" y="235"/>
     <use href="#squig" x="770" y="253"/>
     <!-- COPY TURN button -->
-    <rect class="ink" x="554" y="298" width="98" height="26" rx="4" fill="#efe0bd"/>
+    <rect x="554" y="298" width="98" height="26" rx="4" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The recorder: one orange box, two tracks -->
     <path fill="url(#hatch)" d="M 340 474 L 580 474 L 570 482 L 350 482 Z"/>
-    <rect class="ink" x="330" y="468" width="252" height="8" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="376" y="404" width="176" height="64" rx="8" fill="#daa05a"/>
+    <rect x="330" y="468" width="252" height="8" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="376" y="404" width="176" height="64" rx="8" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="#fbf5e2" opacity="0.85" d="M 377 420 L 551 420 L 551 428 L 377 428 Z M 377 444 L 551 444 L 551 452 L 377 452 Z"/>
     <path fill="url(#hatch)" d="M 526 405 L 551 405 L 551 467 L 526 467 Z"/>
-    <path class="ink" fill="#daa05a" d="M 344 412 L 380 412 L 380 462 L 344 462 C 336 462 334 412 344 412 Z"/>
-    <ellipse class="ink" cx="344" cy="437" rx="7" ry="25" fill="#9a5f1f"/>
-    <rect class="ink" x="552" y="426" width="22" height="18" rx="4" fill="#5e4424"/>
+    <path fill="#daa05a" d="M 344 412 L 380 412 L 380 462 L 344 462 C 336 462 334 412 344 412 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <ellipse cx="344" cy="437" rx="7" ry="25" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="552" y="426" width="22" height="18" rx="4" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g fill="#5e4424"><circle cx="388" cy="412" r="2"/><circle cx="540" cy="412" r="2"/><circle cx="388" cy="460" r="2"/><circle cx="540" cy="460" r="2"/></g>
 
     <!-- the flight data track up to the canvas -->
@@ -147,40 +137,40 @@
   </g>
 
   <!-- Chart and drawer type, crisp -->
-  <text class="serif" x="56" y="152" font-size="15" font-style="italic" font-weight="700" fill="#9a5f1f">the run canvas</text>
+  <text x="56" y="152" font-size="15" font-style="italic" font-weight="700" fill="#9a5f1f" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the run canvas</text>
   <rect x="412" y="138" width="66" height="20" rx="10" fill="none" stroke="#7a5534" stroke-width="1"/>
-  <text class="mono" x="445" y="152.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a5534">REPLAY</text>
+  <text x="445" y="152.5" text-anchor="middle" font-size="13" font-weight="700" fill="#7a5534" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">REPLAY</text>
 
-  <text class="serif note" x="214" y="196" text-anchor="middle">a holding pattern</text>
-  <text class="mono" x="222" y="272" text-anchor="middle" font-size="14" font-weight="700" fill="#5e4424">retry</text>
+  <text x="214" y="196" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">a holding pattern</text>
+  <text x="222" y="272" text-anchor="middle" font-size="14" font-weight="700" fill="#5e4424" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">retry</text>
 
   <rect x="110" y="272" width="76" height="19" rx="3" fill="#fbf5e2" stroke="#7a5534" stroke-width="1"/>
-  <text class="mono" x="148" y="285.5" text-anchor="middle" font-size="13" font-weight="700" fill="#566532">3 TURNS</text>
+  <text x="148" y="285.5" text-anchor="middle" font-size="13" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">3 TURNS</text>
 
-  <text class="serif note" x="458" y="336" text-anchor="end">scrub to any moment</text>
+  <text x="458" y="336" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">scrub to any moment</text>
 
-  <text class="serif" x="556" y="172" font-size="15" font-style="italic" font-weight="700" fill="#566532">the turn inspector</text>
-  <text class="serif note" x="556" y="200">request</text>
-  <text class="serif note" x="714" y="200">reply</text>
-  <text class="mono role" x="570" y="221.5" fill="#6a2517">system</text>
-  <text class="mono role" x="570" y="245.5" fill="#9a5f1f">user</text>
-  <text class="mono role" x="570" y="269.5" fill="#566532">assistant</text>
-  <text class="mono" x="603" y="316" text-anchor="middle" font-size="13" font-weight="700" fill="#2c1d10">COPY TURN</text>
-  <text class="serif note" x="664" y="316">as <tspan class="mono" font-style="normal" font-size="13" font-weight="700" fill="#2c1d10">replay_turn</tspan> takes it</text>
+  <text x="556" y="172" font-size="15" font-style="italic" font-weight="700" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the turn inspector</text>
+  <text x="556" y="200" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">request</text>
+  <text x="714" y="200" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">reply</text>
+  <text x="570" y="221.5" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">system</text>
+  <text x="570" y="245.5" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">user</text>
+  <text x="570" y="269.5" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">assistant</text>
+  <text x="603" y="316" text-anchor="middle" font-size="13" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">COPY TURN</text>
+  <text x="664" y="316" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">as <tspan font-style="normal" font-size="13" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">replay_turn</tspan> takes it</text>
 
   <!-- Track labels -->
-  <text class="serif" x="458" y="440.5" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="0.02em" fill="#5e4424">FLIGHT RECORDER</text>
+  <text x="458" y="440.5" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="0.02em" fill="#5e4424" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">FLIGHT RECORDER</text>
 
-  <text class="serif" x="300" y="390" text-anchor="end" font-size="15" font-weight="700" fill="#9a5f1f">flight data</text>
-  <text class="serif note" x="300" y="408" text-anchor="end">every span: what ran</text>
+  <text x="300" y="390" text-anchor="end" font-size="15" font-weight="700" fill="#9a5f1f" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">flight data</text>
+  <text x="300" y="408" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">every span: what ran</text>
 
-  <text class="serif" x="620" y="402" font-size="15" font-weight="700" fill="#566532">voice</text>
-  <text class="serif note" x="620" y="420">captured turns: what was said,</text>
-  <text class="serif note" x="620" y="438">kept when <tspan class="mono" font-style="normal" font-size="13.5" font-weight="700" fill="#566532">capture: 'turns'</tspan> is on</text>
+  <text x="620" y="402" font-size="15" font-weight="700" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">voice</text>
+  <text x="620" y="420" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">captured turns: what was said, kept</text>
+  <text x="620" y="438" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">under <tspan font-style="normal" font-size="13.5" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">capture: 'turns'</tspan> or <tspan font-style="normal" font-size="13.5" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">'wire'</tspan></text>
 
-  <text class="mono name" x="456" y="502" text-anchor="middle" fill="#2c1d10">.trajectory.jsonl</text>
-  <text class="serif note" x="456" y="520" text-anchor="middle">one black box, written as the run goes</text>
+  <text x="456" y="502" text-anchor="middle" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">.trajectory.jsonl</text>
+  <text x="456" y="520" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">one black box, written as the run goes</text>
 
-  <path d="M 120 534 L 800 534" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="556" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10">The canvas shows what ran. The turn inspector shows what was said.</text>
+  <path d="M 120 534 L 800 534" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="556" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">The canvas shows what ran. The turn inspector shows what was said.</text>
 </svg>

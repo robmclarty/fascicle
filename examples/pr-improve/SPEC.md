@@ -1,6 +1,15 @@
 # Spec: Automated PR Improvement Pipeline
 
-> **Historical.** This document captures the original end-to-end design. Phases A, B, and C (both PRs) have shipped, and the code is the source of truth for them. Phase D, the cloud trigger, was never built. [CLOUD_SPEC.md](./CLOUD_SPEC.md) holds a narrower proposal for it, and that proposal is parked.
+> **Historical.** This is the original design document for pr-improve, kept as a record of how the example was planned. Phases A, B, and C (both PRs) shipped. Phase D, the cloud trigger, was never built, and [CLOUD_SPEC.md](./CLOUD_SPEC.md) holds a narrower proposal for it that is parked. The rest of this document is the plan as it was written, so where it and the code disagree, the code is right. These are the differences that matter most:
+>
+> - The default provider is `openrouter` on the native transport, not `anthropic`. `--provider` picks `anthropic` or `claude_cli`, and `FASCICLE_PROVIDER` can't select `claude_cli`.
+> - The engine passes model ids through verbatim, so each provider has its own default id for each role, in `src/engine.ts`. Only `claude_cli` understands the bare `sonnet` and `opus` names.
+> - Each stage is a `model_step`, and `flow.ts` is a `chain` with two `branch` gates and a bounded `loop` for build and review. It uses neither `scope`/`stash`/`use` nor `adversarial`.
+> - The app has no `--push` or `--dry-run` flag. A run against a real PR always posts its review, and a `--fixture` run against a saved diff posts nothing (with `--stub` it needs no model either).
+> - Run files land in `.runs/<run-id>/`, not `.fascicle-pr-bot/`, and the worktree sits at `.fascicle/<run-id>/`.
+> - No `Dockerfile`, `infra/`, `worker.ts`, or `webhook_lambda.ts` exists. Prompts load through the app's own `prompts/load.ts`, not `define_agent`, and `src/` also holds `messages.ts`, `render.ts`, `state.ts`, and `github/spawn.ts`, which the module tree below doesn't show.
+> - Some files that the reuse list names have moved or changed since. The `claude_cli` adversarial example now lives at `examples/adversarial-claude-cli/main.ts`, and `examples/red-green-refactor/src/flow.ts` no longer uses `scope`/`stash`/`use`.
+> - The decisions list near the end records what was still open before the build started.
 
 ## Context
 
@@ -14,9 +23,9 @@ When someone opens a pull request (PR), an opt-in trigger should kick off an aut
 
 **Why build it.** Fascicle's composition primitives and multi-provider engine are enough to build a complete agent loop, and a PR improver is a good test of that claim. It gives a team a recurring source of small, taste-aligned suggestions on their own PRs, and it shows what a real app on Fascicle looks like end to end.
 
-**Proof point: provider portability.** Fascicle's reason to exist is that the same composition runs against any provider, Anthropic, OpenRouter, Google, Ollama. This app is a forcing function for that claim. Every stage uses the API engine (no `claude_cli` subprocess, no OAuth), the model is configured per role, and the provider is selected by env. **Acceptance criterion: changing `FASCICLE_PROVIDER=anthropic` to `FASCICLE_PROVIDER=openrouter` runs the entire pipeline end-to-end with no code changes.**
+**Proof point: provider portability.** Fascicle's reason to exist is that the same composition runs against any provider (Anthropic, OpenRouter, Google, Ollama). This app is a forcing function for that claim. Every stage uses the API engine (no `claude_cli` subprocess, no OAuth), the model is configured per role, and the provider is selected by env. **Acceptance criterion: changing `FASCICLE_PROVIDER=anthropic` to `FASCICLE_PROVIDER=openrouter` runs the entire pipeline end-to-end with no code changes.**
 
-**Aesthetic anchor.** "The overall goal of all software is to manage complexity." The pragmatist stage embodies this, it picks the smallest set of changes that move quality forward and rejects everything else. The architecture of the pipeline itself follows the same rule: one Node process, one library, no microservice fan-out unless something forces it.
+**Aesthetic anchor.** "The overall goal of all software is to manage complexity." The pragmatist stage embodies this: it picks the smallest set of changes that move quality forward and rejects everything else. The architecture of the pipeline itself follows the same rule: one Node process, one library, no microservice fan-out unless something forces it.
 
 ---
 
@@ -77,7 +86,7 @@ type Suggestion = {
 
 **Input:** `Suggestion[]` + the original diff.
 
-**Model:** `opus`. This stage is the load-bearing judgment call of the whole pipeline, deciding what *not* to do is harder than producing suggestions, and worth the extra cost.
+**Model:** `opus`. This stage is the load-bearing judgment call of the whole pipeline. Deciding what *not* to do is harder than producing suggestions, and it's worth the extra cost.
 
 **Behavior:** Filters and distills to a small set of changes, emitting `IMPROVEMENT_SPEC.md`.
 
@@ -104,7 +113,7 @@ Passed on as `improvement_spec`. If accepted list is empty → exit cleanly with
 
 **Input:** `improvement_spec`, the worktree path, the original PR diff for context.
 
-**Model:** `sonnet` via the Fascicle engine (API). No `claude_cli` subprocess, that path needs OAuth/interactive login and doesn't fit a Fargate container. The portability proof requires every stage go through the engine.
+**Model:** `sonnet` via the Fascicle engine (API). No `claude_cli` subprocess, because that path needs OAuth/interactive login and doesn't fit a Fargate container. The portability proof requires every stage go through the engine.
 
 **Mechanism:** A model call equipped with a small, locked-down toolset scoped to the worktree. The engine runs the tool loop inside that one call.
 
@@ -117,7 +126,7 @@ const builder_tools = [
   run_shell(worktree, {       // for: pnpm install, pnpm build, tests
     allow: ['pnpm', 'git status', 'git diff', 'git add', 'git commit'],
   }),
-  finish({ schema: HandoffSchema }),  // terminal tool, agent calls when done (dropped in the build, see PR B)
+  finish({ schema: HandoffSchema }),  // terminal tool the agent calls when done (dropped in the build, see PR B)
 ];
 ```
 
@@ -141,7 +150,7 @@ type BuildVerdict =
   | { kind: 'needs-changes'; feedback: string };
 ```
 
-**Loop primitive:** Fascicle's `adversarial` (or a hand-rolled `loop` with bounded iterations). Max **3** build↔review rounds. On `needs-changes`, write `FEEDBACK.md` in the worktree and re-invoke the builder. After 3 rounds with no pass, abort the run (no push, no comment), failure surfaces in CloudWatch.
+**Loop primitive:** Fascicle's `adversarial` (or a hand-rolled `loop` with bounded iterations). Max **3** build↔review rounds. On `needs-changes`, write `FEEDBACK.md` in the worktree and re-invoke the builder. After 3 rounds with no pass, abort the run (no push, no comment), and the failure surfaces in CloudWatch.
 
 **Why not a multi-phase build runner here.** A planner that splits a build into phases and evaluates each one suits a greenfield project. This pipeline is single-phase and short-horizon, and its spec already exists when the build starts. Revisit if the typical build grows past a couple of files.
 
@@ -153,9 +162,9 @@ Two modes, same `flow.ts`, two engine paths. **Demo mode ships first. Cloud mode
 
 ### Demo mode: local CLI via `claude_cli` (Phase B)
 
-Multi-provider portability is the point of building on Fascicle. The cheapest way to validate the pipeline is to run it locally against a real PR using the `claude_cli` provider, no API key, no infra, no CI. If this works end-to-end the cloud path is a one-line engine swap, not a leap.
+Multi-provider portability is the point of building on Fascicle. The cheapest way to validate the pipeline is to run it locally against a real PR using the `claude_cli` provider, with no API key, no infra, and no CI. If this works end-to-end the cloud path is a one-line engine swap, not a leap.
 
-Surface, invoked from any local git repo with a GitHub remote:
+The command runs from any local git repo with a GitHub remote:
 
 ```sh
 cd ~/projects/some-repo                  # has .git pointing at github
@@ -163,15 +172,15 @@ pr-improve 10234                          # fetch PR #10234, run pipeline, previ
 pr-improve 10234 --push                   # also push branch + open improvement PR + comment
 ```
 
-Manual invocation IS the opt-in, no PR label, no webhook, no GitHub Action.
+Manual invocation IS the opt-in. No PR label, no webhook, no GitHub Action.
 
 Internals:
 
 - Engine: `create_engine({ providers: { claude_cli: { auth_mode: 'oauth' } } })`. The engine forwards model ids verbatim, so each provider gets an id it understands (`sonnet` and `opus` are names the CLI resolves). It uses the developer's logged-in Claude subscription, so no `ANTHROPIC_API_KEY` is needed.
-- Builder under `claude_cli`: the CLI's built-in Read/Write/Edit tools handle file edits inside the worktree's `cwd`. The builder factory still returns a `Step<string, Handoff>`, and the tool surface differs per provider (see `examples/tool-loop/main.ts`). Same contract, Phase C swaps the inside without touching `flow.ts`.
+- Builder under `claude_cli`: the CLI's built-in Read/Write/Edit tools handle file edits inside the worktree's `cwd`. The builder factory still returns a `Step<string, Handoff>`, and the tool surface differs per provider (see `examples/tool-loop/main.ts`). The contract stays the same, so Phase C swaps the inside without touching `flow.ts`.
 - GitHub + git I/O, all via `gh` and `git` CLIs, picking up the cwd's repo + the developer's `gh auth login`:
-  - `gh pr view <n> --json …` and `gh pr diff <n>`, pull the PR's metadata and diff
-  - `git worktree add .fascicle/<run-id> <pr-head-branch>`: isolate the work
+  - `gh pr view <n> --json …` and `gh pr diff <n>` to pull the PR's metadata and diff
+  - `git worktree add .fascicle/<run-id> <pr-head-branch>` to isolate the work
   - `gh pr checkout <n>` (or fetch + checkout) inside the worktree to bring the head branch local
   - claude_cli edits files in the worktree's cwd
   - `git push -u origin fascicle/improve-<n>` to publish the new branch
@@ -181,7 +190,7 @@ Internals:
 
 ### Distribution for the demo
 
-Demo-grade install for v0, clone the repo and link the bin:
+The demo-grade install for v0 is to clone the repo and link the bin:
 
 ```sh
 gh repo clone robmclarty/fascicle ~/src/fascicle
@@ -189,21 +198,21 @@ cd ~/src/fascicle && pnpm install
 ln -s ~/src/fascicle/examples/pr-improve/bin/pr-improve ~/.local/bin/pr-improve
 ```
 
-`gh repo clone` uses the developer's existing `gh auth login`, no PAT, no `.npmrc`, no extra credentials. The repo stays private. The `bin/pr-improve` script is a thin wrapper that runs `tsx src/main.ts` so there is no build step at all.
+`gh repo clone` uses the developer's existing `gh auth login`, so it needs no PAT, no `.npmrc`, and no extra credentials. The `bin/pr-improve` script is a thin wrapper that runs `tsx src/main.ts`, so nothing has to be built first.
 
-If the demo proves useful, the natural next step is a `tsdown` bundle attached to a tagged GitHub Release, installed via `gh release download`. That's a follow-up, not in the demo scope, since "clone + symlink" is enough to demo on a developer's own machine.
+If the demo proves useful, the natural next step is a `tsdown` bundle attached to a tagged GitHub Release, installed via `gh release download`. That's a follow-up and outside the demo scope, since "clone + symlink" is enough to demo on a developer's own machine.
 
 ### Production mode (Phase D): **AWS Fargate task, kicked off by SQS**
 
 Suits any team that already manages infrastructure as code. Three Terraform-managed pieces:
 
-1. **API Gateway → tiny webhook Lambda** (~2s, validates GitHub HMAC, enqueues to SQS). Lambda is the right shape here, short, sync, scales free.
+1. **API Gateway → tiny webhook Lambda** (~2s, validates GitHub HMAC, enqueues to SQS). Lambda is the right shape here, since the work is short and synchronous and it scales for free.
 2. **SQS queue** with FIFO + `MessageGroupId = repo+pr_number` for the per-PR concurrency invariant.
 3. **ECS Fargate task** running the Fascicle worker. Triggered by EventBridge Pipes (SQS → ECS RunTask), one task per message. No time limit. Container scales out horizontally as queue depth grows; scales to zero when idle (no minimum task count).
 
-Container is a single Node image (Dockerfile in `examples/pr-improve/`) with `gh` CLI + `git` baked in. No `claude` CLI, every model call goes through the Fascicle engine via API. One owner can hold the Terraform module and another the Dockerfile and the worker code, or a single team can hold both.
+Container is a single Node image (Dockerfile in `examples/pr-improve/`) with `gh` CLI + `git` baked in. The image has no `claude` CLI, because every model call goes through the Fascicle engine via API. One owner can hold the Terraform module and another the Dockerfile and the worker code, or a single team can hold both.
 
-**Why this fits the timing math.** Pipeline p99 is ~18–25 min and Lambda's 15-min cap kills the tail. Fargate has no such cap, pathological runs complete instead of silently dying mid-build.
+**Why this fits the timing math.** Pipeline p99 is ~18–25 min and Lambda's 15-min cap kills the tail. Fargate has no such cap, so pathological runs complete instead of silently dying mid-build.
 
 ### Alternative: **trigger.dev**
 
@@ -215,16 +224,16 @@ Container is a single Node image (Dockerfile in `examples/pr-improve/`) with `gh
 
 - **Plain Lambda**: 15-min hard limit cuts the p90+ tail of the build↔review loop. The tail is also the most valuable runs (harder PRs → bigger wins).
 - **Step Functions + Lambda fan-out**: works, but state-threading between separately invoked Lambdas adds plumbing the rest of the spec stays clear of. Not worth the complexity over one Fargate task.
-- **n8n as the executor**: fine as a webhook router if it is already in the path, wrong fit for the agent work itself.
+- **n8n as the executor**: fine as a webhook router if it's already in the path, and the wrong fit for the agent work itself.
 
 ---
 
 ## Opt-in mechanism
 
 - **Phase B (local CLI demo)**: invocation IS the opt-in. The dev runs `pr-improve <n>` against the PR they want improved. No label, no central config.
-- **Phase D (cloud webhook)**: PR label `fascicle-improve`. The label only exists because webhooks need a filter, `pull_request.labeled` is the trigger event. The local CLI keeps working alongside it for one-off / debug runs.
+- **Phase D (cloud webhook)**: PR label `fascicle-improve`. The label exists only because webhooks need a filter, and `pull_request.labeled` is the trigger event. The local CLI keeps working alongside it for one-off / debug runs.
 
-Comment-command (`/fascicle improve`) and repo-level config (`.fascicle/pr-improve.yaml`) are alternatives if the label proves too coarse for the cloud trigger; defer until we hit that need.
+Comment-command (`/fascicle improve`) and repo-level config (`.fascicle/pr-improve.yaml`) are alternatives if the label proves too coarse for the cloud trigger, and both can wait until that need shows up.
 
 ---
 
@@ -272,24 +281,24 @@ examples/pr-improve/
 
 Single tsconfig, single package boundary, no monorepo gymnastics.
 
-**Subprocess calls (`gh`, `git`)** must use the safe spawn helper pattern in this repo (no shell-string concatenation). Mirror how `src/engine/providers/claude_cli/spawn.ts` invokes the CLI: argv array, no `shell: true`, env passed explicitly. (It is a reference for spawn hygiene only, and the app doesn't depend on the `claude_cli` provider for this.)
+**Subprocess calls (`gh`, `git`)** must use the safe spawn helper pattern in this repo (no shell-string concatenation). Mirror how `src/engine/providers/claude_cli/spawn.ts` invokes the CLI: argv array, no `shell: true`, env passed explicitly. (The file is a reference for spawn hygiene only, and the app doesn't depend on the `claude_cli` provider for this.)
 
 ### Reuse: read these before writing anything new
 
 - `examples/red-green-refactor/src/flow.ts`: canonical multi-stage `scope` + `stash` + `use` flow. **Mirror this structure.**
 - `examples/reviewer/main.ts`: schema-driven reviewer with stub engine for tests.
-- `examples/adversarial-build/main.ts`: API-backed adversarial build↔critique loop. **This is the structural template for stages 3–4** (NOT `adversarial_claude_cli.ts`, which we're explicitly not using).
+- `examples/adversarial-build/main.ts`: API-backed adversarial build↔critique loop. **This is the structural template for stages 3–4** (NOT `adversarial_claude_cli.ts`, which this design avoids on purpose).
 - `examples/tool-loop/main.ts`: tool-equipped agent pattern. The builder is a model call with file-editing tools.
-- `src/agents/define_agent.ts`: markdown-defined agent factory; stage prompts live as markdown files loaded through this so we can iterate on prompts without redeploying.
+- `src/agents/define_agent.ts`: markdown-defined agent factory; stage prompts live as markdown files loaded through this, so a prompt can change without a redeploy.
 - `src/engine/index.ts`: `create_engine` factory; multi-provider config is a single object.
 - `src/adapters/filesystem_logger.ts`: write trajectory to `.fascicle-pr-bot/<run-id>/trajectory.jsonl` for viewer replay (uploaded to S3 on container exit).
 
-For subprocess calls (`gh`, `git`) the worker still follows the safe-spawn pattern shown in `src/engine/providers/claude_cli/spawn.ts` (argv array, no `shell: true`, env passed explicitly), we're using that file as a *reference for spawn hygiene*, not depending on the provider it implements.
+For subprocess calls (`gh`, `git`) the worker still follows the safe-spawn pattern shown in `src/engine/providers/claude_cli/spawn.ts` (argv array, no `shell: true`, env passed explicitly). That file is a *reference for spawn hygiene*, and the worker doesn't depend on the provider it implements.
 
-### What we are *not* building
+### What this design does *not* build
 
 - A generic webhook framework. The webhook Lambda is ~30 lines (HMAC verify + SQS `SendMessage`).
-- A GitHub octokit wrapper. The `gh` CLI covers everything we need (PR view, diff, create, comment, push) via a single thin module. One auth path: `GH_TOKEN` env (sourced from Secrets Manager in prod).
+- A GitHub octokit wrapper. The `gh` CLI covers everything the app needs (PR view, diff, create, comment, push) via a single thin module. One auth path: `GH_TOKEN` env (sourced from Secrets Manager in prod).
 - An orchestrator. SQS message group per PR enforces concurrency; ECS RunTask handles per-message lifecycle.
 - Any out-of-band notification surface (Slack, email). The PR comment is the only output.
 
@@ -306,11 +315,11 @@ For subprocess calls (`gh`, `git`) the worker still follows the safe-spawn patte
 | any | network / GH API failure | Exponential retry (3x, jittered); then abort |
 | any | exception | Trajectory captures it; container exits non-zero so ECS marks the task failed |
 
-Failures are visible in CloudWatch (ECS task logs) and in the per-run trajectory file (uploaded to S3 on container exit). SQS dead-letter queue catches messages whose tasks failed repeatedly. No out-of-band alert channel, if a run fails, it shows up in CloudWatch and the DLQ.
+Failures are visible in CloudWatch (ECS task logs) and in the per-run trajectory file (uploaded to S3 on container exit). SQS dead-letter queue catches messages whose tasks failed repeatedly. No out-of-band alert channel exists, so a failed run shows up in CloudWatch and the DLQ.
 
 ### CloudWatch via Fascicle events (no new IAM)
 
-Fascicle's `tee_logger` (from `fascicle/adapters`) fans one stream of trajectory events out to multiple sinks. We compose:
+Fascicle's `tee_logger` (from `fascicle/adapters`) fans one stream of trajectory events out to multiple sinks, and the worker composes two of them:
 
 ```ts
 trajectory: tee_logger(
@@ -319,7 +328,7 @@ trajectory: tee_logger(
 )
 ```
 
-A tiny `stdout_logger` adapter (~20 lines, lives in `examples/pr-improve/src/observability.ts`) implements the `TrajectoryLogger` contract by `JSON.stringify`-ing each `record` / `start_span` / `end_span` call and writing to `process.stdout`. Fargate's default `awslogs` driver ships stdout straight to CloudWatch, **zero new IAM, zero new API calls, no `PutLogEvents` plumbing**. CloudWatch Logs Insights queries the stream as structured JSON because each line is already JSON:
+A tiny `stdout_logger` adapter (~20 lines, lives in `examples/pr-improve/src/observability.ts`) implements the `TrajectoryLogger` contract by `JSON.stringify`-ing each `record` / `start_span` / `end_span` call and writing to `process.stdout`. Fargate's default `awslogs` driver ships stdout straight to CloudWatch, which means **zero new IAM, zero new API calls, and no `PutLogEvents` plumbing**. CloudWatch Logs Insights queries the stream as structured JSON because each line is already JSON:
 
 ```text
 fields @timestamp, run_id, span_name, kind, error
@@ -339,7 +348,7 @@ Same events end up in `.trajectory.jsonl` (for fascicle-viewer replay locally an
 
 These are the points where the spec picked a default to stay concrete. Each one is worth confirming before building:
 
-1. **Demo-first build order**: Phase B is local CLI via `claude_cli`, manual `pr-improve <n>` invocation, no label, no webhook, no CI. Phase C swaps the builder to an explicit API toolset (still local). Phase D adds the AWS Fargate trigger. We do not invest in cloud infrastructure until Phase B has demonstrated the whole pipeline end-to-end on a real PR.
+1. **Demo-first build order**: Phase B is a local CLI via `claude_cli`, run by hand as `pr-improve <n>`, with no label, no webhook, and no CI. Phase C swaps the builder to an explicit API toolset (still local). Phase D adds the AWS Fargate trigger. Cloud infrastructure waits until Phase B has shown the whole pipeline working end-to-end on a real PR.
 2. **Opt-in mechanism**: Phase B = manual CLI invocation (`pr-improve <n>`) is the opt-in. Phase D = PR label `fascicle-improve` for the cloud trigger. The label only exists because webhooks need a filter; the local CLI does not.
 3. **Pragmatist cap N=3 accepted changes** (smaller is more aligned with the "fewer changes" anchor).
 4. **Build↔review loop max 3 rounds** before abort.
@@ -353,7 +362,7 @@ If any of these is wrong, find out before writing code, because each one shifts 
 
 ## Build sequence (phases)
 
-Recommend three phases, each independently demoable:
+The build runs in phases, and each one can be demoed on its own:
 
 ### Phase A: Local end-to-end on stub data ✓
 
@@ -363,18 +372,18 @@ Recommend three phases, each independently demoable:
 
 ### Phase B: Local CLI demo via `claude_cli` (the demo path) ✓
 
-Goal: stand up the whole pipeline working end-to-end on a real PR, locally, before asking for any cloud investment. This is the deliverable that shows whether Phase C and Phase D are worth the investment. Manual invocation only, no label, no webhook, no CI.
+Goal: get the whole pipeline working end-to-end on a real PR, locally, before spending anything on the cloud. This deliverable shows whether Phase C and Phase D are worth building. It runs by hand only, with no label, no webhook, and no CI.
 
 1. Extend `engine.ts` with a `claude_cli` provider branch (auth_mode `oauth`, no API key). Model defaults are the `sonnet` / `opus` families, resolved against the chosen provider.
 2. Add CLI flags to `main.ts`: `--pr <number>` (mutually exclusive with `--fixture`), `--provider <name>` (overrides `FASCICLE_PROVIDER` env). The `--push` flag from the original spec was dropped: real-PR runs always post the review and (on success) open the improvement PR + linking comment. Preview-only behavior is available via `--fixture` for local iteration.
-3. Add `src/github/pr.ts` (gh CLI wrappers, view, diff, create, comment, push) and `src/github/workspace.ts` (`git worktree add` + `gh pr checkout` helpers). Use the safe-spawn pattern from `src/engine/providers/claude_cli/spawn.ts` as a hygiene reference.
+3. Add `src/github/pr.ts` (gh CLI wrappers for view, diff, create, comment, and push) and `src/github/workspace.ts` (`git worktree add` + `gh pr checkout` helpers). Use the safe-spawn pattern from `src/engine/providers/claude_cli/spawn.ts` as a hygiene reference.
 4. Add `bin/pr-improve`, a thin shell wrapper around `tsx src/main.ts` so the user can `ln -s` it into `~/.local/bin/`. No build step.
 5. Verify the builder works under `claude_cli`. The engine uses the CLI's built-in file tools instead of the explicit toolset. The builder factory's signature stays the same; `flow.ts` does not change.
 6. Demo: from inside a checkout of the Fascicle repo (or any GitHub project), run `pr-improve <n>` against a real open PR → review comment lands → improvement PR (if pragmatist accepts) appears on GitHub with a linking comment on the original.
 
 #### Robustness fixes shipped after first end-to-end run
 
-The first real-PR run aborted at the reviewer stage; that exposed three classes of failure that did not show up against the stub engine. Addressed in `fix/schema-fence-tolerance`:
+The first real-PR run aborted at the reviewer stage, and it exposed failures that never showed up against the stub engine. The fixes landed in `fix/schema-fence-tolerance`:
 
 - **Multi-candidate JSON extraction.** Sonnet wraps schema-driven output in markdown fences with surrounding prose. `parse_with_schema` now tries the trimmed text, then every fenced block, then the outermost `{...}` slice, then the outermost `[...]` slice, and picks the first that both parses and validates.
 - **Configurable claude_cli repair count.** The adapter previously hardcoded one repair; chained parse-then-zod failures exhausted the budget. The loop now honors `opts.schema_repair_attempts`. All four flow stages set it to 2.
@@ -383,7 +392,7 @@ The first real-PR run aborted at the reviewer stage; that exposed three classes 
 
 ### Phase C: API engine + explicit-tools builder
 
-Once Phase B has shown the pipeline is worth keeping. This is the work that makes the cloud deployment safe. Split into two PRs so the safety surface lands and reviews on its own before being wired into the flow.
+This phase starts once Phase B has shown that the pipeline is worth keeping. This is the work that makes the cloud deployment safe. Split into two PRs so the safety surface lands and reviews on its own before being wired into the flow.
 
 #### PR A: worktree-scoped tools and safety harness (no behavior change)
 
@@ -431,7 +440,7 @@ const ALLOWLIST = new Map<string, ReadonlyArray<string> | 'any'>([
 ])
 ```
 
-`argv: string[]` is the only input shape (never a free-form `command: string`). `shell: false` always. The `pnpm` entry is intentionally permissive in v0 to match the original spec; tightening (for example, allow only `pnpm test`, `pnpm check`, `pnpm exec tsc`) is a follow-up if we ever see the model misuse it.
+`argv: string[]` is the only input shape (never a free-form `command: string`). `shell: false` always. The `pnpm` entry is intentionally permissive in v0 to match the original spec; tightening (for example, allow only `pnpm test`, `pnpm check`, `pnpm exec tsc`) is a follow-up if the model ever misuses it.
 
 Errors are thrown (idiomatic for `Tool.execute`); the engine's tool loop with `tool_error_policy: 'feed_back'` (the default) sends the message back to the model. No success/failure envelope.
 
@@ -462,7 +471,7 @@ Tests use `mkdtemp` for an isolated worktree root with cleanup in `afterEach`. E
 
 `make_builder_step` takes `worktree_root` and `provider` as explicit params (the engine doesn't expose its provider proactively, only post-call via `GenerateResult.model_resolved`). When `provider === 'claude_cli'` it returns the schema-only path that lets the CLI use its built-in Read/Write/Edit. Otherwise it returns a `model_call` configured with `tools: make_builder_tools(worktree_root)`. The Step type is unchanged; `flow.ts` ripples in one place (`build_flow` now takes a `FlowEnv = { worktree_root, provider }` third arg).
 
-**Deviation from the original spec: no `finish` terminal tool.** The original spec mentioned a `finish({ schema: HandoffSchema })` tool the model would call to end the loop. The build uses `model_call({ schema: HandoffSchema, tools: [...]} )` instead, the engine validates the final assistant message, identical to Phase B's contract. This (a) keeps the `Step<string, GenerateResult<Handoff>>` signature stable across providers, (b) reduces the tool surface the model has to reason about, and (c) leans on the multi-candidate JSON extractor that already protects every other schema-driven stage.
+**Deviation from the original spec: no `finish` terminal tool.** The original spec mentioned a `finish({ schema: HandoffSchema })` tool the model would call to end the loop. The build uses `model_call({ schema: HandoffSchema, tools: [...]} )` instead, and the engine validates the final assistant message, which is the same contract as Phase B's. This (a) keeps the `Step<string, GenerateResult<Handoff>>` signature stable across providers, (b) reduces the tool surface the model has to reason about, and (c) leans on the multi-candidate JSON extractor that already protects every other schema-driven stage.
 
 Verification: `pr-improve <n> --provider anthropic` produces the same end-to-end result as `--provider claude_cli`. That's the portability proof. Requires `ANTHROPIC_API_KEY` set; only the full pipeline run validates the equivalence (unit tests in PR A cover the tools but not the cross-provider behavioral match).
 
@@ -483,7 +492,7 @@ This phase starts only after Phase C proves the API path matches the local demo 
 - **Phase A:** `pnpm exec tsx examples/pr-improve/src/main.ts --fixture fixtures/pr-1234.patch` produces an `IMPROVEMENT_SPEC.md` and an `HANDOFF.md` in a temp worktree, and a trajectory file viewable via `pnpm dlx fascicle-viewer .trajectory.jsonl`.
 - **Phase B:** Running against a real open PR with `--dry-run` produces a local branch with commits and a printed preview of the comment that *would* land on the original PR. Nothing is pushed.
 - **Phase D:** Adding the `fascicle-improve` label to a PR causes a new improvement PR to appear within ~5 min, and a comment with a 2-sentence summary + link lands on the original PR.
-- **Provider portability check (the proof):** the same fixture from Phase A run with `FASCICLE_PROVIDER=openrouter FASCICLE_MODEL_REVIEWER=anthropic/claude-sonnet-5.5 …` (or equivalent OpenRouter aliases) produces an end-to-end run with no code changes. Ship the spec only after this passes.
+- **Provider portability check (the proof):** the same fixture from Phase A run with `FASCICLE_PROVIDER=openrouter FASCICLE_MODEL_REVIEWER=anthropic/claude-sonnet-4.6 …` (or equivalent OpenRouter aliases) produces an end-to-end run with no code changes. Ship the spec only after this passes.
 - **Pipeline-level checks:** `pnpm check:all` is green. New stage prompts have schema tests under `__tests__/` mirroring `examples/reviewer/main.ts`'s test pattern.
 - **Negative tests:** A PR with nothing worth changing produces an empty pragmatist spec and a single "no improvements proposed" comment on the original PR; no improvement PR is opened.
-- **Builder safety tests:** unit tests for the worktree-scoped tools, path traversal attempts (`../../etc/passwd`) reject, the shell allowlist rejects unauthorized commands, and oversized writes reject.
+- **Builder safety tests:** unit tests for the worktree-scoped tools show that path traversal attempts (`../../etc/passwd`) are rejected, the shell allowlist refuses unauthorized commands, and oversized writes are rejected.

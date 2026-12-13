@@ -1,33 +1,66 @@
 # release-notes-direct
 
-**What it teaches:** how to write the same agent as one ordinary TypeScript function, where the model call happens only when the input needs one.
-
-**Use this when** the control flow depends on the data, such as skipping the model for some inputs, and a fixed chain cannot say that clearly.
+The [release-notes](../release-notes/) agent again, written as one ordinary
+TypeScript function instead of a `chain`. It turns a git log into release
+notes, and it calls the model only when the release has something in it that
+users would notice.
 
 ![Terminal output of the release-notes-direct example](./screenshot.png)
 
-This is the same agent as [release-notes](../release-notes/), written in the direct style. Where release-notes declares its topology as a `chain`, this version is one named `step` whose body is plain TypeScript: `const` bindings, an `if`, an early return, and `ctx.call(writer, ...)` at the model boundary. `ctx.call` keeps spans, abort, and error paths intact, so the trajectory still shows the writer call nested under the step. The helpers (parsing, grouping, the schema, and the stub engine) come from the sibling file, so this file shows only what differs between the two styles.
+## What It Teaches
 
-The model call here is conditional. A release with no user-facing commits (no `feat` and no `fix`) gets a maintenance note with no model call at all. A fixed composition cannot say "this stage runs only for some inputs" this plainly, but a plain function body can. When the topology is fixed, prefer the chain. When the control flow depends on the data, write the body.
+Fascicle has two ways to write a flow. release-notes declares its stages as a
+`chain`. This version is one named `step` whose body is plain code: `const`
+bindings, an `if`, an early return, and `ctx.call(writer, ...)` where the
+model comes in. `ctx.call` runs the writer as a child of the step, so its span
+still nests under `release_notes` in the trajectory, and an abort or an error
+travels the same way it would in a chain.
+
+The `if` is the reason for the second style. A release with no `feat` and no
+`fix` commits gets a maintenance note, and the model is never called. A chain
+has a hard time saying "this stage runs only for some inputs", and a function
+body says it in one line. When the stages are the same for every input,
+prefer the chain. When the input decides what runs, write the body.
+
+The parsing, the grouping, the schema, and the stub engine all come from the
+sibling example, so this file holds only what differs between the two styles.
+
+Use this when the control flow depends on the data, such as skipping a model
+call for some inputs, and a fixed chain would hide that decision.
 
 ## What You Need
 
-Nothing. The engine is a canned stub.
+Nothing but pnpm and Node 24 or newer. The engine is a stub that returns a
+canned headline and highlights, so there is no key, no network, and no model.
 
 ## Flow
 
+The step declares the writer with `{ arm: writer }`, so `describe` draws it
+under the step. A run's trajectory nests the writer call the same way, inside
+the step that called it.
+
 ```text
 release_notes  parse, group, and render in one ordinary TypeScript body
-└─ writer      the only model boundary, skipped for maintenance releases
+└─ writer      the one model call, skipped for a maintenance release
 ```
 
-## Run
+## How to Run
 
 ```bash
 pnpm exec tsx examples/release-notes-direct/main.ts
 ```
 
+## What You'll See
+
+Two sets of notes. The first comes from a log with a `feat` and a `fix`, so it
+went through the writer and has a headline and two highlights. The second
+comes from a log of chores and docs, so it's a maintenance note that no model
+call produced. Both end with a count of the commits by type.
+
 ## Read Next
 
-- [Composition](../../docs/composition.md#two-ways-to-write-a-flow): the chain style and the direct style.
-- [Lesson 4: The Spine](../../docs/learn/04-the-spine.md).
+- [docs/composition.md](../../docs/composition.md#two-ways-to-write-a-flow)
+  compares the chain style with the direct style.
+- [release-notes](../release-notes/) is the same agent written as a `chain`.
+- [Lesson 9, Many Ways to Think](../../docs/learn/09-many-ways-to-think.md)
+  writes one solver in five styles, the direct style among them.

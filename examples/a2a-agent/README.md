@@ -1,25 +1,54 @@
 # a2a-agent
 
-**What it teaches:** how one flow serves as an agent for another flow over the [Agent2Agent (A2A)](https://a2a-protocol.org) protocol, and how a task that is waiting for an answer survives a server restart.
+One flow served as an agent over the
+[Agent2Agent (A2A)](https://a2a-protocol.org) protocol, and a second flow that
+calls it. The served agent writes release notes. It drafts them, stops at a
+gate to ask whether to publish, and publishes once someone says yes. Halfway
+through, the example shuts the agent down and serves it again, and the task
+that was waiting for its answer is still there.
 
-**Use this when** two agents or services must talk to each other, and the work can sit and wait for an answer that arrives later.
+![Terminal output of the a2a-agent example](./screenshot.png)
 
-The served agent writes release notes. It drafts them, stops at a gate to ask whether to publish, and publishes once someone says yes:
+## What It Teaches
 
-1. `serve_a2a` serves the notes flow on a free local port. Its runs and its task records share one SQLite file in a temporary directory.
-2. A second flow, driven by its own `durable` over `memory_store`, asks the agent for notes on v1.2 through an `a2a_step`. The agent's question comes back as a gate on the caller's own run, so both sides are now waiting.
-3. The example closes the server and serves the same flow again over the same file. The new server reads the task back, still waiting for its answer.
-4. The caller's run resumes with `{ approved: true }`. The answer goes to the task that the first server opened, and the second server finishes it.
+Use this when one agent hands work to another over the network, and the work
+has to stop and wait for an answer that may not come until after the agent has
+restarted.
 
-The draft sits inside a `checkpoint`, so the answer in step 4 does not pay for it a second time.
+An A2A task is a durable run. `serve_a2a` keeps the runs in one store and the
+task records in another, and here both live in one SQLite file in a temporary
+directory, so a new server can read them back:
 
-Every step is a deterministic stub, and the only network is localhost. Pass `--model` to have a model draft the notes instead. It uses OpenRouter unless `--provider` names another provider. [`../acp-agent/engines.ts`](../acp-agent/engines.ts) lists the providers and the key each one reads.
+1. `serve_a2a` serves the notes flow on a free local port, with `sqlite_store`
+   holding its runs and `sqlite_task_store` holding its task records.
+2. The caller is a flow of its own, driven by `durable` over `memory_store`.
+   Its `a2a_step` asks the agent for notes on v1.2. The agent's question comes
+   back as a gate on the caller's own run, so both sides are now waiting.
+3. The example closes the server and serves the same flow again over the same
+   file. The new server reads the task back, and it's still waiting for its
+   answer.
+4. The caller resumes its run with `{ approved: true }`. The answer goes to the
+   task that the first server opened, and the second server finishes it.
+
+The draft sits inside a `checkpoint`, so the answer in step 4 doesn't pay for
+it a second time.
+
+Every step is a deterministic stub, and the only network is localhost. Pass
+`--model` to have a model draft the notes instead. It uses OpenRouter unless
+`--provider` names another provider, and
+[`../acp-agent/engines.ts`](../acp-agent/engines.ts) lists the providers and
+the key that each one reads.
 
 ## What You Need
 
-Nothing for the default run. The `--model` option needs the key for its provider, such as `OPENROUTER_API_KEY` for OpenRouter.
+Nothing but pnpm and Node 24 or newer for the default run. With `--model`, the
+provider's key has to be exported in your shell, since this example doesn't
+read the root `.env` (`OPENROUTER_API_KEY` for OpenRouter). `--provider ollama`
+needs no key, only a running Ollama with the model pulled.
 
 ## Flow
+
+The agent's flow:
 
 ```text
 release_notes  sequence: draft release notes and publish them once they are approved
@@ -29,31 +58,36 @@ release_notes  sequence: draft release notes and publish them once they are appr
 └─ publish     publish what was approved
 ```
 
-## Run
+The caller's flow:
+
+```text
+sequence    ask the agent, then keep its reply
+├─ notes    a2a_step: send the version, and wait out the agent's question
+└─ report   keep the text of the agent's answer
+```
+
+## How to Run
 
 ```bash
 pnpm exec tsx examples/a2a-agent/main.ts
 pnpm exec tsx examples/a2a-agent/main.ts --model anthropic/claude-sonnet-5.5
 ```
 
-The output shows each state the task passes through, as the caller hears of it:
+## What You'll See
 
-```text
-serving release-notes at http://127.0.0.1:64841
-asking for notes on v1.2
-  task TASK_STATE_WORKING
-  task TASK_STATE_INPUT_REQUIRED
-the agent asks: Waiting for input at "approve".
-restarting the agent over the same file
-  task TASK_STATE_INPUT_REQUIRED (read back from the new server)
-answering: approved
-  task TASK_STATE_WORKING
-  task TASK_STATE_COMPLETED
-done: Published. v1.2: faster cold starts, and the export bug is fixed.
-```
+Each state that the task passes through, as the caller hears of it. The task
+goes from working to input-required, reads back as input-required from the new
+server, and then goes through working to completed once the answer arrives. The
+port is a free one, so it changes from run to run.
 
 ## Read Next
 
-- [A2A](../../docs/a2a.md): gates that something other than the client answers, streaming, authentication, and the stores.
-- [Protocols](../../docs/protocols.md): how A2A compares with ACP and MCP.
-- [Durable runs](../../docs/durable-runs.md): runs that outlive a process.
+- [docs/a2a.md](../../docs/a2a.md) is the guide to `serve_a2a` and `a2a_step`,
+  and its section on
+  [keeping tasks past a restart](../../docs/a2a.md#keeping-tasks-past-a-restart)
+  covers the two stores that this example keeps in one file.
+- [docs/protocols.md](../../docs/protocols.md) compares A2A with ACP and MCP.
+- [docs/durable-runs.md](../../docs/durable-runs.md) covers runs that outlive a
+  process, which is what an A2A task is underneath.
+- [Lesson 15, Pause and Pick Up Later](../../docs/learn/15-pause-and-pick-up-later.md)
+  teaches `suspend`, `checkpoint`, and `durable` step by step.

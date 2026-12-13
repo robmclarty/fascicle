@@ -3,16 +3,6 @@
   <desc id="ticket-desc">Eight hands reach for one ticket numbered v3, which stands for a key at version v3. Each hand is a writer calling set_if on that version at the same moment. One hand holds the ticket, and the ticket is stamped true, because a compare-and-set lets exactly one writer through. The other seven come away empty with false, and the ticket is left as the winner wrote it. Beside it, a smaller sketch shows why checking and writing in two steps fails: two hands both read v3 and both see it free, then both write, and the ticket ends up stamped twice. checkpoint_store_conformance races eight writers on one version, and races a set_if against a plain set sixteen times, to catch a store that works that way.</desc>
 
   <defs>
-    <style>
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 16px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
@@ -28,23 +18,23 @@
 
     <!-- A reaching hand, fingertips at the origin, pointing along +x. -->
     <g id="hand">
-      <path class="ink" fill="#fbf0d8" d="M -34 -12 L -24 -12 L -24 12 L -34 12 Z"/>
-      <path class="ink" fill="#fbf0d8" d="M -25 -10 C -15 -13 -6 -12 -1 -9 L -1 9 C -6 12 -15 13 -25 10 Z"/>
-      <rect class="ink" x="-6" y="-11" width="18" height="5.4" rx="2.7" fill="#fbf0d8"/>
-      <rect class="ink" x="-6" y="-5.4" width="20" height="5.4" rx="2.7" fill="#fbf0d8"/>
-      <rect class="ink" x="-6" y="0.2" width="19" height="5.4" rx="2.7" fill="#fbf0d8"/>
-      <rect class="ink" x="-6" y="5.8" width="15" height="5.2" rx="2.6" fill="#fbf0d8"/>
-      <path class="ink" fill="#fbf0d8" d="M -16 -11 C -10 -20 -2 -22 3 -19 C 5 -16 1 -14 -6 -11 Z"/>
+      <path class="ink" fill="#fbf0d8" d="M -34 -12 L -24 -12 L -24 12 L -34 12 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="ink" fill="#fbf0d8" d="M -25 -10 C -15 -13 -6 -12 -1 -9 L -1 9 C -6 12 -15 13 -25 10 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect class="ink" x="-6" y="-11" width="18" height="5.4" rx="2.7" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect class="ink" x="-6" y="-5.4" width="20" height="5.4" rx="2.7" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect class="ink" x="-6" y="0.2" width="19" height="5.4" rx="2.7" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect class="ink" x="-6" y="5.8" width="15" height="5.2" rx="2.6" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="ink" fill="#fbf0d8" d="M -16 -11 C -10 -20 -2 -22 3 -19 C 5 -16 1 -14 -6 -11 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g id="sleeve">
-      <path class="ink" fill="currentColor" d="M -118 -16 C -90 -15 -60 -14 -33 -13 L -33 13 C -60 14 -90 15 -118 16 Z"/>
+      <path class="ink" fill="currentColor" d="M -118 -16 C -90 -15 -60 -14 -33 -13 L -33 13 C -60 14 -90 15 -118 16 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M -118 6 C -90 6 -60 5 -33 4 L -33 13 C -60 14 -90 15 -118 16 Z"/>
     </g>
     <!-- One ticket, 120 by 64, centred. -->
     <g id="ticket">
-      <path class="ink" fill="#fbf0d8" d="M -60 -32 L 60 -32 L 60 -10 A 8 8 0 0 0 60 10 L 60 32 L -60 32 L -60 10 A 8 8 0 0 0 -60 -10 Z"/>
-      <path class="fine" stroke-dasharray="2 4" d="M -34 -30 L -34 30"/>
-      <path class="fine" stroke="#9a5f1f" d="M -54 -26 L 54 -26 M -54 26 L 54 26"/>
+      <path class="ink" fill="#fbf0d8" d="M -60 -32 L 60 -32 L 60 -10 A 8 8 0 0 0 60 10 L 60 32 L -60 32 L -60 10 A 8 8 0 0 0 -60 -10 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" stroke-dasharray="2 4" d="M -34 -30 L -34 30" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" stroke="#9a5f1f" d="M -54 -26 L 54 -26 M -54 26 L 54 26" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -55,10 +45,10 @@
   <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading -->
-  <g class="serif">
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="600" y="70" font-size="25" font-style="italic" fill="#2c1d10">Exactly one stamp</text>
     <path d="M 602 82 C 660 76 740 85 816 79" fill="none" stroke="#566532" stroke-width="1.6" stroke-linecap="round"/>
-    <text x="602" y="106" font-size="14.5" fill="#5a3f22">Eight writers call <tspan class="mono" font-size="14" font-weight="700" fill="#566532">set_if</tspan> on one</text>
+    <text x="602" y="106" font-size="14.5" fill="#5a3f22">Eight writers call <tspan class="mono" font-size="14" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">set_if</tspan> on one</text>
     <text x="602" y="125" font-size="14.5" fill="#5a3f22">version at the same moment. A real</text>
     <text x="602" y="144" font-size="14.5" fill="#5a3f22">compare-and-set lets one through.</text>
   </g>
@@ -83,11 +73,11 @@
     <use href="#hand" transform="translate(290 278) rotate(270) translate(-60 0)"/>
 
     <!-- a little dust where seven hands closed on nothing -->
-    <g class="fine" stroke="#7a5534" opacity="0.8">
-      <path d="M 196 270 l -6 -4 M 196 286 l -6 4"/>
-      <path d="M 384 270 l 6 -4 M 384 286 l 6 4"/>
-      <path d="M 282 212 l -4 -6 M 298 212 l 4 -6"/>
-      <path d="M 282 344 l -4 6 M 298 344 l 4 6"/>
+    <g class="fine" stroke="#7a5534" opacity="0.8" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+      <path d="M 196 270 l -6 -4 M 196 286 l -6 4" fill="none"/>
+      <path d="M 384 270 l 6 -4 M 384 286 l 6 4" fill="none"/>
+      <path d="M 282 212 l -4 -6 M 298 212 l 4 -6" fill="none"/>
+      <path d="M 282 344 l -4 6 M 298 344 l 4 6" fill="none"/>
     </g>
 
     <use href="#ticket" transform="translate(290 278) rotate(-8)"/>
@@ -105,23 +95,23 @@
   </g>
 
   <!-- Words on the drawing -->
-  <text class="mono" x="272" y="296" text-anchor="middle" font-size="26" font-weight="700" fill="#2c1d10" transform="rotate(-8 290 278)">v3</text>
-  <text class="mono" x="316" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#566532" transform="rotate(-14 316 262)">true</text>
+  <text class="mono" x="272" y="296" text-anchor="middle" font-size="26" font-weight="700" fill="#2c1d10" transform="rotate(-8 290 278)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">v3</text>
+  <text class="mono" x="316" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#566532" transform="rotate(-14 316 262)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">true</text>
 
   <!-- Labels in the gaps between sleeves -->
-  <g class="serif">
-    <text class="mono name" x="60" y="394" fill="#566532">→ true</text>
-    <text class="note" x="60" y="413">the one hand</text>
-    <text class="note" x="60" y="431">that got there</text>
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text font-size="16" class="mono name" x="60" y="394" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700">→ true</text>
+    <text class="note" x="60" y="413" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">the one hand</text>
+    <text class="note" x="60" y="431" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">that got there</text>
 
-    <text class="mono name" x="454" y="176" fill="#6a2517">→ false</text>
-    <text class="note" x="454" y="195">seven come away</text>
-    <text class="note" x="454" y="213">empty, and nothing</text>
-    <text class="note" x="454" y="231">they wrote lands</text>
+    <text font-size="16" class="mono name" x="454" y="176" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700">→ false</text>
+    <text class="note" x="454" y="195" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">seven come away</text>
+    <text class="note" x="454" y="213" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">empty, and nothing</text>
+    <text class="note" x="454" y="231" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">they wrote lands</text>
   </g>
 
   <!-- RIGHT: check, then write, in two steps -->
-  <text class="serif" x="602" y="210" font-size="15" font-style="italic" fill="#6a2517">Checked in one step, written in another</text>
+  <text class="serif" x="602" y="210" font-size="15" font-style="italic" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Checked in one step, written in another</text>
   <g filter="url(#wobble)">
     <!-- 1: both read v3 -->
     <g transform="translate(672 270) scale(0.55)">
@@ -147,19 +137,19 @@
     <circle cx="842" cy="274" r="13" fill="none" stroke="#566532" stroke-width="1.8"/>
     <path fill="none" stroke="#a4492e" stroke-width="2.6" stroke-linecap="round" d="M 796 242 L 864 298 M 864 242 L 796 298"/>
   </g>
-  <g class="serif" text-anchor="middle">
-    <text class="note" x="672" y="326">both read v3</text>
-    <text class="note" x="672" y="344">and see it free</text>
-    <text class="note" x="830" y="326">both write,</text>
-    <text class="note" x="830" y="344">two stamps</text>
+  <g class="serif" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text class="note" x="672" y="326" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">both read v3</text>
+    <text class="note" x="672" y="344" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">and see it free</text>
+    <text class="note" x="830" y="326" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">both write,</text>
+    <text class="note" x="830" y="344" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">two stamps</text>
   </g>
-  <g class="serif">
-    <text class="note" x="602" y="388">The suite races eight writers on one</text>
-    <text class="note" x="602" y="406">version, and races a <tspan class="mono" font-style="normal" font-size="13" font-weight="700" fill="#566532">set_if</tspan> against</text>
-    <text class="note" x="602" y="424">a plain <tspan class="mono" font-style="normal" font-size="13" font-weight="700" fill="#2c1d10">set</tspan> sixteen times, so a store</text>
-    <text class="note" x="602" y="442">that works this way fails it.</text>
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text class="note" x="602" y="388" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">The suite races eight writers on one</text>
+    <text class="note" x="602" y="406" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">version, and races a <tspan class="mono" font-style="normal" font-size="13" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">set_if</tspan> against</text>
+    <text class="note" x="602" y="424" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">a plain <tspan class="mono" font-style="normal" font-size="13" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">set</tspan> sixteen times, so a store</text>
+    <text class="note" x="602" y="442" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">that works this way fails it.</text>
   </g>
 
-  <path d="M 120 468 L 800 468" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="mono" x="460" y="502" text-anchor="middle" font-size="15" font-weight="700" fill="#2c1d10">const report = await <tspan fill="#9a5f1f">checkpoint_store_conformance</tspan>(() =&gt; make_my_store())</text>
+  <path fill="none" d="M 120 468 L 800 468" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="mono" x="460" y="502" text-anchor="middle" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">const report = await <tspan fill="#9a5f1f">checkpoint_store_conformance</tspan>(() =&gt; make_my_store())</text>
 </svg>

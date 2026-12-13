@@ -9,9 +9,9 @@ first, as often as the session's mode says to, and
 [prompts/coder.md](./prompts/coder.md) is the system prompt that tells the
 model how to work.
 
-![Zed's agent panel running acp-coder](./screenshot.png)
+![acp-coder session from a scripted ACP client](./screenshot.png)
 
-The screenshot predates the login prompt and the model picker, so Zed's toolbar has changed since.
+The picture comes from a scripted ACP client rather than Zed, and it shows the messages that Zed's panel draws from. A thread without a key asks for the login, the terminal login saves one, and the new session offers the modes and the models. Then one prompt on Claude Haiku 5.5 edits a file and runs the tests, asking first each time.
 
 ## What It Teaches
 

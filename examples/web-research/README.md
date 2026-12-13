@@ -5,12 +5,13 @@ Answer a question from the web and cite the pages it read. The example hands
 does the rest: it searches, fetches the pages that look useful, and writes an
 answer that ends with the URLs it leaned on.
 
-![Terminal output of the web-research example](./screenshot.png)
+![web-research answering a Node release question](./screenshot.png)
 
 This is the real network with a real model. Each tool call prints as it
 happens (the query for a search, the URL for a fetch and how many characters
 came back), so you can watch what the model went looking for before you read
-what it concluded.
+what it concluded. The run in the picture searched with Brave, because
+`BRAVE_API_KEY` was set.
 
 ## What It Teaches
 

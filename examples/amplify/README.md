@@ -4,7 +4,9 @@ Amplify takes one starter file and makes it better, round after round, with a sc
 
 Amplify runs only on the `claude_cli` provider, which means it needs the `claude` command and a Claude subscription. If you have no subscription, start with [ollama-chat](../ollama-chat/) or [tool-loop](../tool-loop/), which run on a local Ollama model.
 
-![Diagram output for the amplify flow](./screenshot.png)
+![fascicle-diagram output for the amplify flow](./screenshot.png)
+
+To see the flow without the `claude` command, run `pnpm diagram` from this folder, or `pnpm --filter @repo/example-amplify diagram` from the repo root. It prints the tree above, drawn from what the code builds today. The command reads `src/diagram.ts`, which builds the flow on stubs that are never called, so it needs no sign-in and makes no model calls.
 
 ## What It Teaches
 
@@ -26,39 +28,40 @@ Use this when you want a model to improve something that a program can measure, 
 
 ```text
 chain
-├─ baseline                            score the unmodified starter, the floor to beat
-├─ research                            name techniques worth trying, cached to research.md
-│  └─ fallback                         fall back to offline research if the web call fails
-│     ├─ sequence                      research recent techniques on the web
-│     │  ├─ research_prompt            format the research request from the brief
-│     │  └─ pipe                       clamp the summary to 2,000 characters
-│     │     └─ research_web            researcher with the CLI's WebSearch tool
-│     └─ sequence                      research from training knowledge alone
-│        ├─ research_prompt            format the research request from the brief
-│        └─ pipe                       clamp the summary to 2,000 characters
-│           └─ research_offline        researcher from training knowledge, no tools
-├─ seeded                              seed round state: parent, baseline, budget
-├─ rounds                              run the round loop from the seeded state
-│  └─ amplify_rounds                   loop: until max rounds, the wall-clock cap, or a plateau
+├─ baseline                            step
+├─ research                            step
+│  └─ fallback
+│     ├─ sequence
+│     │  ├─ research_prompt            step
+│     │  └─ pipe
+│     │     └─ research_web            step
+│     └─ sequence
+│        ├─ research_prompt            step
+│        └─ pipe
+│           └─ research_offline        step
+├─ seeded                              step
+├─ rounds                              step
+│  └─ amplify_rounds                   loop
 │     ├─ chain
-│     │  ├─ round                      open the round and bump the counters
-│     │  ├─ inputs                     per-proposer inputs: research plus lessons
-│     │  ├─ specs                      propose N candidate rewrites
-│     │  │  └─ propose                 map: one proposal per proposer, N at a time
-│     │  │     └─ propose_one          ask the proposer for one candidate rewrite
-│     │  │        └─ proposer_call     rationale plus the complete new file, zod-checked
-│     │  ├─ candidates                 score every candidate
-│     │  │  └─ score                   map: one at a time, each swapped into the mutable path
-│     │  │     └─ score_candidate      syntax (tsc --noEmit), gate (exit 0), then metric.score
-│     │  ├─ outcome                    pick the winner, accept or reject, bank lessons
-│     │  ├─ settled                    commit the winner or keep the parent
-│     │  │  └─ round_accepted          branch: did the winner strictly beat the parent?
-│     │  │     ├─ then  commit_winner  commit the winner as the new parent
-│     │  │     └─ else  keep_parent    keep the parent, carry the new lessons
+│     │  ├─ round                      step
+│     │  ├─ inputs                     step
+│     │  ├─ specs                      step
+│     │  │  └─ propose                 map
+│     │  │     └─ propose_one          step
+│     │  ├─ candidates                 step
+│     │  │  └─ score                   map
+│     │  │     └─ score_candidate      step
+│     │  ├─ outcome                    step
+│     │  ├─ settled                    step
+│     │  │  └─ round_accepted          branch
+│     │  │     ├─ then  commit_winner  step
+│     │  │     └─ else  keep_parent    step
 │     │  └─ output                     step
-│     └─ guard  check_budget           stop after patience idle rounds or a spent budget
+│     └─ guard  check_budget           step
 └─ output                              step
 ```
+
+Each row carries the name that `flow.ts` gives its step. The `research` stage falls back from `research_web` to `research_offline` when the web call fails, `propose_one` asks the proposer for one complete rewrite, and `score_candidate` runs the syntax check (`tsc --noEmit`), then the gate, then `metric.score`. The loop's guard, `check_budget`, stops the rounds after `patience` idle rounds or a spent budget.
 
 The top-level `chain` opens on the `brief` binding, which holds the task, the target, and the metric. Each `output` row is where a chain closes: the inner one hands the settled round state back to the loop, and the outer one summarizes the run and names the rule that stopped it.
 
@@ -84,6 +87,7 @@ examples/amplify/
 ├── src/
 │   ├── main.ts                        the shell: argv, engine, adapters, exit
 │   ├── flow.ts                        THE composition layer: chain + loop + map + branch
+│   ├── diagram.ts                     the flow on stubs, for fascicle-diagram (pnpm diagram)
 │   ├── engine.ts                      the only create_engine call site
 │   ├── round.ts                       pure round arithmetic (seed, decide, summarize)
 │   ├── budget.ts                      iters / wall-clock / patience rules (pure)

@@ -3,17 +3,6 @@
   <desc id="towns-desc">An old map of two towns on either side of a river. On the left bank is the composition town, the core and composites modules, where houses of one shape stand together and nothing reaches a network or a model. On the right bank is the engine town, the engine module, where a watermill marked generate turns in the river and a signpost points down the roads to eight provider adapters, all built by create_engine(config). A single stone toll bridge joins them, and its plaque reads model_call: the one sanctioned crossing, the only file allowed to import values from both layers. Downstream, a broken ford is marked closed. Everything else either composes or generates, never both.</desc>
 
   <defs>
-    <style>
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-      .ink:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
-      .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 16px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5e4424; }
-      .town { font-size: 20px; font-style: italic; fill: #2c1d10; }
-    </style>
 
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
@@ -31,17 +20,17 @@
 
     <!-- One house outline, drawn once, base at y=0. -->
     <g id="house">
-      <path class="ink" fill="#fbf0d8" d="M -20 0 L -20 -30 L 20 -30 L 20 0 Z" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf0d8" d="M -20 0 L -20 -30 L 20 -30 L 20 0 Z" vector-effect="non-scaling-stroke" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       <path fill="url(#hatch)" d="M 8 -30 L 20 -30 L 20 0 L 8 0 Z"/>
-      <path class="fine" d="M -20 -15 L 20 -15 M -20 -30 L -4 -15 M 4 -15 L 20 -30 M -6 0 L -6 -10 L 2 -10 L 2 0" vector-effect="non-scaling-stroke"/>
-      <path class="ink" fill="#9aac63" d="M -25 -29 L 0 -52 L 25 -29 Z" vector-effect="non-scaling-stroke"/>
+      <path d="M -20 -15 L 20 -15 M -20 -30 L -4 -15 M 4 -15 L 20 -30 M -6 0 L -6 -10 L 2 -10 L 2 0" vector-effect="non-scaling-stroke" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#9aac63" d="M -25 -29 L 0 -52 L 25 -29 Z" vector-effect="non-scaling-stroke" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       <path fill="url(#hatch)" d="M 0 -52 L 25 -29 L 10 -29 Z"/>
-      <rect class="fine" fill="#5e4424" x="9" y="-26" width="7" height="7" vector-effect="non-scaling-stroke"/>
+      <rect fill="#5e4424" x="9" y="-26" width="7" height="7" vector-effect="non-scaling-stroke" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
 
     <!-- Arch of the bridge -->
     <g id="arch">
-      <path class="ink" fill="#5e4424" d="M -34 0 L -34 -14 Q 0 -54 34 -14 L 34 0 Z"/>
+      <path fill="#5e4424" d="M -34 0 L -34 -14 Q 0 -54 34 -14 L 34 0 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
   </defs>
 
@@ -52,14 +41,14 @@
   <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading and compass -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">Two towns, one bridge</text>
     <path d="M 46 74 C 110 68 190 76 290 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
   </g>
   <g transform="translate(852 54)" filter="url(#wobble)">
-    <circle class="fine" r="22" fill="#fbf0d8"/>
-    <path class="fine" fill="#a4492e" d="M 0 -30 L 5 0 L 0 4 L -5 0 Z"/>
-    <path class="fine" fill="#d8c193" d="M 0 30 L 5 0 L 0 -4 L -5 0 Z M -30 0 L 0 -5 L 4 0 L 0 5 Z M 30 0 L 0 -5 L -4 0 L 0 5 Z"/>
+    <circle r="22" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#a4492e" d="M 0 -30 L 5 0 L 0 4 L -5 0 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#d8c193" d="M 0 30 L 5 0 L 0 -4 L -5 0 Z M -30 0 L 0 -5 L 4 0 L 0 5 Z M 30 0 L 0 -5 L -4 0 L 0 5 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 
   <clipPath id="map"><rect x="30" y="92" width="860" height="386" rx="10"/></clipPath>
@@ -73,21 +62,21 @@
     <rect x="460" y="84" width="440" height="400" fill="#daa05a" opacity="0.27"/>
 
     <!-- River, winding and widening toward us -->
-    <path class="ink" fill="#efe0bd" d="M 452 140 C 436 160 400 196 404 240 C 408 280 400 300 396 330 C 390 380 360 430 330 490 L 640 490 C 590 430 544 380 536 330 C 530 300 488 280 470 240 C 452 196 480 160 488 140 Z"/>
+    <path fill="#efe0bd" d="M 452 140 C 436 160 400 196 404 240 C 408 280 400 300 396 330 C 390 380 360 430 330 490 L 640 490 C 590 430 544 380 536 330 C 530 300 488 280 470 240 C 452 196 480 160 488 140 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 452 140 C 436 160 400 196 404 240 C 408 280 400 300 396 330 C 390 380 360 430 330 490 L 346 490 C 374 432 404 382 410 330 C 414 300 420 280 418 240 C 414 196 448 160 462 140 Z"/>
     <path fill="none" stroke="#8d6c40" stroke-width="1" stroke-linecap="round" opacity="0.8" d="M 458 160 q 6 -3 12 0 M 430 210 q 7 -3 14 0 q 7 3 14 0 M 418 250 q 7 -3 14 0 q 7 3 14 0 M 410 402 q 9 -4 18 0 q 9 4 18 0 M 486 410 q 9 -4 18 0 M 384 440 q 10 -4 20 0 M 528 446 q 10 -4 20 0 M 460 436 q 8 -4 16 0"/>
 
     <!-- hills on the horizon, in front of the river's source -->
     <path fill="#d8c193" d="M 20 140 C 70 104 120 108 170 126 C 220 100 290 104 350 130 C 400 112 450 110 500 124 C 560 98 620 104 670 126 C 720 102 790 100 900 132 L 900 152 C 600 156 300 156 20 152 Z"/>
-    <path class="ink" d="M 20 140 C 70 104 120 108 170 126 C 220 100 290 104 350 130 C 400 112 450 110 500 124 C 560 98 620 104 670 126 C 720 102 790 100 900 132"/>
-    <path class="fine" opacity="0.7" d="M 20 152 C 300 156 600 156 900 152"/>
+    <path d="M 20 140 C 70 104 120 108 170 126 C 220 100 290 104 350 130 C 400 112 450 110 500 124 C 560 98 620 104 670 126 C 720 102 790 100 900 132" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path opacity="0.7" d="M 20 152 C 300 156 600 156 900 152" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 120 108 C 140 112 160 118 170 126 C 150 130 130 134 112 142 Z M 290 104 C 320 110 340 120 350 130 C 330 134 310 138 290 144 Z M 450 110 C 470 112 490 118 500 124 C 480 130 462 136 448 144 Z M 620 104 C 640 110 660 118 670 126 C 650 130 630 134 614 142 Z M 790 100 C 830 106 870 118 900 132 L 900 144 C 860 140 820 138 790 142 Z"/>
 
     <!-- Composition town: one house shape, many sizes, with trees -->
-    <g fill="#9aac63" class="fine">
+    <g fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="70" cy="196" r="11"/><circle cx="352" cy="190" r="9"/><circle cx="60" cy="288" r="12"/><circle cx="356" cy="262" r="10"/><circle cx="214" cy="180" r="9"/>
     </g>
-    <path class="fine" d="M 70 207 L 70 214 M 352 199 L 352 205 M 60 300 L 60 307 M 356 272 L 356 278 M 214 189 L 214 195"/>
+    <path d="M 70 207 L 70 214 M 352 199 L 352 205 M 60 300 L 60 307 M 356 272 L 356 278 M 214 189 L 214 195" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#house" transform="translate(110 222) scale(0.85)"/>
     <use href="#house" transform="translate(164 214) scale(1.1)"/>
     <use href="#house" transform="translate(222 228) scale(0.75)"/>
@@ -96,64 +85,64 @@
     <use href="#house" transform="translate(196 298) scale(1)"/>
     <use href="#house" transform="translate(262 292) scale(1.15)"/>
     <use href="#house" transform="translate(326 236) scale(0.65)"/>
-    <path class="fine" opacity="0.55" stroke-dasharray="3 4" d="M 90 314 C 170 322 260 320 330 306 C 350 302 362 298 376 296 M 80 240 C 160 236 240 240 320 246"/>
+    <path opacity="0.55" stroke-dasharray="3 4" d="M 90 314 C 170 322 260 320 330 306 C 350 302 362 298 376 296 M 80 240 C 160 236 240 240 320 246" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- engine-side trees -->
-    <g fill="#daa05a" class="fine">
+    <g fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="560" cy="196" r="10"/><circle cx="690" cy="206" r="12"/><circle cx="640" cy="250" r="9"/><circle cx="736" cy="318" r="10"/>
     </g>
-    <path class="fine" d="M 560 206 L 560 213 M 690 218 L 690 226 M 640 259 L 640 266 M 736 328 L 736 335"/>
+    <path d="M 560 206 L 560 213 M 690 218 L 690 226 M 640 259 L 640 266 M 736 328 L 736 335" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- Engine town: road from the bridge -->
-    <path class="fine" opacity="0.55" stroke-dasharray="3 4" d="M 556 296 C 580 304 594 316 600 330 M 556 296 C 640 296 720 290 790 282"/>
+    <path opacity="0.55" stroke-dasharray="3 4" d="M 556 296 C 580 304 594 316 600 330 M 556 296 C 640 296 720 290 790 282" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- The toll bridge -->
-    <path class="ink" fill="#b89668" d="M 372 300 L 556 300 L 556 338 L 372 338 Z"/>
+    <path fill="#b89668" d="M 372 300 L 556 300 L 556 338 L 372 338 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <use href="#arch" transform="translate(414 338)"/>
     <use href="#arch" transform="translate(514 338) scale(0.9 1)"/>
-    <path class="fine" opacity="0.7" d="M 372 310 L 556 310 M 392 300 L 392 310 M 426 300 L 426 310 M 500 300 L 500 310 M 534 300 L 534 310"/>
-    <path class="ink" fill="#d5b27a" d="M 368 291 L 560 291 L 560 301 L 368 301 Z"/>
-    <path class="fine" d="M 384 291 L 384 301 M 404 291 L 404 301 M 424 291 L 424 301 M 504 291 L 504 301 M 524 291 L 524 301 M 544 291 L 544 301"/>
+    <path opacity="0.7" d="M 372 310 L 556 310 M 392 300 L 392 310 M 426 300 L 426 310 M 500 300 L 500 310 M 534 300 L 534 310" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#d5b27a" d="M 368 291 L 560 291 L 560 301 L 368 301 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 384 291 L 384 301 M 404 291 L 404 301 M 424 291 L 424 301 M 504 291 L 504 301 M 524 291 L 524 301 M 544 291 L 544 301" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 372 330 L 556 330 L 556 338 L 372 338 Z"/>
 
     <!-- Toll house -->
-    <path class="ink" fill="#fbf0d8" d="M 444 291 L 444 256 L 484 256 L 484 291 Z"/>
+    <path fill="#fbf0d8" d="M 444 291 L 444 256 L 484 256 L 484 291 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 473 256 L 484 256 L 484 291 L 473 291 Z"/>
-    <path class="ink" fill="#a4492e" d="M 438 258 L 464 233 L 490 258 Z"/>
+    <path fill="#a4492e" d="M 438 258 L 464 233 L 490 258 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 464 233 L 490 258 L 476 258 Z"/>
-    <path class="fine" fill="#5e4424" d="M 456 291 L 456 274 L 469 274 L 469 291 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 488 280 L 534 266 L 535.5 271 L 489.5 285 Z"/>
+    <path fill="#5e4424" d="M 456 291 L 456 274 L 469 274 L 469 291 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#fbf0d8" d="M 488 280 L 534 266 L 535.5 271 L 489.5 285 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="#a4492e" d="M 497 278 L 505 275.5 L 506.5 280.5 L 498.5 283 Z M 512 273.5 L 520 271 L 521.5 276 L 513.5 278.5 Z M 526 269 L 533 267 L 534 271.5 L 527.5 273.5 Z"/>
-    <circle class="fine" fill="#5e4424" cx="488" cy="282.5" r="3"/>
-    <path class="fine" d="M 444 266 L 434 266 L 434 271"/>
-    <path class="fine" fill="#daa05a" d="M 430 271 L 438 271 L 437 281 L 431 281 Z"/>
+    <circle fill="#5e4424" cx="488" cy="282.5" r="3" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 444 266 L 434 266 L 434 271" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#daa05a" d="M 430 271 L 438 271 L 437 281 L 431 281 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- plaque -->
-    <path class="ink" fill="#fbf3dc" d="M 408 310 Q 464 307 520 310 L 520 331 Q 464 334 408 331 Z"/>
+    <path fill="#fbf3dc" d="M 408 310 Q 464 307 520 310 L 520 331 Q 464 334 408 331 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- Watermill downstream on the right bank -->
     <g transform="translate(-28 -4)">
-    <path class="ink" fill="#fbf0d8" d="M 598 418 L 598 366 L 660 366 L 660 418 Z"/>
+    <path fill="#fbf0d8" d="M 598 418 L 598 366 L 660 366 L 660 418 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 646 366 L 660 366 L 660 418 L 646 418 Z"/>
-    <path class="ink" fill="#9a5f1f" d="M 588 368 L 629 336 L 670 368 Z"/>
+    <path fill="#9a5f1f" d="M 588 368 L 629 336 L 670 368 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 629 336 L 670 368 L 655 368 Z"/>
-    <path class="fine" fill="#5e4424" d="M 622 418 L 622 396 L 636 396 L 636 418 Z"/>
-    <rect class="fine" fill="#5e4424" x="607" y="378" width="10" height="10"/>
-    <rect class="fine" fill="#5e4424" x="641" y="378" width="10" height="10"/>
+    <path fill="#5e4424" d="M 622 418 L 622 396 L 636 396 L 636 418 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect fill="#5e4424" x="607" y="378" width="10" height="10" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect fill="#5e4424" x="641" y="378" width="10" height="10" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     <g transform="translate(584 404)">
-      <circle class="ink" fill="#d5b27a" r="25"/>
-      <circle class="fine" r="17"/>
-      <circle class="ink" fill="#5e4424" r="4.5"/>
-      <path class="fine" d="M 0 -25 L 0 25 M -25 0 L 25 0 M -18 -18 L 18 18 M -18 18 L 18 -18"/>
-      <path class="fine" fill="#9a5f1f" d="M -3 -31 L 3 -31 L 3 -22 L -3 -22 Z M 22 -3 L 31 -3 L 31 3 L 22 3 Z M -3 22 L 3 22 L 3 31 L -3 31 Z M -31 -3 L -22 -3 L -22 3 L -31 3 Z"/>
+      <circle fill="#d5b27a" r="25" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle r="17" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle fill="#5e4424" r="4.5" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 0 -25 L 0 25 M -25 0 L 25 0 M -18 -18 L 18 18 M -18 18 L 18 -18" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#9a5f1f" d="M -3 -31 L 3 -31 L 3 -22 L -3 -22 Z M 22 -3 L 31 -3 L 31 3 L 22 3 Z M -3 22 L 3 22 L 3 31 L -3 31 Z M -31 -3 L -22 -3 L -22 3 L -31 3 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
     </g>
     <path fill="none" stroke="#8d6c40" stroke-width="1.1" stroke-linecap="round" d="M 518 424 q 6 4 12 0 q 6 -4 12 0 M 526 432 q 6 4 12 0"/>
 
     <g transform="translate(0 28)">
     <!-- Signpost: eight arms, eight provider adapters -->
-    <path class="ink" fill="#8d6c40" d="M 806 300 L 806 160 L 814 160 L 814 300 Z"/>
+    <path fill="#8d6c40" d="M 806 300 L 806 160 L 814 160 L 814 300 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path fill="url(#hatch)" d="M 810 160 L 814 160 L 814 300 L 810 300 Z"/>
-    <g class="fine" fill="#d5b27a">
+    <g fill="#d5b27a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
       <path d="M 814 168 L 864 162 L 872 170 L 864 176 L 814 178 Z"/>
       <path d="M 806 174 L 758 168 L 750 176 L 758 184 L 806 184 Z"/>
       <path d="M 814 192 L 860 198 L 868 206 L 860 212 L 814 204 Z"/>
@@ -167,39 +156,39 @@
 
     </g>
     <!-- Closed ford downstream -->
-    <ellipse class="fine" fill="#b89668" cx="396" cy="462" rx="11" ry="5"/>
-    <ellipse class="fine" fill="#b89668" cx="428" cy="466" rx="10" ry="5"/>
-    <ellipse class="fine" fill="#b89668" cx="530" cy="468" rx="11" ry="5"/>
-    <ellipse class="fine" fill="#b89668" cx="562" cy="463" rx="10" ry="5"/>
-    <path class="ink" d="M 372 458 L 372 426"/>
-    <path class="ink" fill="#fbf0d8" d="M 356 412 L 388 412 L 388 430 L 356 430 Z"/>
-    <path stroke="#a4492e" stroke-width="2.4" stroke-linecap="round" d="M 364 415 L 380 427 M 380 415 L 364 427"/>
+    <ellipse fill="#b89668" cx="396" cy="462" rx="11" ry="5" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse fill="#b89668" cx="428" cy="466" rx="10" ry="5" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse fill="#b89668" cx="530" cy="468" rx="11" ry="5" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse fill="#b89668" cx="562" cy="463" rx="10" ry="5" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 372 458 L 372 426" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#fbf0d8" d="M 356 412 L 388 412 L 388 430 L 356 430 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path stroke="#a4492e" stroke-width="2.4" stroke-linecap="round" d="M 364 415 L 380 427 M 380 415 L 364 427" fill="none"/>
   </g>
   </g>
   <rect x="30" y="92" width="860" height="386" rx="10" fill="none" stroke="#5e4424" stroke-width="1.4"/>
 
   <!-- Words -->
-  <text class="mono" x="464" y="326" text-anchor="middle" font-size="17" font-weight="700" fill="#6a2517">model_call</text>
-  <g class="serif" text-anchor="middle">
-    <text class="note" x="466" y="372" fill="#6a2517">the one sanctioned crossing</text>
-    <text class="note" x="478" y="446">no ford, no ferry</text>
+  <text x="464" y="326" text-anchor="middle" font-size="17" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">model_call</text>
+  <g text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text x="466" y="372" fill="#6a2517" font-size="14" font-style="italic">the one sanctioned crossing</text>
+    <text x="478" y="446" fill="rgb(94, 68, 36)" font-size="14" font-style="italic">no ford, no ferry</text>
   </g>
-  <text class="mono" x="640" y="392" font-size="15" font-weight="700" fill="#9a5f1f">generate</text>
+  <text x="640" y="392" font-size="15" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">generate</text>
 
-  <g class="serif">
-    <text class="town" x="54" y="366">The composition town</text>
-    <text class="mono name" x="54" y="390" fill="#566532">core</text>
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text x="54" y="366" fill="rgb(44, 29, 16)" font-size="20" font-style="italic">The composition town</text>
+    <text x="54" y="390" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">core</text>
     <text x="100" y="390" font-size="15" fill="#5e4424">and</text>
-    <text class="mono name" x="132" y="390" fill="#566532">composites</text>
-    <text class="note" x="54" y="414">one house shape, many sizes</text>
-    <text class="note" x="54" y="434">no network, no model calls</text>
+    <text x="132" y="390" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">composites</text>
+    <text x="54" y="414" fill="rgb(94, 68, 36)" font-size="14" font-style="italic">one house shape, many sizes</text>
+    <text x="54" y="434" fill="rgb(94, 68, 36)" font-size="14" font-style="italic">no network, no model calls</text>
   </g>
 
-  <g class="serif" text-anchor="end">
-    <text class="town" x="872" y="404">The engine town</text>
-    <text class="mono name" x="872" y="428" fill="#9a5f1f">create_engine(config)</text>
-    <text class="note" x="872" y="450">eight roads, eight provider adapters</text>
+  <g text-anchor="end" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text x="872" y="404" fill="rgb(44, 29, 16)" font-size="20" font-style="italic">The engine town</text>
+    <text x="872" y="428" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">create_engine(config)</text>
+    <text x="872" y="450" fill="rgb(94, 68, 36)" font-size="14" font-style="italic">eight roads, eight provider adapters</text>
   </g>
 
-  <text class="serif" x="460" y="510" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10">Everything else either composes or generates, never both.</text>
+  <text x="460" y="510" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Everything else either composes or generates, never both.</text>
 </svg>

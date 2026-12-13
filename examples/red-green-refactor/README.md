@@ -42,7 +42,7 @@ pnpm --filter @repo/example-red-green-refactor test:toy
 
 ## What You'll See
 
-The harness takes each behavior from `src/behaviors.ts` in turn and runs one cycle on it. Trajectory logs land in `examples/red-green-refactor/.trajectory/<behavior_id>.jsonl`, one file per behavior. The toy calculator in `toy/src/` grows one test and one implementation at a time. To see the same transitions without spending anything, run the example's own tests from the repo root with `pnpm exec vitest run examples/red-green-refactor`. They script a stub engine through RED, GREEN, and REFACTOR, and the screenshot above shows that run.
+The harness takes each behavior from `src/behaviors.ts` in turn and runs one cycle on it. Trajectory logs land in `examples/red-green-refactor/.trajectory/<behavior_id>.jsonl`, one file per behavior. The toy calculator in `toy/src/` grows one test and one implementation at a time. To see the same transitions without spending anything, run the example's own tests from the repo root with `pnpm exec vitest run examples/red-green-refactor/src --reporter=verbose`. They script a stub engine through RED, GREEN, and REFACTOR, and the screenshot above shows that run.
 
 ## Layout
 

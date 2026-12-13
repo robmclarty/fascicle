@@ -115,4 +115,4 @@ The test of the design is simple. The same PR run with `--provider claude_cli` a
 - [docs/architecture.md](./docs/architecture.md) explains why `flow.ts` is pure Fascicle composition, and the module split that keeps it that way.
 - [docs/blueprint.md](../../docs/blueprint.md) is the general version of this architecture. This app's [`rules/`](./rules/) are its machine-checked copy.
 - [Lesson 13, Grow into the Blueprint](../../docs/learn/13-grow-into-the-blueprint.md) walks the same layout on a small app, and [lesson 14, Give the Model Hands](../../docs/learn/14-give-the-model-hands.md) covers the builder's tools.
-- [SPEC.md](./SPEC.md) is the original design document, kept as history. [CLOUD_SPEC.md](./CLOUD_SPEC.md) is a parked proposal for running the pipeline from a webhook. Neither one describes code that exists today beyond the local command.
+- [SPEC.md](./SPEC.md) is the original design document, kept as history, and its opening note lists where the code went another way. [CLOUD_SPEC.md](./CLOUD_SPEC.md) is a parked proposal for running the pipeline from a webhook. Neither one describes code that exists today beyond the local command.

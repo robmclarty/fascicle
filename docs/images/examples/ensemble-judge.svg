@@ -3,15 +3,6 @@
   <desc id="ej-desc">Three judges sit behind a draped table, with nameplates reading opus, sonnet, and gemini, the three members of an ensemble. Each has the same brief in front of them, and each holds up a scorecard at the same moment: 0.92, 0.81, and 0.74. The score function reads each card. The highest card, opus at 0.92, wears a rosette, and the pick_winner step carries it to a slip that records the winner and every score, because ensemble returns winner and scores together.</desc>
 
   <defs>
-    <style>
-      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -28,25 +19,25 @@
     <!-- A seated judge, origin at the table edge under the figure's centre.
          The jacket takes currentColor; the raised right arm holds a paddle. -->
     <g id="judge">
-      <path class="ink" fill="currentColor" d="M 22 -48 C 30 -60 40 -96 44 -128 L 56 -126 C 54 -94 44 -54 34 -36 Z"/>
-      <path class="ink" fill="currentColor" d="M -40 4 C -40 -26 -34 -50 -16 -56 L 16 -56 C 34 -50 40 -26 40 4 Z"/>
+      <path fill="currentColor" d="M 22 -48 C 30 -60 40 -96 44 -128 L 56 -126 C 54 -94 44 -54 34 -36 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="currentColor" d="M -40 4 C -40 -26 -34 -50 -16 -56 L 16 -56 C 34 -50 40 -26 40 4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 18 -54 C 32 -48 38 -24 38 4 L 24 4 C 26 -20 24 -40 18 -54 Z"/>
-      <path class="fine" fill="#fbf0d8" d="M -12 -56 L 0 -40 L 12 -56 Z"/>
-      <path class="fine" fill="#6a2517" d="M -3 -48 L 3 -48 L 4 -30 L 0 -26 L -4 -30 Z"/>
-      <circle class="ink" cx="0" cy="-78" r="19" fill="#fbeedb"/>
-      <path class="fine" fill="#5e3a1e" d="M -19 -82 C -18 -98 -4 -102 8 -98 C 16 -96 20 -88 19 -80 C 12 -88 0 -92 -19 -82 Z"/>
-      <path class="fine" d="M -9 -78 q 3.5 2.6 7 0 M 3 -78 q 3.5 2.6 7 0"/>
-      <path class="fine" d="M -4 -68 q 4 2 8 0"/>
-      <circle class="fine" cx="50" cy="-132" r="6.5" fill="#fbeedb"/>
-      <path class="ink" fill="#d8c193" d="M 47 -138 L 53 -138 L 53 -150 L 47 -150 Z"/>
-      <path class="ink" fill="#fbf3dc" d="M -6 -150 L 106 -150 L 106 -210 L -6 -210 Z"/>
+      <path fill="#fbf0d8" d="M -12 -56 L 0 -40 L 12 -56 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#6a2517" d="M -3 -48 L 3 -48 L 4 -30 L 0 -26 L -4 -30 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="0" cy="-78" r="19" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#5e3a1e" d="M -19 -82 C -18 -98 -4 -102 8 -98 C 16 -96 20 -88 19 -80 C 12 -88 0 -92 -19 -82 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -9 -78 q 3.5 2.6 7 0 M 3 -78 q 3.5 2.6 7 0" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -4 -68 q 4 2 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="50" cy="-132" r="6.5" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#d8c193" d="M 47 -138 L 53 -138 L 53 -150 L 47 -150 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbf3dc" d="M -6 -150 L 106 -150 L 106 -210 L -6 -210 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 98 -150 L 106 -150 L 106 -210 L 98 -210 Z"/>
     </g>
 
     <!-- The brief, lying on the table. -->
     <g id="brief">
-      <path class="fine" fill="#fbf3dc" d="M -24 0 L 20 0 L 26 -12 L -18 -12 Z"/>
-      <path class="fine" d="M -14 -4 L 12 -4 M -12 -8 L 14 -8" opacity="0.6"/>
+      <path fill="#fbf3dc" d="M -24 0 L 20 0 L 26 -12 L -18 -12 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -14 -4 L 12 -4 M -12 -8 L 14 -8" opacity="0.6" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -63,10 +54,10 @@
     <use href="#judge" transform="translate(470 332)" color="#b89668"/>
 
     <!-- table top and cloth -->
-    <path class="ink" fill="#d5b27a" d="M 40 322 L 600 322 L 606 338 L 34 338 Z"/>
-    <path class="ink" fill="#a4492e" d="M 34 338 L 606 338 L 606 400 Q 592 410 578 400 Q 564 410 550 400 Q 536 410 522 400 Q 508 410 494 400 Q 480 410 466 400 Q 452 410 438 400 Q 424 410 410 400 Q 396 410 382 400 Q 368 410 354 400 Q 340 410 326 400 Q 312 410 298 400 Q 284 410 270 400 Q 256 410 242 400 Q 228 410 214 400 Q 200 410 186 400 Q 172 410 158 400 Q 144 410 130 400 Q 116 410 102 400 Q 88 410 74 400 Q 60 410 48 400 Q 40 406 34 400 Z"/>
+    <path fill="#d5b27a" d="M 40 322 L 600 322 L 606 338 L 34 338 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 34 338 L 606 338 L 606 400 Q 592 410 578 400 Q 564 410 550 400 Q 536 410 522 400 Q 508 410 494 400 Q 480 410 466 400 Q 452 410 438 400 Q 424 410 410 400 Q 396 410 382 400 Q 368 410 354 400 Q 340 410 326 400 Q 312 410 298 400 Q 284 410 270 400 Q 256 410 242 400 Q 228 410 214 400 Q 200 410 186 400 Q 172 410 158 400 Q 144 410 130 400 Q 116 410 102 400 Q 88 410 74 400 Q 60 410 48 400 Q 40 406 34 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" d="M 560 340 L 604 340 L 604 398 Q 590 408 578 400 Q 566 406 560 400 Z"/>
-    <path class="fine" stroke="#daa05a" stroke-width="1.6" d="M 36 346 L 604 346"/>
+    <path stroke="#daa05a" stroke-width="1.6" d="M 36 346 L 604 346" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" d="M 40 412 L 600 412 L 594 418 L 46 418 Z" opacity="0.8"/>
 
     <!-- briefs on the table -->
@@ -75,7 +66,7 @@
     <use href="#brief" transform="translate(456 334)"/>
 
     <!-- nameplates -->
-    <g class="fine" fill="#fbf3dc">
+    <g fill="#fbf3dc" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
       <rect x="88" y="356" width="84" height="26" rx="3"/>
       <rect x="254" y="356" width="92" height="26" rx="3"/>
       <rect x="424" y="356" width="92" height="26" rx="3"/>
@@ -83,60 +74,60 @@
 
     <!-- rosette on the winning card -->
     <g transform="translate(236 124) scale(0.85)">
-      <path class="fine" fill="#6a2517" d="M -6 6 L -14 34 L -6 29 L -2 37 L 2 10 Z M 6 6 L 14 34 L 6 29 L 2 37 L -2 10 Z"/>
-      <circle class="ink" cx="0" cy="0" r="15" fill="#a4492e"/>
-      <circle class="fine" cx="0" cy="0" r="10" fill="none" stroke="#fbf0d8" stroke-dasharray="2 2.4"/>
-      <circle class="fine" cx="0" cy="0" r="5.5" fill="#daa05a"/>
+      <path fill="#6a2517" d="M -6 6 L -14 34 L -6 29 L -2 37 L 2 10 Z M 6 6 L 14 34 L 6 29 L 2 37 L -2 10 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.176"/>
+      <circle cx="0" cy="0" r="15" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="1.882" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#fbf0d8" stroke-dasharray="2 2.4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.176"/>
+      <circle cx="0" cy="0" r="5.5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.176"/>
     </g>
 
     <!-- the slip that keeps every score -->
     <g transform="rotate(-2 762 250)">
-      <path class="ink" fill="#fbf3dc" d="M 660 150 L 872 150 L 872 332 L 862 340 L 852 332 L 842 340 L 832 332 L 822 340 L 812 332 L 802 340 L 792 332 L 782 340 L 772 332 L 762 340 L 752 332 L 742 340 L 732 332 L 722 340 L 712 332 L 702 340 L 692 332 L 682 340 L 672 332 L 660 340 Z"/>
+      <path fill="#fbf3dc" d="M 660 150 L 872 150 L 872 332 L 862 340 L 852 332 L 842 340 L 832 332 L 822 340 L 812 332 L 802 340 L 792 332 L 782 340 L 772 332 L 762 340 L 752 332 L 742 340 L 732 332 L 722 340 L 712 332 L 702 340 L 692 332 L 682 340 L 672 332 L 660 340 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 862 152 L 872 152 L 872 332 L 864 338 Z"/>
-      <circle class="fine" cx="766" cy="160" r="4" fill="#9a5f1f"/>
-      <path class="fine" d="M 674 226 L 856 226" opacity="0.5"/>
-      <ellipse class="ink" cx="762" cy="266" rx="88" ry="14" stroke="#a4492e" stroke-width="1.4"/>
+      <circle cx="766" cy="160" r="4" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M 674 226 L 856 226" opacity="0.5" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <ellipse cx="762" cy="266" rx="88" ry="14" stroke="#a4492e" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
 
     <!-- pick_winner: the rosette goes to the slip -->
-    <path class="fine" stroke="#6a2517" stroke-dasharray="5 5" d="M 252 112 C 380 70 600 60 712 146"/>
-    <path class="fine" stroke="#6a2517" d="M 698 144 L 713 148 L 709 133"/>
+    <path stroke="#6a2517" stroke-dasharray="5 5" d="M 252 112 C 380 70 600 60 712 146" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path stroke="#6a2517" d="M 698 144 L 713 148 L 709 133" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
   </g>
 
   <!-- card numbers -->
-  <g class="mono" font-weight="700" text-anchor="middle" font-size="28">
+  <g font-weight="700" text-anchor="middle" font-size="28" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <text x="180" y="153" fill="#9a5f1f">0.92</text>
     <text x="350" y="153" fill="#566532">0.81</text>
     <text x="520" y="153" fill="#5e4424">0.74</text>
   </g>
 
   <!-- nameplate text -->
-  <g class="mono" font-weight="700" text-anchor="middle" font-size="15">
+  <g font-weight="700" text-anchor="middle" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <text x="130" y="374" fill="#9a5f1f">opus</text>
     <text x="300" y="374" fill="#566532">sonnet</text>
     <text x="470" y="374" fill="#5e4424">gemini</text>
   </g>
 
   <!-- labels on the scene -->
-  <g class="serif">
-    <text x="470" y="74" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#6a2517">pick_winner</text>
-    <text x="320" y="442" text-anchor="middle" class="note">The <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">members</tspan> all read the same brief.</text>
-    <text x="660" y="378" class="note">Each card is a <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">score</tspan>,</text>
-    <text x="660" y="398" class="note">and every card goes up at once.</text>
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
+    <text x="470" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">pick_winner</text>
+    <text x="320" y="442" text-anchor="middle" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">The <tspan font-style="normal" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">members</tspan> all read the same brief.</text>
+    <text x="660" y="378" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">Each card is a <tspan font-style="normal" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">score</tspan>,</text>
+    <text x="660" y="398" fill="rgb(90, 63, 34)" font-size="14" font-style="italic">and every card goes up at once.</text>
   </g>
 
   <!-- heading -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="42" y="62" font-size="25" font-style="italic" fill="#2c1d10">Highest card wins</text>
     <path d="M 44 74 C 100 69 180 76 252 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
     <text x="44" y="94" font-size="14.5" fill="#5a3f22">The top card wins,</text>
     <text x="44" y="112" font-size="14.5" fill="#5a3f22">and every score is kept.</text>
   </g>
   <g transform="rotate(-2 762 250)">
-    <text x="678" y="190" class="mono" font-size="15" font-weight="700" fill="#2c1d10">winner</text>
-    <text x="678" y="212" class="serif note">opus's verdict</text>
-    <text x="678" y="248" class="mono" font-size="15" font-weight="700" fill="#2c1d10">scores</text>
-    <g class="mono" font-size="14">
+    <text x="678" y="190" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">winner</text>
+    <text x="678" y="212" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">opus's verdict</text>
+    <text x="678" y="248" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">scores</text>
+    <g font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
       <text x="694" y="271" fill="#9a5f1f" font-weight="700">opus</text>
       <text x="790" y="271" fill="#9a5f1f" font-weight="700">0.92</text>
       <text x="694" y="295" fill="#566532">sonnet</text>
@@ -147,6 +138,6 @@
   </g>
 
   <!-- code line -->
-  <path d="M 120 452 L 800 452" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text x="460" y="476" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#2c1d10">ensemble({ members: { <tspan fill="#9a5f1f">opus</tspan>, <tspan fill="#566532">sonnet</tspan>, <tspan fill="#5e4424">gemini</tspan> }, score: (r) =&gt; r.confidence })</text>
+  <path d="M 120 452 L 800 452" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="476" text-anchor="middle" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ensemble({ members: { <tspan fill="#9a5f1f">opus</tspan>, <tspan fill="#566532">sonnet</tspan>, <tspan fill="#5e4424">gemini</tspan> }, score: (r) =&gt; r.confidence })</text>
 </svg>

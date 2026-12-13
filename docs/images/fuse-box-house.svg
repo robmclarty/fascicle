@@ -3,15 +3,6 @@
   <desc id="fbh-desc">A house drawn in cutaway, one room to a module of the standard layout. Power from the providers comes in underground from a pole and reaches a single fuse box in the cellar room engine.ts, the only place create_engine is called. One wire runs up from it to the stages/ workshop, where machines, one factory per model role, are plugged in. The prompts/ attic holds markdown pages pegged on a line, one per role, and one page drops down a chute into a machine. The ground floor has the front door, main.ts, where input comes in and an exit code goes out, and a parlour, flow.ts, whose stained glass window shows the whole topology at once. Beside them are the tools/ workshop, the types.ts room of patterns that are the contracts, and the services/ cellar where the plain IO pipes leave for the street.</desc>
 
   <defs>
-    <style>
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]), .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .room { font-size: 15px; font-weight: 700; }
-      .note { font-size: 13.5px; font-style: italic; fill: #5a3f22; }
-    </style>
 
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
@@ -26,12 +17,12 @@
       <line x1="0" y1="0" x2="0" y2="4.5" stroke="#2c1d10" stroke-width="0.9" opacity="0.4"/>
     </pattern>
     <pattern id="xhatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-      <path d="M 0 0 L 0 5 M 0 0 L 5 0" stroke="#2c1d10" stroke-width="0.8" opacity="0.4"/>
+      <path d="M 0 0 L 0 5 M 0 0 L 5 0" fill="none" stroke="#2c1d10" stroke-width="0.8" opacity="0.4"/>
     </pattern>
 
     <!-- A markdown page with frontmatter, pegged at its top centre. -->
     <g id="page">
-      <rect class="fine" x="-11" y="0" width="22" height="27" fill="#fbf5e2"/>
+      <rect x="-11" y="0" width="22" height="27" fill="#fbf5e2" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="none" stroke="#9a5f1f" stroke-width="1" d="M -7 5 h 14 M -7 10 h 14"/>
       <path fill="none" stroke="#8d6c40" stroke-width="0.8" d="M -7 15 h 12 M -7 19 h 14 M -7 23 h 9"/>
       <rect x="-2" y="-3" width="4" height="6" rx="1" fill="#8d6c40"/>
@@ -39,13 +30,13 @@
 
     <!-- A stamping machine: one model_step factory. -->
     <g id="machine">
-      <path class="ink" fill="#b89668" d="M -14 -44 L 14 -44 L 8 -34 L -8 -34 Z"/>
-      <rect class="ink" x="-18" y="-34" width="36" height="34" rx="3" fill="#daa05a"/>
+      <path fill="#b89668" d="M -14 -44 L 14 -44 L 8 -34 L -8 -34 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect x="-18" y="-34" width="36" height="34" rx="3" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 8 -33 L 17 -33 L 17 -1 L 8 -1 Z"/>
-      <circle class="fine" cx="-6" cy="-20" r="5" fill="#fbf0d8"/>
-      <path class="fine" fill="none" d="M -6 -20 l 3 -3"/>
-      <rect class="fine" x="3" y="-26" width="8" height="5" fill="#9a5f1f"/>
-      <path class="fine" fill="#efe0bd" d="M 18 -10 L 28 -6 L 28 -2 L 18 -2 Z"/>
+      <circle cx="-6" cy="-20" r="5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="none" d="M -6 -20 l 3 -3" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <rect x="3" y="-26" width="8" height="5" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#efe0bd" d="M 18 -10 L 28 -6 L 28 -2 L 18 -2 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -56,7 +47,7 @@
   <rect x="17" y="17" width="886" height="526" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">One fuse box, one window</text>
     <path d="M 46 74 C 120 68 200 76 300 70" fill="none" stroke="#9a5f1f" stroke-width="1.6" stroke-linecap="round"/>
     <text x="46" y="98" font-size="14.5" fill="#5a3f22">Power comes in at one place,</text>
@@ -67,91 +58,91 @@
     <!-- Soil and grass -->
     <path fill="#b89668" opacity="0.35" d="M 24 422 L 896 422 L 896 510 L 24 510 Z"/>
     <path fill="url(#hatch)" opacity="0.6" d="M 24 422 L 896 422 L 896 510 L 24 510 Z"/>
-    <path class="ink" d="M 24 421 C 120 418 180 423 250 420 M 830 420 C 860 418 880 422 896 420"/>
-    <path class="fine" opacity="0.6" d="M 40 421 l 3 -6 M 62 420 l -2 -6 M 96 421 l 3 -7 M 170 421 l -2 -6 M 210 420 l 3 -6 M 846 420 l 2 -6 M 878 421 l -3 -6"/>
+    <path d="M 24 421 C 120 418 180 423 250 420 M 830 420 C 860 418 880 422 896 420" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.6" d="M 40 421 l 3 -6 M 62 420 l -2 -6 M 96 421 l 3 -7 M 170 421 l -2 -6 M 210 420 l 3 -6 M 846 420 l 2 -6 M 878 421 l -3 -6" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Utility pole and the feed from the providers -->
-    <path class="fine" opacity="0.7" d="M 24 182 C 60 192 90 190 112 176 M 24 196 C 60 206 96 204 148 176"/>
-    <rect class="ink" x="126" y="164" width="9" height="258" fill="#8d6c40"/>
-    <rect class="ink" x="104" y="170" width="54" height="7" fill="#8d6c40"/>
-    <circle class="fine" cx="112" cy="168" r="3" fill="#fbf0d8"/>
-    <circle class="fine" cx="150" cy="168" r="3" fill="#fbf0d8"/>
+    <path opacity="0.7" d="M 24 182 C 60 192 90 190 112 176 M 24 196 C 60 206 96 204 148 176" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="126" y="164" width="9" height="258" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="104" y="170" width="54" height="7" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="112" cy="168" r="3" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="150" cy="168" r="3" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#2c1d10" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M 148 172 C 146 190 140 200 140 214 L 140 470 L 292 470"/>
     <path fill="none" stroke="#daa05a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 148 172 C 146 190 140 200 140 214 L 140 470 L 292 470"/>
 
     <!-- Chimney, then roof -->
-    <rect class="ink" x="692" y="92" width="30" height="40" fill="#a4492e"/>
-    <path class="ink" fill="#a4492e" d="M 540 54 L 862 192 L 818 192 L 540 80 L 262 192 L 218 192 Z"/>
+    <rect x="692" y="92" width="30" height="40" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 540 54 L 862 192 L 818 192 L 540 80 L 262 192 L 218 192 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#6a2517" stroke-width="0.9" d="M 300 160 L 330 172 M 360 136 L 400 152 M 420 112 L 460 128 M 480 88 L 520 104 M 780 160 L 750 172 M 720 136 L 680 152 M 660 112 L 620 128 M 600 88 L 560 104"/>
 
     <!-- Attic: prompts/ -->
-    <path class="ink" fill="#fbf0d8" d="M 264 190 L 540 82 L 816 190 Z"/>
+    <path fill="#fbf0d8" d="M 264 190 L 540 82 L 816 190 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" opacity="0.6" d="M 264 190 L 540 82 L 548 86 L 290 190 Z"/>
-    <path class="fine" d="M 392 160 C 470 168 600 168 690 160"/>
+    <path d="M 392 160 C 470 168 600 168 690 160" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Floors and walls -->
-    <rect class="ink" x="250" y="188" width="580" height="8" fill="#b89668"/>
-    <rect class="ink" x="250" y="296" width="580" height="8" fill="#b89668"/>
-    <rect class="ink" x="250" y="414" width="580" height="8" fill="#b89668"/>
+    <rect x="250" y="188" width="580" height="8" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="250" y="296" width="580" height="8" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="250" y="414" width="580" height="8" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- room interiors -->
     <rect x="260" y="196" width="560" height="100" fill="#fbf0d8"/>
     <rect x="260" y="304" width="560" height="110" fill="#fbf0d8"/>
     <rect x="260" y="422" width="560" height="80" fill="#f3e9cc"/>
     <path fill="url(#hatch)" opacity="0.5" d="M 260 196 L 820 196 L 820 204 L 260 204 Z M 260 304 L 820 304 L 820 312 L 260 312 Z M 260 422 L 820 422 L 820 430 L 260 430 Z"/>
     <!-- outer walls in section -->
-    <rect class="ink" x="250" y="196" width="10" height="144" fill="#efe0bd"/>
+    <rect x="250" y="196" width="10" height="144" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="250" y="196" width="10" height="144" fill="url(#xhatch)"/>
-    <rect class="ink" x="820" y="196" width="10" height="306" fill="#efe0bd"/>
+    <rect x="820" y="196" width="10" height="306" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="820" y="196" width="10" height="306" fill="url(#xhatch)"/>
-    <rect class="ink" x="250" y="410" width="10" height="92" fill="#efe0bd"/>
+    <rect x="250" y="410" width="10" height="92" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="250" y="410" width="10" height="92" fill="url(#xhatch)"/>
-    <rect class="ink" x="250" y="500" width="580" height="8" fill="#8d6c40"/>
+    <rect x="250" y="500" width="580" height="8" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- partitions -->
-    <rect class="ink" x="556" y="196" width="6" height="100" fill="#efe0bd"/>
-    <rect class="ink" x="400" y="304" width="6" height="110" fill="#efe0bd"/>
-    <rect class="ink" x="690" y="304" width="6" height="110" fill="#efe0bd"/>
-    <rect class="ink" x="540" y="422" width="6" height="78" fill="#efe0bd"/>
+    <rect x="556" y="196" width="6" height="100" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="400" y="304" width="6" height="110" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="690" y="304" width="6" height="110" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="540" y="422" width="6" height="78" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Front door, swung open -->
-    <path class="ink" fill="#8d6c40" d="M 250 340 L 236 334 L 236 410 L 250 414 Z"/>
+    <path fill="#8d6c40" d="M 250 340 L 236 334 L 236 410 L 250 414 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="240" cy="376" r="1.8" fill="#2c1d10"/>
-    <path class="ink" fill="#b89668" d="M 222 414 L 262 414 L 262 420 L 218 420 Z"/>
+    <path fill="#b89668" d="M 222 414 L 262 414 L 262 420 L 218 420 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The live wire: fuse box up to the stages/ workshop only -->
     <path fill="none" stroke="#2c1d10" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M 300 434 L 300 428 L 270 428 L 270 284 L 280 284"/>
     <path fill="none" stroke="#daa05a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M 300 434 L 300 428 L 270 428 L 270 284 L 280 284"/>
-    <rect class="ink" x="278" y="276" width="12" height="16" rx="2" fill="#fbf5e2"/>
-    <path class="fine" d="M 282 281 v 3 M 286 281 v 3"/>
+    <rect x="278" y="276" width="12" height="16" rx="2" fill="#fbf5e2" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 282 281 v 3 M 286 281 v 3" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- stages/ workshop: bench and three machines -->
-    <path class="ink" fill="#b89668" d="M 394 270 L 548 270 L 548 276 L 394 276 Z"/>
-    <path class="ink" d="M 402 276 L 402 296 M 540 276 L 540 296"/>
+    <path fill="#b89668" d="M 394 270 L 548 270 L 548 276 L 394 276 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 402 276 L 402 296 M 540 276 L 540 296" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <use href="#machine" x="420" y="270"/>
     <use href="#machine" x="468" y="270"/>
     <use href="#machine" x="516" y="270"/>
-    <path class="fine" d="M 408 266 C 380 286 320 292 290 288 M 456 266 C 430 290 340 294 290 290 M 504 266 C 480 292 350 296 290 291"/>
+    <path d="M 408 266 C 380 286 320 292 290 288 M 456 266 C 430 290 340 294 290 290 M 504 266 C 480 292 350 296 290 291" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- A prompt page drops down the chute into a hopper -->
     <path fill="none" stroke="#9a5f1f" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round" d="M 520 190 C 510 204 482 212 472 224"/>
     <path fill="none" stroke="#9a5f1f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M 467 216 L 471 225 L 479 220"/>
 
     <!-- tools/ pegboard -->
-    <rect class="ink" x="600" y="246" width="196" height="46" rx="3" fill="#efe0bd"/>
+    <rect x="600" y="246" width="196" height="46" rx="3" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g transform="translate(0 4)">
     <g fill="#8d6c40" opacity="0.5">
       <circle cx="612" cy="248" r="1.2"/><circle cx="632" cy="248" r="1.2"/><circle cx="652" cy="248" r="1.2"/><circle cx="672" cy="248" r="1.2"/><circle cx="692" cy="248" r="1.2"/><circle cx="712" cy="248" r="1.2"/><circle cx="732" cy="248" r="1.2"/><circle cx="752" cy="248" r="1.2"/><circle cx="772" cy="248" r="1.2"/>
     </g>
-    <path class="ink" fill="#5e4424" d="M 618 250 L 642 250 L 642 258 L 618 258 Z"/>
-    <path class="ink" fill="#b89668" d="M 628 258 L 632 258 L 632 284 L 628 284 Z"/>
-    <path class="ink" fill="#9aac63" d="M 666 250 C 660 250 658 258 664 260 L 668 284 L 674 284 L 676 260 C 682 258 680 250 674 250 L 672 256 L 668 256 Z"/>
-    <path class="ink" fill="#b89668" d="M 704 252 L 760 252 L 760 268 C 740 270 720 274 704 274 Z"/>
-    <path class="fine" d="M 706 274 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3"/>
-    <path class="ink" fill="#a4492e" d="M 776 250 L 786 250 L 786 270 L 776 270 Z M 779 270 L 783 270 L 782 284 L 780 284 Z"/>
+    <path fill="#5e4424" d="M 618 250 L 642 250 L 642 258 L 618 258 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 628 258 L 632 258 L 632 284 L 628 284 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#9aac63" d="M 666 250 C 660 250 658 258 664 260 L 668 284 L 674 284 L 676 260 C 682 258 680 250 674 250 L 672 256 L 668 256 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 704 252 L 760 252 L 760 268 C 740 270 720 274 704 274 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 706 274 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3 l 3 3 l 3 -3" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 776 250 L 786 250 L 786 270 L 776 270 Z M 779 270 L 783 270 L 782 284 L 780 284 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
 
     <!-- flow.ts: the stained glass window -->
-    <path class="ink" fill="#8d6c40" d="M 536 410 L 536 344 Q 612 300 688 344 L 688 410 Z"/>
-    <path class="ink" fill="#e6e4c4" d="M 544 404 L 544 348 Q 612 312 680 348 L 680 404 Z"/>
+    <path fill="#8d6c40" d="M 536 410 L 536 344 Q 612 300 688 344 L 688 410 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#e6e4c4" d="M 544 404 L 544 348 Q 612 312 680 348 L 680 404 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g opacity="0.55">
       <path fill="#daa05a" d="M 544 348 Q 578 330 612 326 L 612 362 L 544 362 Z"/>
       <path fill="#9aac63" d="M 612 326 Q 646 330 680 348 L 680 362 L 612 362 Z"/>
@@ -173,28 +164,28 @@
       <circle cx="588" cy="400" r="2.6"/><circle cx="600" cy="400" r="2.6"/><circle cx="622" cy="400" r="2.6"/><circle cx="630" cy="400" r="2.6"/><circle cx="638" cy="400" r="2.6"/>
     </g>
     <!-- a rug and a chair turned to the window -->
-    <path class="fine" fill="#d8c193" opacity="0.8" d="M 440 412 L 650 412 L 640 406 L 450 406 Z"/>
-    <path class="ink" fill="#9aac63" d="M 474 410 L 474 386 C 474 378 484 374 492 380 L 494 394 L 518 394 L 518 410 Z"/>
+    <path fill="#d8c193" opacity="0.8" d="M 440 412 L 650 412 L 640 406 L 450 406 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#9aac63" d="M 474 410 L 474 386 C 474 378 484 374 492 380 L 494 394 L 518 394 L 518 410 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" d="M 474 410 L 474 386 C 474 381 477 378 481 377 L 483 410 Z"/>
 
     <!-- types.ts: a tailor's pattern pinned to the wall -->
-    <path class="ink" fill="#fbf5e2" d="M 722 356 L 746 350 L 770 350 L 794 356 L 790 376 L 780 374 L 782 404 L 734 404 L 736 374 L 726 376 Z"/>
+    <path fill="#fbf5e2" d="M 722 356 L 746 350 L 770 350 L 794 356 L 790 376 L 780 374 L 782 404 L 734 404 L 736 374 L 726 376 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#566532" stroke-width="1" stroke-dasharray="3 3" d="M 728 360 L 746 355 L 770 355 L 788 360 M 740 378 L 739 398 L 777 398 L 776 378"/>
     <circle cx="758" cy="354" r="2.4" fill="#a4492e"/>
 
     <!-- engine.ts: the fuse box -->
-    <rect class="ink" x="284" y="434" width="44" height="56" rx="3" fill="#5e4424"/>
-    <rect class="ink" x="290" y="440" width="32" height="44" rx="2" fill="#efe0bd"/>
-    <path class="ink" fill="#daa05a" d="M 309 444 L 299 462 L 306 462 L 302 480 L 314 458 L 307 458 L 312 444 Z"/>
+    <rect x="284" y="434" width="44" height="56" rx="3" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="290" y="440" width="32" height="44" rx="2" fill="#efe0bd" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#daa05a" d="M 309 444 L 299 462 L 306 462 L 302 480 L 314 458 L 307 458 L 312 444 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- services/: pipes out to the street -->
     <path fill="none" stroke="#2c1d10" stroke-width="7" stroke-linecap="round" d="M 572 480 L 896 480"/>
     <path fill="none" stroke="#9aac63" stroke-width="4" stroke-linecap="round" d="M 572 480 L 896 480"/>
     <path fill="none" stroke="#2c1d10" stroke-width="7" stroke-linecap="round" d="M 600 492 L 896 492"/>
     <path fill="none" stroke="#b89668" stroke-width="4" stroke-linecap="round" d="M 600 492 L 896 492"/>
-    <circle class="ink" cx="700" cy="472" r="7" fill="#a4492e"/>
-    <path class="fine" d="M 700 465 v 14 M 693 472 h 14"/>
-    <path class="ink" d="M 700 479 v -1"/>
+    <circle cx="700" cy="472" r="7" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 700 465 v 14 M 693 472 h 14" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 700 479 v -1" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
   </g>
 
   <!-- Pages on the attic line, drawn crisp over the wobble -->
@@ -207,36 +198,37 @@
   </g>
 
   <!-- Labels -->
-  <text class="mono room" x="540" y="128" text-anchor="middle" fill="#9a5f1f">prompts/</text>
-  <text class="serif note" x="540" y="146" text-anchor="middle">one markdown page per role</text>
+  <text x="540" y="128" text-anchor="middle" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">prompts/</text>
+  <text x="540" y="146" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">one markdown page per role</text>
 
-  <text class="mono room" x="296" y="220" fill="#9a5f1f">stages/</text>
-  <text class="serif note" x="296" y="238">one factory</text>
-  <text class="serif note" x="296" y="255">per model role</text>
+  <text x="296" y="220" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">stages/</text>
+  <text x="296" y="238" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">one factory</text>
+  <text x="296" y="255" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">per model role</text>
 
-  <text class="mono room" x="576" y="220" fill="#566532">tools/</text>
-  <text class="serif note" x="576" y="237"><tspan class="mono" font-style="normal">Tool</tspan> factories, one per tool</text>
+  <text x="576" y="220" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">tools/</text>
+  <text x="576" y="237" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic"><tspan font-style="normal" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Tool</tspan> factories, one per tool</text>
 
-  <text class="mono room" x="280" y="330" fill="#2c1d10">main.ts</text>
-  <text class="serif note" x="280" y="348">the front door,</text>
-  <text class="serif note" x="280" y="365">input in, exit code out</text>
+  <text x="280" y="330" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">main.ts</text>
+  <text x="280" y="348" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">the front door,</text>
+  <text x="280" y="365" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">input in, exit code out</text>
 
-  <text class="mono room" x="420" y="330" fill="#6a2517">flow.ts</text>
-  <text class="serif note" x="420" y="348">one window onto</text>
-  <text class="serif note" x="420" y="365">the whole topology</text>
+  <text x="420" y="330" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">flow.ts</text>
+  <text x="420" y="348" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">one window onto</text>
+  <text x="420" y="365" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">the whole topology</text>
 
-  <text class="mono room" x="706" y="330" fill="#566532">types.ts</text>
-  <text class="serif note" x="706" y="347">the contracts</text>
+  <text x="706" y="330" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">types.ts</text>
+  <text x="706" y="347" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">the contracts</text>
 
-  <text class="mono room" x="344" y="448" fill="#9a5f1f">engine.ts</text>
-  <text class="mono" x="344" y="467" font-size="14" font-weight="700" fill="#2c1d10">create_engine</text>
-  <text class="serif note" x="344" y="486">called here and nowhere else</text>
+  <text x="344" y="448" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">engine.ts</text>
+  <text x="344" y="467" font-size="14" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">create_engine</text>
+  <text x="344" y="486" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">called here and nowhere else</text>
 
-  <text class="mono room" x="560" y="448" fill="#566532">services/</text>
-  <text class="serif note" x="652" y="448">plain IO: git, db, http</text>
+  <text x="560" y="448" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">services/</text>
+  <text x="652" y="448" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">plain IO: git, db, http</text>
 
-  <text class="serif note" x="34" y="222">power from</text>
-  <text class="serif note" x="34" y="239">the providers</text>
+  <text x="34" y="222" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">power from</text>
+  <text x="34" y="239" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="13.5" font-style="italic">the providers</text>
 
-  <text class="serif" x="460" y="536" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10"><tspan class="mono" font-style="normal" font-weight="700" fill="#9a5f1f">create_engine</tspan> lives in one file, and <tspan class="mono" font-style="normal" font-weight="700" fill="#6a2517">flow.ts</tspan> shows the whole house.</text>
+  <!-- The zero-width non-joiners in "file" and "flow.ts" stop the fi and fl ligatures: resvg drops a whole text element that pairs a ligature with a tspan in another font. -->
+  <text x="460" y="536" text-anchor="middle" font-size="16" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="normal" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">create_engine</tspan> lives in one f&#x200C;ile, and <tspan font-style="normal" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">f&#x200C;low.ts</tspan> shows the whole house.</text>
 </svg>

@@ -3,17 +3,6 @@
   <desc id="door-desc">A guest arrives with a calling card that reads docs.example.com, a URL the model chose. The doorman is web_fetch. He has already looked the name up and written the answer on his list: 203.0.113.7, checked. His list also names the addresses he never lets anyone reach, struck through: 127.0.0.1, 10.0.0.0/8, and 169.254.169.254. Footprints lead from him to the open door numbered 203.0.113.7. Beside it, the door numbered 127.0.0.1 (loopback) is barred and padlocked, and the door numbered 169.254.169.254 (the cloud metadata address) is chained. Above the doors, a hand chalks a new answer onto the lobby directory, changing docs.example.com to 127.0.0.1 after the doorman has read it. He never reads it twice, so the connection goes to the address that was checked, and a DNS answer that changes between the check and the connect gets nowhere.</desc>
 
   <defs>
-    <style>
-      .ink:not([fill]) { fill: none; }
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 16px; font-weight: 700; }
-      .addr { font-size: 13px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
 
     <filter id="door-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="17" result="n"/>
@@ -30,8 +19,8 @@
 
     <!-- One arched door, base at y 0, 64 wide, 150 tall. -->
     <g id="door-arch">
-      <path class="ink" fill="currentColor" d="M -32 0 L -32 -118 A 32 32 0 0 1 32 -118 L 32 0 Z"/>
-      <path class="fine" opacity="0.55" d="M -16 -4 L -16 -138 M 0 -4 L 0 -148 M 16 -4 L 16 -138"/>
+      <path class="ink" fill="currentColor" d="M -32 0 L -32 -118 A 32 32 0 0 1 32 -118 L 32 0 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path class="fine" opacity="0.55" d="M -16 -4 L -16 -138 M 0 -4 L 0 -148 M 16 -4 L 16 -138" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#door-hatch)" d="M 18 0 L 18 -142 A 32 32 0 0 1 32 -118 L 32 0 Z"/>
     </g>
     <g id="door-foot">
@@ -48,84 +37,84 @@
 
   <g filter="url(#door-wobble)">
     <!-- Facade -->
-    <path class="ink" fill="#efe0bd" d="M 488 182 L 892 182 L 892 432 L 488 432 Z"/>
-    <path class="ink" fill="#b89668" d="M 480 170 L 900 170 L 896 182 L 484 182 Z"/>
-    <g class="fine" opacity="0.35">
-      <path d="M 488 202 L 892 202 M 488 222 L 892 222 M 488 402 L 892 402 M 488 418 L 892 418"/>
-      <path d="M 520 182 L 520 202 M 600 182 L 600 202 M 680 182 L 680 202 M 760 182 L 760 202 M 840 182 L 840 202 M 560 202 L 560 222 M 640 202 L 640 222 M 720 202 L 720 222 M 800 202 L 800 222 M 880 202 L 880 222"/>
+    <path class="ink" fill="#efe0bd" d="M 488 182 L 892 182 L 892 432 L 488 432 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#b89668" d="M 480 170 L 900 170 L 896 182 L 484 182 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <g class="fine" opacity="0.35" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+      <path d="M 488 202 L 892 202 M 488 222 L 892 222 M 488 402 L 892 402 M 488 418 L 892 418" fill="none"/>
+      <path d="M 520 182 L 520 202 M 600 182 L 600 202 M 680 182 L 680 202 M 760 182 L 760 202 M 840 182 L 840 202 M 560 202 L 560 222 M 640 202 L 640 222 M 720 202 L 720 222 M 800 202 L 800 222 M 880 202 L 880 222" fill="none"/>
     </g>
 
     <!-- Floor -->
-    <path class="ink" d="M 30 432 C 200 430 360 434 520 432 C 680 430 800 434 890 432"/>
-    <path class="fine" opacity="0.5" d="M 60 444 C 140 443 200 446 260 444 M 600 446 C 680 444 760 447 840 445"/>
+    <path class="ink" d="M 30 432 C 200 430 360 434 520 432 C 680 430 800 434 890 432" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" opacity="0.5" d="M 60 444 C 140 443 200 446 260 444 M 600 446 C 680 444 760 447 840 445" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Door A: 203.0.113.7, open -->
-    <path class="ink" fill="#5e4424" d="M 523 432 L 523 314 A 32 32 0 0 1 587 314 L 587 432 Z"/>
+    <path class="ink" fill="#5e4424" d="M 523 432 L 523 314 A 32 32 0 0 1 587 314 L 587 432 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="#f3cf8e" d="M 528 432 L 538 380 L 572 380 L 582 432 Z" opacity="0.85"/>
     <path fill="#daa05a" opacity="0.6" d="M 530 330 A 25 25 0 0 1 580 330 L 580 380 L 530 380 Z"/>
-    <path class="ink" fill="#9aac63" d="M 587 300 L 606 290 L 606 444 L 587 432 Z"/>
-    <path class="fine" stroke="#566532" d="M 594 298 L 594 436 M 600 294 L 600 440"/>
+    <path class="ink" fill="#9aac63" d="M 587 300 L 606 290 L 606 444 L 587 432 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" stroke="#566532" d="M 594 298 L 594 436 M 600 294 L 600 440" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Door B: 127.0.0.1, barred -->
     <g color="#8d6c40"><use href="#door-arch" x="690" y="432"/></g>
     <path fill="none" stroke="#6a2517" stroke-width="3" stroke-linecap="round" d="M 664 318 L 716 416 M 716 318 L 664 416"/>
-    <path class="ink" fill="#a4492e" d="M 682 360 L 698 360 L 698 376 L 682 376 Z"/>
-    <path class="ink" d="M 685 360 L 685 352 A 5 5 0 0 1 695 352 L 695 360"/>
+    <path class="ink" fill="#a4492e" d="M 682 360 L 698 360 L 698 376 L 682 376 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" d="M 685 360 L 685 352 A 5 5 0 0 1 695 352 L 695 360" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Door C: 169.254.169.254, chained -->
     <g color="#8d6c40"><use href="#door-arch" x="825" y="432"/></g>
     <g fill="none" stroke="#6a2517" stroke-width="1.6">
-      <ellipse cx="800" cy="352" rx="6" ry="4"/><ellipse cx="811" cy="356" rx="6" ry="4"/><ellipse cx="822" cy="358" rx="6" ry="4"/>
-      <ellipse cx="833" cy="358" rx="6" ry="4"/><ellipse cx="844" cy="355" rx="6" ry="4"/><ellipse cx="854" cy="351" rx="6" ry="4"/>
+      <ellipse cx="800" cy="352" rx="6" ry="4" fill="none"/><ellipse cx="811" cy="356" rx="6" ry="4" fill="none"/><ellipse cx="822" cy="358" rx="6" ry="4" fill="none"/>
+      <ellipse cx="833" cy="358" rx="6" ry="4" fill="none"/><ellipse cx="844" cy="355" rx="6" ry="4" fill="none"/><ellipse cx="854" cy="351" rx="6" ry="4" fill="none"/>
     </g>
-    <path class="ink" fill="#a4492e" d="M 816 362 L 834 362 L 834 380 L 816 380 Z"/>
+    <path class="ink" fill="#a4492e" d="M 816 362 L 834 362 L 834 380 L 816 380 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Plates over the doors -->
-    <path class="ink" fill="#fbf0d8" d="M 506 252 L 604 252 L 604 274 L 506 274 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 640 252 L 740 252 L 740 274 L 640 274 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 762 252 L 888 252 L 888 274 L 762 274 Z"/>
+    <path class="ink" fill="#fbf0d8" d="M 506 252 L 604 252 L 604 274 L 506 274 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 640 252 L 740 252 L 740 274 L 640 274 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 762 252 L 888 252 L 888 274 L 762 274 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Lobby directory on the wall, being rewritten -->
-    <path class="ink" fill="#5e4424" d="M 582 44 L 882 44 L 882 132 L 582 132 Z"/>
-    <path class="ink" fill="none" stroke="#8d6c40" d="M 588 50 L 876 50 L 876 126 L 588 126 Z"/>
+    <path class="ink" fill="#5e4424" d="M 582 44 L 882 44 L 882 132 L 582 132 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="none" stroke="#8d6c40" d="M 588 50 L 876 50 L 876 126 L 588 126 Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#fbf0d8" stroke-width="1.6" stroke-linecap="round" d="M 732 105 L 754 105 M 748 100 L 754 105 L 748 110"/>
     <path fill="none" stroke="#f3cf8e" stroke-width="2" stroke-linecap="round" opacity="0.9" d="M 760 111 L 852 99"/>
 
     <!-- The chalk hand -->
-    <path class="ink" fill="#fbf0d8" d="M 852 92 C 856 82 868 78 876 82 L 884 92 L 882 108 C 874 112 862 108 856 100 Z"/>
-    <path class="ink" fill="#efe0bd" d="M 850 92 L 838 82 L 843 77 L 856 87 Z"/>
-    <path class="fine" d="M 860 96 C 866 94 872 96 874 100"/>
+    <path class="ink" fill="#fbf0d8" d="M 852 92 C 856 82 868 78 876 82 L 884 92 L 882 108 C 874 112 862 108 856 100 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#efe0bd" d="M 850 92 L 838 82 L 843 77 L 856 87 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="fine" d="M 860 96 C 866 94 872 96 874 100" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The lectern with the guest list -->
-    <path class="ink" fill="#8d6c40" d="M 250 330 L 280 330 L 284 422 L 246 422 Z"/>
-    <path class="ink" fill="#8d6c40" d="M 224 422 L 306 422 L 310 432 L 220 432 Z"/>
+    <path class="ink" fill="#8d6c40" d="M 250 330 L 280 330 L 284 422 L 246 422 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#8d6c40" d="M 224 422 L 306 422 L 310 432 L 220 432 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#door-hatch)" d="M 268 330 L 280 330 L 284 422 L 272 422 Z"/>
-    <path class="ink" fill="#b89668" d="M 186 196 L 344 196 L 350 336 L 180 336 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 194 204 L 336 204 L 340 328 L 190 328 Z"/>
-    <path class="ink" fill="#9a5f1f" d="M 248 192 L 282 192 L 282 202 L 248 202 Z"/>
+    <path class="ink" fill="#b89668" d="M 186 196 L 344 196 L 350 336 L 180 336 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 194 204 L 336 204 L 340 328 L 190 328 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#9a5f1f" d="M 248 192 L 282 192 L 282 202 L 248 202 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The doorman -->
-    <path class="ink" fill="#2c1d10" d="M 384 400 L 382 430 L 392 430 L 394 400 Z M 402 400 L 404 430 L 414 430 L 410 400 Z"/>
-    <path class="ink" fill="#a4492e" d="M 378 296 C 384 288 410 288 416 296 L 424 408 L 370 408 Z"/>
+    <path class="ink" fill="#2c1d10" d="M 384 400 L 382 430 L 392 430 L 394 400 Z M 402 400 L 404 430 L 414 430 L 410 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#a4492e" d="M 378 296 C 384 288 410 288 416 296 L 424 408 L 370 408 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#door-hatch)" d="M 404 292 C 410 292 414 294 416 296 L 424 408 L 410 408 Z"/>
     <g fill="#daa05a"><circle cx="390" cy="316" r="2"/><circle cx="390" cy="336" r="2"/><circle cx="390" cy="356" r="2"/><circle cx="404" cy="316" r="2"/><circle cx="404" cy="336" r="2"/><circle cx="404" cy="356" r="2"/></g>
-    <path class="ink" fill="#a4492e" d="M 412 300 C 428 304 444 300 460 292 L 462 300 C 446 310 428 314 410 312 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 460 290 L 472 286 L 474 292 L 462 300 Z"/>
-    <path class="ink" fill="#a4492e" d="M 380 300 C 372 320 370 340 374 360 L 382 358 C 380 340 382 322 388 306 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 372 358 L 384 356 L 384 366 L 374 368 Z"/>
-    <circle class="ink" cx="397" cy="276" r="12" fill="#fbf0d8"/>
-    <path class="ink" fill="#6a2517" d="M 383 268 C 384 254 410 254 412 268 Z"/>
-    <path class="ink" fill="#2c1d10" d="M 380 268 L 416 268 L 420 272 L 400 274 L 380 272 Z"/>
+    <path class="ink" fill="#a4492e" d="M 412 300 C 428 304 444 300 460 292 L 462 300 C 446 310 428 314 410 312 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 460 290 L 472 286 L 474 292 L 462 300 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#a4492e" d="M 380 300 C 372 320 370 340 374 360 L 382 358 C 380 340 382 322 388 306 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#fbf0d8" d="M 372 358 L 384 356 L 384 366 L 374 368 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="ink" cx="397" cy="276" r="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#6a2517" d="M 383 268 C 384 254 410 254 412 268 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#2c1d10" d="M 380 268 L 416 268 L 420 272 L 400 274 L 380 272 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="#daa05a" d="M 384 262 L 410 262 L 410 266 L 384 266 Z"/>
-    <path class="fine" d="M 403 280 l 4 0"/>
+    <path class="fine" d="M 403 280 l 4 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- The guest with a calling card -->
-    <path class="ink" fill="#2c1d10" d="M 90 400 L 88 430 L 97 430 L 99 400 Z M 104 400 L 106 430 L 115 430 L 112 400 Z"/>
-    <path class="ink" fill="#9aac63" d="M 84 312 C 90 304 110 304 116 312 L 122 404 L 80 404 Z"/>
+    <path class="ink" fill="#2c1d10" d="M 90 400 L 88 430 L 97 430 L 99 400 Z M 104 400 L 106 430 L 115 430 L 112 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#9aac63" d="M 84 312 C 90 304 110 304 116 312 L 122 404 L 80 404 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#door-hatch)" d="M 104 306 C 110 306 114 308 116 312 L 122 404 L 110 404 Z"/>
-    <path class="ink" fill="#9aac63" d="M 112 316 C 124 300 132 286 136 270 L 144 274 C 140 292 130 310 118 326 Z"/>
-    <circle class="ink" cx="100" cy="292" r="11" fill="#fbf0d8"/>
-    <path class="ink" fill="#5e4424" d="M 89 290 C 88 278 112 276 112 290 C 106 284 96 284 89 290 Z"/>
+    <path class="ink" fill="#9aac63" d="M 112 316 C 124 300 132 286 136 270 L 144 274 C 140 292 130 310 118 326 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle class="ink" cx="100" cy="292" r="11" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path class="ink" fill="#5e4424" d="M 89 290 C 88 278 112 276 112 290 C 106 284 96 284 89 290 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- Footprints to the checked door -->
     <use href="#door-foot" transform="translate(428 441)"/>
@@ -139,54 +128,54 @@
   <!-- Calling card -->
   <g transform="rotate(-6 92 240)">
     <path d="M 30 226 L 166 226 L 166 254 L 30 254 Z" fill="#fbf0d8" stroke="#2c1d10" stroke-width="1.4" stroke-linejoin="round"/>
-    <text class="mono addr" x="98" y="245" text-anchor="middle" fill="#2c1d10">docs.example.com</text>
+    <text class="mono addr" x="98" y="245" text-anchor="middle" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">docs.example.com</text>
   </g>
 
   <!-- Guest list -->
-  <g class="serif">
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="204" y="225" font-size="13" font-style="italic" fill="#5a3f22">looked up once</text>
-    <text class="mono addr" x="204" y="245" fill="#566532">203.0.113.7</text>
+    <text class="mono addr" x="204" y="245" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">203.0.113.7</text>
     <path d="M 302 238 l 4 5 l 9 -11" fill="none" stroke="#566532" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 202 255 L 330 255" stroke="#a8865c" stroke-width="0.8"/>
+    <path fill="none" d="M 202 255 L 330 255" stroke="#a8865c" stroke-width="0.8"/>
     <text x="204" y="273" font-size="13" font-style="italic" fill="#5a3f22">never let in</text>
-    <text class="mono addr" x="204" y="292" fill="#6a2517">127.0.0.1</text>
-    <text class="mono addr" x="204" y="308" fill="#6a2517">10.0.0.0/8</text>
-    <text class="mono addr" x="204" y="324" fill="#6a2517">169.254.169.254</text>
-    <path d="M 202 287 L 278 287 M 202 303 L 286 303 M 202 319 L 326 319" stroke="#6a2517" stroke-width="1.2" stroke-linecap="round"/>
+    <text class="mono addr" x="204" y="292" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">127.0.0.1</text>
+    <text class="mono addr" x="204" y="308" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">10.0.0.0/8</text>
+    <text class="mono addr" x="204" y="324" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">169.254.169.254</text>
+    <path fill="none" d="M 202 287 L 278 287 M 202 303 L 286 303 M 202 319 L 326 319" stroke="#6a2517" stroke-width="1.2" stroke-linecap="round"/>
   </g>
 
   <!-- Door plates -->
   <g text-anchor="middle">
-    <text class="mono addr" x="555" y="268" fill="#566532">203.0.113.7</text>
-    <text class="mono addr" x="690" y="268" fill="#6a2517">127.0.0.1</text>
-    <text class="mono addr" x="825" y="268" fill="#6a2517">169.254.169.254</text>
+    <text class="mono addr" x="555" y="268" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">203.0.113.7</text>
+    <text class="mono addr" x="690" y="268" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">127.0.0.1</text>
+    <text class="mono addr" x="825" y="268" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">169.254.169.254</text>
   </g>
 
   <!-- Directory text -->
-  <text class="serif" x="732" y="70" font-size="13" letter-spacing="0.26em" text-anchor="middle" fill="#fbf0d8">DIRECTORY</text>
-  <text class="mono addr" x="598" y="110" fill="#fbf0d8">docs.example.com</text>
-  <text class="mono addr" x="762" y="114" fill="#d8c193" opacity="0.85">203.0.113.7</text>
-  <text class="mono addr" x="764" y="92" fill="#f3cf8e" transform="rotate(-4 764 92)">127.0.0.1</text>
+  <text class="serif" x="732" y="70" font-size="13" letter-spacing="0.26em" text-anchor="middle" fill="#fbf0d8" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">DIRECTORY</text>
+  <text class="mono addr" x="598" y="110" fill="#fbf0d8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">docs.example.com</text>
+  <text class="mono addr" x="762" y="114" fill="#d8c193" opacity="0.85" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">203.0.113.7</text>
+  <text class="mono addr" x="764" y="92" fill="#f3cf8e" transform="rotate(-4 764 92)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">127.0.0.1</text>
 
   <!-- Heading -->
-  <g class="serif">
+  <g class="serif" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="42" y="62" font-size="24" font-style="italic" fill="#2c1d10">The doorman checks once</text>
     <path d="M 44 74 C 110 68 210 76 296 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
     <text x="44" y="98" font-size="14.5" fill="#5a3f22">and walks you to the door he checked.</text>
   </g>
 
   <!-- Labels -->
-  <text class="serif note" x="732" y="154" text-anchor="middle">the directory can change after he reads it</text>
+  <text class="serif note" x="732" y="154" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">the directory can change after he reads it</text>
   <g text-anchor="middle">
-    <text class="serif note" x="100" y="470">a URL the model chose</text>
-    <text class="mono name" x="330" y="470" fill="#6a2517">web_fetch</text>
-    <text class="serif note" x="330" y="489">checks every address the name gives</text>
-    <text class="serif note" x="555" y="470">the door he checked</text>
-    <text class="serif note" x="555" y="489">is the door you reach</text>
-    <text class="serif note" x="690" y="470">loopback</text>
-    <text class="serif note" x="825" y="470">cloud metadata</text>
+    <text class="serif note" x="100" y="470" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">a URL the model chose</text>
+    <text font-size="16" class="mono name" x="330" y="470" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700">web_fetch</text>
+    <text class="serif note" x="330" y="489" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">checks every address the name gives</text>
+    <text class="serif note" x="555" y="470" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">the door he checked</text>
+    <text class="serif note" x="555" y="489" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">is the door you reach</text>
+    <text class="serif note" x="690" y="470" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">loopback</text>
+    <text class="serif note" x="825" y="470" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">cloud metadata</text>
   </g>
 
-  <path d="M 120 506 L 800 506" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="533" text-anchor="middle" font-size="15" fill="#2c1d10">It never resolves the name a second time, so a DNS answer that changes later gets nowhere.</text>
+  <path fill="none" d="M 120 506 L 800 506" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text class="serif" x="460" y="533" text-anchor="middle" font-size="15" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">It never resolves the name a second time, so a DNS answer that changes later gets nowhere.</text>
 </svg>

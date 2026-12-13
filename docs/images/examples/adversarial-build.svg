@@ -3,16 +3,6 @@
   <desc id="ab-desc">A boxing ring seen from ringside. The builder, the build step, throws a punch that carries a tag reading candidate. The critic, the critique step, keeps its guard up and sends notes back to the builder for the next round. Here the critic speaks for three ringside judges, an ensemble whose most confident verdict wins. The referee is accept: when the verdict reads pass, the referee raises a hand and the bout stops. A board above the ring has three round lamps for max_rounds: 3, and only lamp I is lit, because this run passed in round I. A bell waits to end the bout after round III, which would report converged: false. A result bill on the right reads candidate, converged true, rounds 1.</desc>
 
   <defs>
-    <style>
-      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-      .name { font-size: 16px; font-weight: 700; }
-    </style>
     <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -29,23 +19,23 @@
     <!-- A boxer facing right, origin between the feet. Trunks, gloves, and
          headguard take currentColor. Arms are drawn by the poses below. -->
     <g id="boxer-body">
-      <path class="ink" fill="#fbeedb" d="M -15 -66 L -24 -5 L -13 -5 L -3 -60 Z"/>
-      <path class="ink" fill="#fbeedb" d="M 3 -60 L 13 -5 L 24 -5 L 15 -66 Z"/>
-      <path class="fine" fill="#2c1d10" d="M -28 0 L -10 0 L -11 -8 L -25 -8 Z M 11 0 L 31 0 L 28 -8 L 12 -8 Z"/>
-      <path class="ink" fill="currentColor" d="M -19 -98 L 19 -98 L 23 -58 L 4 -56 L 0 -68 L -4 -56 L -23 -58 Z"/>
+      <path fill="#fbeedb" d="M -15 -66 L -24 -5 L -13 -5 L -3 -60 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbeedb" d="M 3 -60 L 13 -5 L 24 -5 L 15 -66 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#2c1d10" d="M -28 0 L -10 0 L -11 -8 L -25 -8 Z M 11 0 L 31 0 L 28 -8 L 12 -8 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="currentColor" d="M -19 -98 L 19 -98 L 23 -58 L 4 -56 L 0 -68 L -4 -56 L -23 -58 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 8 -96 L 19 -96 L 23 -58 L 10 -57 Z"/>
-      <path class="fine" fill="#fbf0d8" d="M -19 -98 L 19 -98 L 19.5 -91 L -19.5 -91 Z"/>
-      <path class="ink" fill="#fbeedb" d="M -18 -98 C -21 -118 -19 -136 -11 -146 L 12 -146 C 20 -136 22 -118 19 -98 Z"/>
+      <path fill="#fbf0d8" d="M -19 -98 L 19 -98 L 19.5 -91 L -19.5 -91 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#fbeedb" d="M -18 -98 C -21 -118 -19 -136 -11 -146 L 12 -146 C 20 -136 22 -118 19 -98 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M -14 -140 C -18 -124 -18 -110 -16 -98 L -8 -98 C -12 -112 -12 -126 -14 -140 Z"/>
-      <circle class="ink" cx="2" cy="-163" r="15" fill="#fbeedb"/>
-      <path class="ink" fill="currentColor" d="M -13 -164 C -14 -182 18 -184 18 -166 L 13 -168 C 10 -176 -6 -177 -8 -164 Z"/>
-      <path class="fine" fill="currentColor" d="M -15 -166 L -8 -166 L -7 -152 L -14 -154 Z"/>
+      <circle cx="2" cy="-163" r="15" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="currentColor" d="M -13 -164 C -14 -182 18 -184 18 -166 L 13 -168 C 10 -176 -6 -177 -8 -164 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="currentColor" d="M -15 -166 L -8 -166 L -7 -152 L -14 -154 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <circle cx="11" cy="-162" r="1.7" fill="#2c1d10"/>
-      <path class="fine" d="M 8 -153 q 4 1 7 -1"/>
+      <path d="M 8 -153 q 4 1 7 -1" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g id="glove">
-      <rect class="fine" x="-6" y="-4" width="7" height="9" rx="1.5" fill="#fbf0d8"/>
-      <circle class="ink" cx="6" cy="0" r="10" fill="currentColor"/>
+      <rect x="-6" y="-4" width="7" height="9" rx="1.5" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="6" cy="0" r="10" fill="currentColor" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 6 4 A 10 10 0 0 0 15 2 A 8 8 0 0 1 6 10 Z"/>
     </g>
     <g id="pose-punch">
@@ -69,11 +59,11 @@
 
     <!-- A ringside judge from behind, holding up a small card. -->
     <g id="judge">
-      <path class="ink" fill="#8d6c40" d="M -16 30 C -16 12 -10 4 0 4 C 10 4 16 12 16 30 Z"/>
-      <circle class="ink" cx="0" cy="-6" r="10" fill="#5e3a1e"/>
+      <path fill="#8d6c40" d="M -16 30 C -16 12 -10 4 0 4 C 10 4 16 12 16 30 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="0" cy="-6" r="10" fill="#5e3a1e" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <polyline points="10,10 18,-6 18,-20" fill="none" stroke="#2c1d10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       <polyline points="10,10 18,-6 18,-20" fill="none" stroke="#8d6c40" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect class="fine" x="0" y="-44" width="40" height="22" rx="2" fill="#fbf3dc"/>
+      <rect x="0" y="-44" width="40" height="22" rx="2" fill="#fbf3dc" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -85,65 +75,65 @@
 
   <g filter="url(#wobble)">
     <!-- round board -->
-    <path class="fine" d="M 190 22 L 200 46 M 370 22 L 360 46" stroke-dasharray="3 2.5"/>
-    <rect class="ink" x="170" y="44" width="220" height="70" rx="8" fill="#5e4424"/>
-    <rect class="fine" x="177" y="51" width="206" height="56" rx="5" fill="none" stroke="#b89668"/>
+    <path d="M 190 22 L 200 46 M 370 22 L 360 46" stroke-dasharray="3 2.5" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="170" y="44" width="220" height="70" rx="8" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="177" y="51" width="206" height="56" rx="5" fill="none" stroke="#b89668" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g stroke="#daa05a" stroke-width="1.6" stroke-linecap="round">
-      <path d="M 215 63 L 215 58 M 230 70 L 234 66 M 200 70 L 196 66 M 233 86 L 238 86 M 197 86 L 192 86"/>
+      <path d="M 215 63 L 215 58 M 230 70 L 234 66 M 200 70 L 196 66 M 233 86 L 238 86 M 197 86 L 192 86" fill="none"/>
     </g>
-    <circle class="ink" cx="215" cy="86" r="13" fill="#daa05a"/>
+    <circle cx="215" cy="86" r="13" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="211" cy="82" r="4" fill="#fbf0d8" opacity="0.8"/>
-    <circle class="ink" cx="280" cy="86" r="13" fill="#3d2615"/>
-    <circle class="ink" cx="345" cy="86" r="13" fill="#3d2615"/>
+    <circle cx="280" cy="86" r="13" fill="#3d2615" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="345" cy="86" r="13" fill="#3d2615" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- posts and ropes, behind the fighters -->
-    <path class="ink" fill="#b89668" d="M 54 392 L 54 246 L 66 246 L 66 392 Z"/>
-    <path class="ink" fill="#b89668" d="M 574 392 L 574 246 L 586 246 L 586 392 Z"/>
-    <rect class="ink" x="50" y="292" width="20" height="16" rx="4" fill="#daa05a"/>
-    <rect class="ink" x="570" y="292" width="20" height="16" rx="4" fill="#a4492e"/>
+    <path fill="#b89668" d="M 54 392 L 54 246 L 66 246 L 66 392 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 574 392 L 574 246 L 586 246 L 586 392 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="50" y="292" width="20" height="16" rx="4" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="570" y="292" width="20" height="16" rx="4" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g fill="none" stroke-linecap="round">
-      <path d="M 66 268 Q 320 280 574 268 M 66 300 Q 320 312 574 300 M 66 332 Q 320 344 574 332" stroke="#2c1d10" stroke-width="5"/>
-      <path d="M 66 268 Q 320 280 574 268 M 66 300 Q 320 312 574 300 M 66 332 Q 320 344 574 332" stroke="#fbf0d8" stroke-width="2.6"/>
+      <path d="M 66 268 Q 320 280 574 268 M 66 300 Q 320 312 574 300 M 66 332 Q 320 344 574 332" stroke="#2c1d10" stroke-width="5" fill="none"/>
+      <path d="M 66 268 Q 320 280 574 268 M 66 300 Q 320 312 574 300 M 66 332 Q 320 344 574 332" stroke="#fbf0d8" stroke-width="2.6" fill="none"/>
     </g>
 
     <!-- platform -->
-    <path class="ink" fill="#e2c38c" d="M 40 384 L 600 384 L 604 394 L 36 394 Z"/>
-    <path class="ink" fill="#a4492e" d="M 36 394 L 604 394 L 604 440 L 36 440 Z"/>
+    <path fill="#e2c38c" d="M 40 384 L 600 384 L 604 394 L 36 394 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 36 394 L 604 394 L 604 440 L 36 440 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#hatch)" d="M 560 396 L 602 396 L 602 438 L 560 438 Z"/>
-    <path class="fine" stroke="#daa05a" stroke-width="1.6" d="M 38 402 L 602 402"/>
+    <path stroke="#daa05a" stroke-width="1.6" d="M 38 402 L 602 402" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- fighters and referee -->
     <use href="#pose-punch" transform="translate(196 386)" color="#daa05a"/>
     <use href="#pose-guard" transform="translate(364 386) scale(-1 1)" color="#a4492e"/>
 
     <g transform="translate(486 386) scale(0.94)">
-      <path class="ink" fill="#2c1d10" d="M -15 -66 L -20 -5 L -9 -5 L -2 -58 L 2 -58 L 9 -5 L 20 -5 L 15 -66 Z"/>
-      <path class="fine" fill="#2c1d10" d="M -24 0 L -8 0 L -9 -7 L -21 -7 Z M 8 0 L 24 0 L 21 -7 L 9 -7 Z"/>
+      <path fill="#2c1d10" d="M -15 -66 L -20 -5 L -9 -5 L -2 -58 L 2 -58 L 9 -5 L 20 -5 L 15 -66 Z" stroke="rgb(44, 29, 16)" stroke-width="1.702" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#2c1d10" d="M -24 0 L -8 0 L -9 -7 L -21 -7 Z M 8 0 L 24 0 L 21 -7 L 9 -7 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
       <polyline points="-12,-138 -18,-110 -14,-90" fill="none" stroke="#2c1d10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
       <polyline points="-12,-138 -18,-110 -14,-90" fill="none" stroke="#fbf3dc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="ink" fill="#fbf3dc" d="M -19 -64 C -22 -100 -20 -132 -12 -146 L 12 -146 C 20 -132 22 -100 19 -64 Z"/>
+      <path fill="#fbf3dc" d="M -19 -64 C -22 -100 -20 -132 -12 -146 L 12 -146 C 20 -132 22 -100 19 -64 Z" stroke="rgb(44, 29, 16)" stroke-width="1.702" stroke-linecap="round" stroke-linejoin="round"/>
       <path fill="url(#hatch)" d="M 10 -142 C 18 -124 20 -96 18 -66 L 10 -66 C 13 -92 13 -120 10 -142 Z"/>
-      <path class="fine" fill="#2c1d10" d="M -7 -146 L 0 -142 L -7 -138 Z M 7 -146 L 0 -142 L 7 -138 Z"/>
+      <path fill="#2c1d10" d="M -7 -146 L 0 -142 L -7 -138 Z M 7 -146 L 0 -142 L 7 -138 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
       <polyline points="12,-138 26,-164 30,-196" fill="none" stroke="#2c1d10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
       <polyline points="12,-138 26,-164 30,-196" fill="none" stroke="#fbf3dc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="fine" fill="#fbeedb" d="M 25 -198 L 25 -212 L 28 -213 L 29 -203 L 30 -215 L 33 -215 L 33 -203 L 35 -212 L 38 -211 L 37 -198 Q 31 -192 25 -198 Z"/>
-      <circle class="ink" cx="0" cy="-162" r="14" fill="#fbeedb"/>
-      <path class="fine" fill="#a8865c" d="M -14 -166 C -12 -180 12 -180 14 -166 C 8 -172 -8 -172 -14 -166 Z"/>
-      <path class="fine" fill="#5e3a1e" d="M -8 -155 Q 0 -160 8 -155 Q 4 -152 0 -154 Q -4 -152 -8 -155 Z"/>
-      <path class="fine" d="M -7 -163 l 3 0 M 4 -163 l 3 0"/>
+      <path fill="#fbeedb" d="M 25 -198 L 25 -212 L 28 -213 L 29 -203 L 30 -215 L 33 -215 L 33 -203 L 35 -212 L 38 -211 L 37 -198 Q 31 -192 25 -198 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
+      <circle cx="0" cy="-162" r="14" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="1.702" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#a8865c" d="M -14 -166 C -12 -180 12 -180 14 -166 C 8 -172 -8 -172 -14 -166 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
+      <path fill="#5e3a1e" d="M -8 -155 Q 0 -160 8 -155 Q 4 -152 0 -154 Q -4 -152 -8 -155 Z" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
+      <path d="M -7 -163 l 3 0 M 4 -163 l 3 0" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.064"/>
     </g>
 
     <!-- notes come back for the next round -->
-    <path class="fine" stroke="#6a2517" stroke-width="1.3" stroke-dasharray="5 4.5" d="M 352 196 C 330 138 236 132 214 186"/>
-    <path class="fine" stroke="#6a2517" stroke-width="1.3" d="M 209 174 L 214 187 L 224 178"/>
+    <path stroke="#6a2517" stroke-width="1.3" stroke-dasharray="5 4.5" d="M 352 196 C 330 138 236 132 214 186" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path stroke="#6a2517" stroke-width="1.3" d="M 209 174 L 214 187 L 224 178" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- the candidate tag on the punching glove -->
-    <path class="fine" d="M 264 258 L 264 268"/>
-    <path class="ink" fill="#fbf3dc" d="M 226 268 L 302 268 L 302 290 L 226 290 L 218 279 Z"/>
-    <circle class="fine" cx="225" cy="279" r="2" fill="#2c1d10"/>
+    <path d="M 264 258 L 264 268" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf3dc" d="M 226 268 L 302 268 L 302 290 L 226 290 L 218 279 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="225" cy="279" r="2" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- referee's call -->
-    <path class="ink" fill="#fbf3dc" d="M 408 150 Q 408 134 424 134 L 486 134 Q 502 134 502 150 Q 502 166 486 166 L 470 166 L 482 184 L 456 166 L 424 166 Q 408 166 408 150 Z"/>
+    <path fill="#fbf3dc" d="M 408 150 Q 408 134 424 134 L 486 134 Q 502 134 502 150 Q 502 166 486 166 L 470 166 L 482 184 L 456 166 L 424 166 Q 408 166 408 150 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- ringside judges -->
     <use href="#judge" transform="translate(420 458)"/>
@@ -152,55 +142,55 @@
 
     <!-- the bell -->
     <g transform="translate(690 452)">
-      <rect class="ink" x="-30" y="-6" width="60" height="12" rx="3" fill="#8d6c40"/>
-      <path class="ink" fill="#daa05a" d="M -24 -6 C -24 -34 -14 -44 0 -44 C 14 -44 24 -34 24 -6 Z"/>
+      <rect x="-30" y="-6" width="60" height="12" rx="3" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#daa05a" d="M -24 -6 C -24 -34 -14 -44 0 -44 C 14 -44 24 -34 24 -6 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 10 -40 C 20 -34 22 -20 22 -6 L 12 -6 C 14 -20 14 -32 10 -40 Z"/>
-      <circle class="ink" cx="0" cy="-48" r="4" fill="#9a5f1f"/>
-      <path class="fine" d="M -18 -18 Q 0 -14 18 -18"/>
-      <path class="fine" stroke="#9a5f1f" d="M 32 -34 q 6 -6 0 -12 M 38 -30 q 10 -10 0 -20"/>
+      <circle cx="0" cy="-48" r="4" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -18 -18 Q 0 -14 18 -18" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path stroke="#9a5f1f" d="M 32 -34 q 6 -6 0 -12 M 38 -30 q 10 -10 0 -20" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
 
     <!-- result bill -->
     <g transform="rotate(1.5 766 240)">
-      <path class="ink" fill="#fbf3dc" d="M 660 164 L 874 164 L 872 330 L 662 332 Z"/>
+      <path fill="#fbf3dc" d="M 660 164 L 874 164 L 872 330 L 662 332 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#hatch)" d="M 864 166 L 874 164 L 872 330 L 864 330 Z"/>
-      <circle class="fine" cx="672" cy="176" r="3.5" fill="#9a5f1f"/>
-      <circle class="fine" cx="862" cy="176" r="3.5" fill="#9a5f1f"/>
-      <path class="fine" d="M 676 210 L 858 210" opacity="0.5"/>
+      <circle cx="672" cy="176" r="3.5" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="862" cy="176" r="3.5" fill="#9a5f1f" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M 676 210 L 858 210" opacity="0.5" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </g>
 
   <!-- board and lamp text -->
-  <g class="serif" font-size="14" text-anchor="middle" font-weight="700">
+  <g font-size="14" text-anchor="middle" font-weight="700" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="215" y="91" fill="#6a2517">I</text>
     <text x="280" y="91" fill="#b89668">II</text>
     <text x="345" y="91" fill="#b89668">III</text>
   </g>
-  <text x="406" y="76" class="mono name" fill="#2c1d10">max_rounds: 3</text>
-  <text x="406" y="96" class="serif note">this bout ended in round I</text>
+  <text x="406" y="76" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">max_rounds: 3</text>
+  <text x="406" y="96" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">this bout ended in round I</text>
 
   <!-- labels on the scene -->
-  <text x="264" y="284" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#9a5f1f">candidate</text>
-  <text x="283" y="143" text-anchor="middle" class="serif note">notes, for the next round</text>
-  <text x="455" y="156" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#566532">'pass'</text>
+  <text x="264" y="284" text-anchor="middle" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">candidate</text>
+  <text x="283" y="143" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">notes, for the next round</text>
+  <text x="455" y="156" text-anchor="middle" font-size="16" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">'pass'</text>
 
-  <g class="mono" font-size="13" font-weight="700" text-anchor="middle" fill="#566532">
+  <g font-size="13" font-weight="700" text-anchor="middle" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <text x="440" y="429">pass</text>
     <text x="498" y="429">pass</text>
     <text x="556" y="429">pass</text>
   </g>
 
   <g text-anchor="middle">
-    <text x="196" y="470" class="mono name" fill="#9a5f1f">build</text>
-    <text x="196" y="489" class="serif note">throws a candidate</text>
-    <text x="338" y="470" class="mono name" fill="#6a2517">critique</text>
-    <text x="338" y="489" class="serif note">voices the judges</text>
+    <text x="196" y="470" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">build</text>
+    <text x="196" y="489" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">throws a candidate</text>
+    <text x="338" y="470" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">critique</text>
+    <text x="338" y="489" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">voices the judges</text>
   </g>
-  <text x="490" y="508" text-anchor="middle" class="serif note">an <tspan class="mono" font-style="normal" font-weight="700" fill="#2c1d10">ensemble</tspan>, the surest card wins</text>
-  <text x="514" y="156" class="mono name" fill="#566532">accept</text>
+  <text x="490" y="508" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">an <tspan font-style="normal" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ensemble</tspan>, the surest card wins</text>
+  <text x="514" y="156" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">accept</text>
 
   <!-- heading -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="660" y="66" font-size="25" font-style="italic" fill="#2c1d10">Round after round</text>
     <path d="M 662 78 C 720 73 800 80 872 74" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
     <text x="662" y="104" font-size="14.5" fill="#5a3f22">Build, take the critique, and</text>
@@ -209,20 +199,20 @@
 
   <!-- bill text -->
   <g transform="rotate(1.5 766 240)">
-    <text x="767" y="198" text-anchor="middle" class="serif" font-size="13" letter-spacing="0.3em" fill="#6a2517">RESULT</text>
-    <text x="680" y="236" class="mono" font-size="15" font-weight="700" fill="#2c1d10">candidate</text>
-    <text x="690" y="256" class="mono" font-size="13" fill="#9a5f1f">candidate(brief-text)</text>
-    <text x="680" y="286" class="mono" font-size="15" font-weight="700" fill="#2c1d10">converged</text>
-    <text x="790" y="286" class="mono" font-size="15" fill="#566532">true</text>
-    <text x="680" y="314" class="mono" font-size="15" font-weight="700" fill="#2c1d10">rounds</text>
-    <text x="790" y="314" class="mono" font-size="15" fill="#566532">1</text>
+    <text x="767" y="198" text-anchor="middle" font-size="13" letter-spacing="0.3em" fill="#6a2517" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">RESULT</text>
+    <text x="680" y="236" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">candidate</text>
+    <text x="690" y="256" font-size="13" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">candidate(brief-text)</text>
+    <text x="680" y="286" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">converged</text>
+    <text x="790" y="286" font-size="15" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">true</text>
+    <text x="680" y="314" font-size="15" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">rounds</text>
+    <text x="790" y="314" font-size="15" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1</text>
   </g>
 
-  <text x="736" y="430" class="serif note">After round III</text>
-  <text x="736" y="449" class="serif note">the bell ends it:</text>
-  <text x="736" y="470" class="mono" font-size="14" font-weight="700" fill="#6a2517">converged: false</text>
+  <text x="736" y="430" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">After round III</text>
+  <text x="736" y="449" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">the bell ends it:</text>
+  <text x="736" y="470" font-size="14" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">converged: false</text>
 
   <!-- code line -->
-  <path d="M 70 524 L 850 524" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text x="460" y="549" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#2c1d10">adversarial({ <tspan fill="#9a5f1f">build</tspan>, <tspan fill="#6a2517">critique: jury</tspan>, <tspan fill="#566532">accept: (c) =&gt; c['verdict'] === 'pass'</tspan>, max_rounds: 3 })</text>
+  <path d="M 70 524 L 850 524" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="549" text-anchor="middle" font-size="14.5" font-weight="700" fill="#2c1d10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">adversarial({ <tspan fill="#9a5f1f">build</tspan>, <tspan fill="#6a2517">critique: jury</tspan>, <tspan fill="#566532">accept: (c) =&gt; c['verdict'] === 'pass'</tspan>, max_rounds: 3 })</text>
 </svg>

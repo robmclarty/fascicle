@@ -61,7 +61,7 @@ export function build_flow(engine: Engine, model: string): Step<string, string> 
     const notes = await ctx.call(writer, JSON.stringify(grouped, null, 2))
     const highlights = notes.highlights.map((h) => `- ${h}`).join('\n')
     return `# ${notes.headline}\n\n${highlights}\n\n## In this release (${commits.length} commits)\n\n${breakdown}\n`
-  })
+  }, { arm: writer })
 }
 
 const FEATURE_LOG = `\

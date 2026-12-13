@@ -3,16 +3,6 @@
   <desc id="pri-desc">A pull request is a car brought into a garage with four stations. An inspector with a long clipboard writes up faults: that is reviewer_call, which returns up to 10 suggestions. A foreman at a desk circles three of them and strikes out the rest: that is pragmatist_call, which rejects by default and accepts at most three changes. A mechanic works under the car on a lift in a bay of its own, signed .fascicle/run-id, the isolated git worktree: that is builder_call, which edits files only there. A quality checker with a rubber stamp looks the work over: that is build_reviewer_call, which answers pass or needs-changes. A needs-changes verdict sends the car back up the lift, around the build_review loop, for at most three rounds. A pass sends the car out of the garage door as an improvement pull request.</desc>
 
   <defs>
-    <style>
-      .ink:not([fill])  { fill: none; }
-      .ink  { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine:not([fill]) { fill: none; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 16px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="pri-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -27,23 +17,23 @@
     </pattern>
     <!-- One worker, feet at y=0, coat in currentColor. Arms are drawn per figure. -->
     <g id="pri-person">
-      <path class="ink" fill="#5e4424" d="M -13 0 L -11 -52 L 11 -52 L 13 0 L 3 0 L 0 -34 L -3 0 Z"/>
-      <path class="ink" fill="currentColor" d="M -22 -48 L -20 -100 Q -18 -112 0 -114 Q 18 -112 20 -100 L 22 -48 Z"/>
+      <path fill="#5e4424" d="M -13 0 L -11 -52 L 11 -52 L 13 0 L 3 0 L 0 -34 L -3 0 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="currentColor" d="M -22 -48 L -20 -100 Q -18 -112 0 -114 Q 18 -112 20 -100 L 22 -48 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#pri-hatch)" d="M 10 -110 Q 19 -106 20 -98 L 22 -49 L 12 -49 Z"/>
-      <circle class="ink" cx="0" cy="-128" r="14" fill="#f2d6b3"/>
-      <path class="fine" d="M -6 -127 q 2.5 1.6 5 0 M 2 -127 q 2.5 1.6 5 0"/>
+      <circle cx="0" cy="-128" r="14" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -6 -127 q 2.5 1.6 5 0 M 2 -127 q 2.5 1.6 5 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <!-- One car, side view, wheels resting on y=0. -->
     <g id="pri-car">
-      <path class="ink" fill="currentColor" d="M -78 -12 L -80 -30 Q -78 -40 -60 -42 L -38 -44 L -22 -66 Q -18 -70 -10 -70 L 30 -70 Q 38 -70 42 -64 L 54 -44 L 70 -42 Q 82 -40 82 -28 L 80 -12 Z"/>
-      <path class="ink" fill="#efe0bd" d="M -32 -46 L -18 -64 L 8 -64 L 8 -46 Z M 14 -46 L 14 -64 L 32 -64 Q 36 -64 38 -60 L 46 -46 Z"/>
+      <path fill="currentColor" d="M -78 -12 L -80 -30 Q -78 -40 -60 -42 L -38 -44 L -22 -66 Q -18 -70 -10 -70 L 30 -70 Q 38 -70 42 -64 L 54 -44 L 70 -42 Q 82 -40 82 -28 L 80 -12 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#efe0bd" d="M -32 -46 L -18 -64 L 8 -64 L 8 -46 Z M 14 -46 L 14 -64 L 32 -64 Q 36 -64 38 -60 L 46 -46 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#pri-hatch)" d="M -78 -24 L 80 -24 L 80 -12 L -78 -12 Z"/>
-      <path class="fine" d="M -60 -30 L 64 -30"/>
-      <circle class="ink" cx="-48" cy="-12" r="14" fill="#2c1d10"/>
+      <path d="M -60 -30 L 64 -30" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="-48" cy="-12" r="14" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <circle cx="-48" cy="-12" r="5" fill="#b89668"/>
-      <circle class="ink" cx="50" cy="-12" r="14" fill="#2c1d10"/>
+      <circle cx="50" cy="-12" r="14" fill="#2c1d10" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <circle cx="50" cy="-12" r="5" fill="#b89668"/>
-      <circle class="fine" cx="76" cy="-34" r="4" fill="#fbf0d8"/>
+      <circle cx="76" cy="-34" r="4" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
   </defs>
 
@@ -54,7 +44,7 @@
   <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <!-- Heading -->
-  <g class="serif">
+  <g font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">
     <text x="44" y="62" font-size="25" font-style="italic" fill="#2c1d10">Nothing leaves the garage unchecked</text>
     <path d="M 46 74 C 160 68 300 76 420 70" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
     <text x="46" y="98" font-size="14.5" fill="#5a3f22">Faults written up, a few chosen, the work done on its own lift,</text>
@@ -63,89 +53,89 @@
 
   <g filter="url(#pri-wobble)">
     <!-- Garage: roof beam, back wall planks, floor, open door -->
-    <path class="ink" fill="#8d6c40" d="M 30 136 L 890 136 L 890 148 L 30 148 Z"/>
+    <path fill="#8d6c40" d="M 30 136 L 890 136 L 890 148 L 30 148 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pri-hatch)" d="M 30 148 L 890 148 L 890 154 L 30 154 Z"/>
-    <path class="fine" opacity="0.35" d="M 34 200 L 836 200 M 34 260 L 836 260 M 34 320 L 836 320 M 34 380 L 836 380"/>
-    <path class="ink" fill="#fbf5e2" d="M 842 176 L 888 176 L 888 400 L 842 400 Z"/>
-    <path class="fine" d="M 842 176 L 842 400" stroke-width="1.4"/>
-    <path class="ink" fill="#b89668" d="M 842 160 L 888 160 L 888 178 L 842 178 Z"/><path class="fine" d="M 842 166 L 888 166 M 842 172 L 888 172"/><path class="fine" opacity="0.55" d="M 846 384 C 860 382 872 386 888 383"/>
-    <path class="ink" fill="#d8c193" d="M 30 400 L 890 400 L 890 418 L 30 418 Z"/>
+    <path opacity="0.35" d="M 34 200 L 836 200 M 34 260 L 836 260 M 34 320 L 836 320 M 34 380 L 836 380" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf5e2" d="M 842 176 L 888 176 L 888 400 L 842 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 842 176 L 842 400" stroke-width="1.4" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 842 160 L 888 160 L 888 178 L 842 178 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M 842 166 L 888 166 M 842 172 L 888 172" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path opacity="0.55" d="M 846 384 C 860 382 872 386 888 383" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#d8c193" d="M 30 400 L 890 400 L 890 418 L 30 418 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pri-hatch)" d="M 30 400 L 890 400 L 890 406 L 30 406 Z"/>
 
     <!-- 1. Inspector with a long clipboard -->
     <g color="#daa05a"><use href="#pri-person" transform="translate(96 400)"/></g>
-    <path class="ink" fill="#2c1d10" d="M 83 264 Q 96 248 109 264 Z"/><path class="ink" fill="#2c1d10" d="M 96 262 L 116 262 L 114 266 L 96 266 Z"/>
-    <path class="ink" fill="#8d6c40" d="M 112 218 L 176 222 L 170 360 L 106 356 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 116 226 L 172 229 L 166 352 L 110 349 Z"/>
-    <path class="ink" fill="#b89668" d="M 132 214 L 156 215 L 155 226 L 131 225 Z"/>
-    <g class="fine" stroke="#7a5534">
-      <path d="M 120 240 L 162 242 M 120 252 L 156 254 M 119 264 L 164 266 M 119 276 L 150 277 M 118 288 L 160 290"/>
-      <path d="M 118 300 L 154 302 M 117 312 L 162 314 M 117 324 L 146 325 M 116 336 L 158 338"/>
+    <path fill="#2c1d10" d="M 83 264 Q 96 248 109 264 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path fill="#2c1d10" d="M 96 262 L 116 262 L 114 266 L 96 266 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 112 218 L 176 222 L 170 360 L 106 356 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 116 226 L 172 229 L 166 352 L 110 349 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 132 214 L 156 215 L 155 226 L 131 225 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <g stroke="#7a5534" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+      <path d="M 120 240 L 162 242 M 120 252 L 156 254 M 119 264 L 164 266 M 119 276 L 150 277 M 118 288 L 160 290" fill="none"/>
+      <path d="M 118 300 L 154 302 M 117 312 L 162 314 M 117 324 L 146 325 M 116 336 L 158 338" fill="none"/>
     </g>
-    <path class="ink" fill="#5e4424" d="M 108 290 Q 118 300 126 296 L 124 306 Q 112 306 102 296 Z"/>
-    <circle class="ink" cx="126" cy="300" r="5" fill="#f2d6b3"/>
-    <path class="ink" fill="#daa05a" d="M 78 300 Q 80 330 100 344 L 106 336 Q 90 324 90 302 Z"/>
-    <circle class="ink" cx="106" cy="342" r="5" fill="#f2d6b3"/>
+    <path fill="#5e4424" d="M 108 290 Q 118 300 126 296 L 124 306 Q 112 306 102 296 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="126" cy="300" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#daa05a" d="M 78 300 Q 80 330 100 344 L 106 336 Q 90 324 90 302 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="106" cy="342" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- 2. Foreman at a desk, three circled, the rest struck out -->
     <g color="#9aac63"><use href="#pri-person" transform="translate(300 346)"/></g>
-    <path class="ink" fill="#2c1d10" d="M 287 208 Q 300 194 313 208 L 315 212 L 285 212 Z"/>
-    <path class="ink" fill="#8d6c40" d="M 236 330 L 396 330 L 396 342 L 236 342 Z"/>
-    <path class="ink" fill="#b89668" d="M 248 342 L 384 342 L 384 400 L 248 400 Z"/>
+    <path fill="#2c1d10" d="M 287 208 Q 300 194 313 208 L 315 212 L 285 212 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#8d6c40" d="M 236 330 L 396 330 L 396 342 L 236 342 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 248 342 L 384 342 L 384 400 L 248 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pri-hatch)" d="M 360 343 L 383 343 L 383 399 L 360 399 Z"/>
-    <path class="fine" d="M 258 360 L 316 360 M 258 382 L 316 382"/>
-    <path class="ink" fill="#fbf0d8" d="M 266 236 L 334 238 L 332 326 L 264 324 Z"/>
-    <g class="fine" stroke="#7a5534">
-      <path d="M 274 250 L 322 251 M 274 263 L 316 264 M 273 276 L 324 277 M 273 289 L 314 290 M 272 302 L 322 303 M 272 315 L 310 316"/>
+    <path d="M 258 360 L 316 360 M 258 382 L 316 382" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 266 236 L 334 238 L 332 326 L 264 324 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <g stroke="#7a5534" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+      <path d="M 274 250 L 322 251 M 274 263 L 316 264 M 273 276 L 324 277 M 273 289 L 314 290 M 272 302 L 322 303 M 272 315 L 310 316" fill="none"/>
     </g>
     <g fill="none" stroke="#a4492e" stroke-width="1.4" stroke-linecap="round">
-      <ellipse cx="298" cy="250.5" rx="29" ry="5.5"/>
-      <ellipse cx="298" cy="276.5" rx="30" ry="5.5"/>
-      <ellipse cx="297" cy="302.5" rx="30" ry="5.5"/>
-      <path d="M 270 264 L 320 262 M 270 290 L 318 288 M 269 316 L 314 314" stroke="#6a2517"/>
+      <ellipse cx="298" cy="250.5" rx="29" ry="5.5" fill="none"/>
+      <ellipse cx="298" cy="276.5" rx="30" ry="5.5" fill="none"/>
+      <ellipse cx="297" cy="302.5" rx="30" ry="5.5" fill="none"/>
+      <path d="M 270 264 L 320 262 M 270 290 L 318 288 M 269 316 L 314 314" stroke="#6a2517" fill="none"/>
     </g>
-    <path class="ink" fill="#9aac63" d="M 262 262 Q 252 292 262 318 L 272 316 Q 266 294 270 268 Z M 338 262 Q 348 292 338 318 L 328 316 Q 334 294 330 268 Z"/>
-    <circle class="ink" cx="268" cy="322" r="5" fill="#f2d6b3"/>
-    <circle class="ink" cx="334" cy="322" r="5" fill="#f2d6b3"/>
+    <path fill="#9aac63" d="M 262 262 Q 252 292 262 318 L 272 316 Q 266 294 270 268 Z M 338 262 Q 348 292 338 318 L 328 316 Q 334 294 330 268 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="268" cy="322" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="334" cy="322" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- the spike of rejected slips -->
-    <path class="ink" d="M 372 330 L 372 296"/>
-    <path class="fine" fill="#efe0bd" d="M 362 318 L 382 316 L 383 326 L 363 328 Z M 360 310 L 384 308 L 383 316 L 361 318 Z M 364 302 L 380 300 L 381 308 L 365 310 Z"/>
+    <path d="M 372 330 L 372 296" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#efe0bd" d="M 362 318 L 382 316 L 383 326 L 363 328 Z M 360 310 L 384 308 L 383 316 L 361 318 Z M 364 302 L 380 300 L 381 308 L 365 310 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- 3. The lift, its own bay -->
-    <path class="ink" fill="#efe0bd" d="M 432 400 L 668 400 L 676 418 L 424 418 Z"/>
-    <path d="M 440 410 L 660 410" stroke="#a4492e" stroke-width="1.4" stroke-dasharray="8 6"/>
-    <path class="ink" fill="#9a7b52" d="M 446 206 L 462 206 L 462 400 L 446 400 Z"/>
-    <path class="ink" fill="#9a7b52" d="M 640 206 L 656 206 L 656 400 L 640 400 Z"/>
+    <path fill="#efe0bd" d="M 432 400 L 668 400 L 676 418 L 424 418 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 440 410 L 660 410" fill="none" stroke="#a4492e" stroke-width="1.4" stroke-dasharray="8 6"/>
+    <path fill="#9a7b52" d="M 446 206 L 462 206 L 462 400 L 446 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#9a7b52" d="M 640 206 L 656 206 L 656 400 L 640 400 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#pri-hatch)" d="M 455 207 L 461 207 L 461 399 L 455 399 Z M 649 207 L 655 207 L 655 399 L 649 399 Z"/>
-    <path class="ink" fill="#5e4424" d="M 462 266 L 520 266 L 520 274 L 462 274 Z M 584 266 L 640 266 L 640 274 L 584 274 Z"/>
+    <path fill="#5e4424" d="M 462 266 L 520 266 L 520 274 L 462 274 Z M 584 266 L 640 266 L 640 274 L 584 274 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <g color="#a4492e"><use href="#pri-car" transform="translate(551 266)"/></g>
     <!-- work order with three lines, pinned to the post -->
-    <path class="ink" fill="#fbf0d8" d="M 410 300 L 440 298 L 442 336 L 412 338 Z"/>
+    <path fill="#fbf0d8" d="M 410 300 L 440 298 L 442 336 L 412 338 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="426" cy="302" r="2" fill="#a4492e"/>
-    <path class="fine" stroke="#a4492e" d="M 416 312 L 436 311 M 416 320 L 434 319 M 416 328 L 437 327"/>
+    <path stroke="#a4492e" d="M 416 312 L 436 311 M 416 320 L 434 319 M 416 328 L 437 327" fill="none" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- mechanic under the car, wrench up -->
     <g color="#a4492e"><use href="#pri-person" transform="translate(556 400) scale(0.8)"/></g>
-    <path class="ink" fill="#2c1d10" d="M 544 290 Q 556 282 568 290 L 568 296 L 544 296 Z"/>
-    <path class="ink" fill="#a4492e" d="M 566 322 Q 580 306 584 290 L 594 292 Q 590 312 574 330 Z"/>
-    <circle class="ink" cx="589" cy="288" r="5" fill="#f2d6b3"/>
-    <path class="ink" stroke-width="2.4" d="M 590 284 L 596 270"/>
-    <path class="ink" d="M 592 268 L 594 262 M 600 268 L 600 262"/>
-    <path class="ink" fill="#a4492e" d="M 546 322 Q 532 336 528 350 L 538 352 Q 542 340 552 332 Z"/>
+    <path fill="#2c1d10" d="M 544 290 Q 556 282 568 290 L 568 296 L 544 296 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 566 322 Q 580 306 584 290 L 594 292 Q 590 312 574 330 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="589" cy="288" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path stroke-width="2.4" d="M 590 284 L 596 270" fill="none" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="M 592 268 L 594 262 M 600 268 L 600 262" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#a4492e" d="M 546 322 Q 532 336 528 350 L 538 352 Q 542 340 552 332 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- the bay sign -->
-    <path class="fine" d="M 480 154 L 486 168 M 622 154 L 616 168"/>
-    <path class="ink" fill="#fbf0d8" d="M 464 168 L 638 168 L 638 204 L 464 204 Z"/>
+    <path d="M 480 154 L 486 168 M 622 154 L 616 168" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 464 168 L 638 168 L 638 204 L 464 204 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 
     <!-- 4. Quality checker with a stamp -->
     <g color="#b89668"><use href="#pri-person" transform="translate(772 400)"/></g>
-    <path class="ink" fill="#5e4424" d="M 760 264 Q 772 254 786 264 L 786 270 L 758 270 Z"/>
-    <path class="ink" fill="#b89668" d="M 754 300 Q 734 310 720 318 L 724 328 Q 742 322 760 314 Z"/>
-    <circle class="ink" cx="718" cy="324" r="5" fill="#f2d6b3"/>
-    <path class="ink" fill="#b89668" d="M 790 300 Q 806 284 812 262 L 822 264 Q 818 290 796 316 Z"/>
-    <circle class="ink" cx="817" cy="258" r="5" fill="#f2d6b3"/>
-    <path class="ink" fill="#5e4424" d="M 812 252 L 822 252 L 822 236 L 812 236 Z"/>
-    <path class="ink" fill="#566532" d="M 804 236 L 830 236 L 830 228 L 804 228 Z"/>
+    <path fill="#5e4424" d="M 760 264 Q 772 254 786 264 L 786 270 L 758 270 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 754 300 Q 734 310 720 318 L 724 328 Q 742 322 760 314 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="718" cy="324" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#b89668" d="M 790 300 Q 806 284 812 262 L 822 264 Q 818 290 796 316 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="817" cy="258" r="5" fill="#f2d6b3" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#5e4424" d="M 812 252 L 822 252 L 822 236 L 812 236 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#566532" d="M 804 236 L 830 236 L 830 228 L 804 228 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <!-- the stamped card -->
-    <path class="ink" fill="#fbf0d8" d="M 680 322 L 724 318 L 728 352 L 684 356 Z"/>
+    <path fill="#fbf0d8" d="M 680 322 L 724 318 L 728 352 L 684 356 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <ellipse cx="704" cy="337" rx="16" ry="11" fill="none" stroke="#566532" stroke-width="1.6"/>
 
     <!-- needs-changes: back up the lift -->
@@ -157,25 +147,25 @@
   </g>
 
   <!-- On-figure words -->
-  <text class="mono" x="551" y="186" font-size="14" font-weight="700" fill="#2c1d10" text-anchor="middle">.fascicle/&lt;run-id&gt;/</text>
-  <text class="serif" x="551" y="200" font-size="13" font-style="italic" fill="#5a3f22" text-anchor="middle">the worktree</text>
-  <text class="serif" x="704" y="342" font-size="13" font-weight="700" fill="#566532" text-anchor="middle">pass</text>
-  <text class="mono" x="728" y="180" font-size="14" font-weight="700" fill="#6a2517" text-anchor="middle">build_review</text>
-  <text class="serif note" x="728" y="197" font-size="13" text-anchor="middle">needs-changes</text>
-  <text class="serif" x="865" y="346" font-size="13" font-style="italic" fill="#566532" text-anchor="middle">new PR</text>
+  <text x="551" y="186" font-size="14" font-weight="700" fill="#2c1d10" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">.fascicle/&lt;run-id&gt;/</text>
+  <text x="551" y="200" font-size="13" font-style="italic" fill="#5a3f22" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">the worktree</text>
+  <text x="704" y="342" font-size="13" font-weight="700" fill="#566532" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">pass</text>
+  <text x="728" y="180" font-size="14" font-weight="700" fill="#6a2517" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">build_review</text>
+  <text x="728" y="197" font-size="13" text-anchor="middle" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-style="italic">needs-changes</text>
+  <text x="865" y="346" font-size="13" font-style="italic" fill="#566532" text-anchor="middle" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">new PR</text>
 
   <!-- Labels -->
   <g text-anchor="middle">
-    <text class="mono name" x="122" y="450" fill="#9a5f1f">reviewer_call</text>
-    <text class="serif note" x="122" y="469">writes up to ten faults</text>
-    <text class="mono name" x="316" y="450" fill="#566532">pragmatist_call</text>
-    <text class="serif note" x="316" y="469">keeps three at most</text>
-    <text class="mono name" x="551" y="450" fill="#6a2517">builder_call</text>
-    <text class="serif note" x="551" y="469">works in the worktree</text>
-    <text class="mono name" x="776" y="450" fill="#5e4424">build_reviewer_call</text>
-    <text class="serif note" x="776" y="469">pass, or back up the lift</text>
+    <text x="122" y="450" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">reviewer_call</text>
+    <text x="122" y="469" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">writes up to ten faults</text>
+    <text x="316" y="450" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">pragmatist_call</text>
+    <text x="316" y="469" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">keeps three at most</text>
+    <text x="551" y="450" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">builder_call</text>
+    <text x="551" y="469" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">works in the worktree</text>
+    <text x="776" y="450" fill="#5e4424" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="16">build_reviewer_call</text>
+    <text x="776" y="469" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">pass, or back up the lift</text>
   </g>
 
-  <path d="M 120 486 L 800 486" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="513" text-anchor="middle" font-size="17" fill="#2c1d10">Up to ten faults, at most three changes, and at most three trips up the lift.</text>
+  <path d="M 120 486 L 800 486" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="513" text-anchor="middle" font-size="17" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Up to ten faults, at most three changes, and at most three trips up the lift.</text>
 </svg>

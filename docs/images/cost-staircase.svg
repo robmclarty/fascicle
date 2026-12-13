@@ -2,15 +2,6 @@
   <title id="cost-title">Each turn rereads every scroll before it, and the cache pays only while you append</title>
   <desc id="cost-desc">Twenty scrolls stacked into a staircase, one for each turn of a tool loop. The first turn sends 5,000 tokens and each later turn sends the whole conversation again plus about 1,000 new tokens, so the twentieth sends 24,000 and the stack grows with the square of the turns: 290,000 tokens of input in all. On every scroll the part that the turn before already sent is shaded green as already read, which a prompt cache reads back at a tenth of the input price, and only the new end is ochre, written to the cache. With the cache the twenty turns cost about as much as 57,000 tokens. On the right, three small pairs of scrolls show the catch: appending keeps the top the same and reads it back cheaply, a timestamp that changes the top pays full price from the change on, and a cache that sits unread too long expires.</desc>
   <defs>
-    <style>
-      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]), .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 15px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="cost-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -33,223 +24,223 @@
   <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <g filter="url(#cost-wobble)">
-    <rect class="ink" x="112" y="104" width="97.9" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="104" width="97.9" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="104" width="97.9" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="104" width="97.9" height="12"/>
-    <rect class="fine" x="108" y="102" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="208.9" y="102" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="120" width="117.5" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="104" width="97.9" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="102" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="208.9" y="102" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="120" width="117.5" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="120" width="97.9" height="12" fill="#c9d39c"/>
     <rect x="112" y="120" width="97.9" height="12" fill="url(#cost-read)"/>
     <rect x="209.9" y="120" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="120" width="117.5" height="12"/>
-    <rect class="fine" x="108" y="118" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="228.5" y="118" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="136" width="137.1" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="120" width="117.5" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="118" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="228.5" y="118" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="136" width="137.1" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="136" width="117.5" height="12" fill="#c9d39c"/>
     <rect x="112" y="136" width="117.5" height="12" fill="url(#cost-read)"/>
     <rect x="229.5" y="136" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="136" width="137.1" height="12"/>
-    <rect class="fine" x="108" y="134" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="248.1" y="134" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="152" width="156.7" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="136" width="137.1" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="134" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="248.1" y="134" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="152" width="156.7" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="152" width="137.1" height="12" fill="#c9d39c"/>
     <rect x="112" y="152" width="137.1" height="12" fill="url(#cost-read)"/>
     <rect x="249.1" y="152" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="152" width="156.7" height="12"/>
-    <rect class="fine" x="108" y="150" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="267.7" y="150" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="168" width="176.3" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="152" width="156.7" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="150" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="267.7" y="150" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="168" width="176.3" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="168" width="156.7" height="12" fill="#c9d39c"/>
     <rect x="112" y="168" width="156.7" height="12" fill="url(#cost-read)"/>
     <rect x="268.7" y="168" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="168" width="176.3" height="12"/>
-    <rect class="fine" x="108" y="166" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="287.2" y="166" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="184" width="195.8" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="168" width="176.3" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="166" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="287.2" y="166" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="184" width="195.8" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="184" width="176.2" height="12" fill="#c9d39c"/>
     <rect x="112" y="184" width="176.2" height="12" fill="url(#cost-read)"/>
     <rect x="288.2" y="184" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="184" width="195.8" height="12"/>
-    <rect class="fine" x="108" y="182" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="306.8" y="182" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="200" width="215.4" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="184" width="195.8" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="182" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="306.8" y="182" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="200" width="215.4" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="200" width="195.8" height="12" fill="#c9d39c"/>
     <rect x="112" y="200" width="195.8" height="12" fill="url(#cost-read)"/>
     <rect x="307.8" y="200" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="200" width="215.4" height="12"/>
-    <rect class="fine" x="108" y="198" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="326.4" y="198" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="216" width="235" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="200" width="215.4" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="198" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="326.4" y="198" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="216" width="235" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="216" width="215.4" height="12" fill="#c9d39c"/>
     <rect x="112" y="216" width="215.4" height="12" fill="url(#cost-read)"/>
     <rect x="327.4" y="216" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="216" width="235" height="12"/>
-    <rect class="fine" x="108" y="214" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="346" y="214" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="232" width="254.6" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="216" width="235" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="214" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="346" y="214" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="232" width="254.6" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="232" width="235" height="12" fill="#c9d39c"/>
     <rect x="112" y="232" width="235" height="12" fill="url(#cost-read)"/>
     <rect x="347" y="232" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="232" width="254.6" height="12"/>
-    <rect class="fine" x="108" y="230" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="365.6" y="230" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="248" width="274.2" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="232" width="254.6" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="230" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="365.6" y="230" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="248" width="274.2" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="248" width="254.6" height="12" fill="#c9d39c"/>
     <rect x="112" y="248" width="254.6" height="12" fill="url(#cost-read)"/>
     <rect x="366.6" y="248" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="248" width="274.2" height="12"/>
-    <rect class="fine" x="108" y="246" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="385.2" y="246" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="264" width="293.8" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="248" width="274.2" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="246" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="385.2" y="246" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="264" width="293.8" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="264" width="274.2" height="12" fill="#c9d39c"/>
     <rect x="112" y="264" width="274.2" height="12" fill="url(#cost-read)"/>
     <rect x="386.2" y="264" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="264" width="293.8" height="12"/>
-    <rect class="fine" x="108" y="262" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="404.8" y="262" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="280" width="313.3" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="264" width="293.8" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="262" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="404.8" y="262" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="280" width="313.3" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="280" width="293.8" height="12" fill="#c9d39c"/>
     <rect x="112" y="280" width="293.8" height="12" fill="url(#cost-read)"/>
     <rect x="405.8" y="280" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="280" width="313.3" height="12"/>
-    <rect class="fine" x="108" y="278" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="424.3" y="278" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="296" width="332.9" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="280" width="313.3" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="278" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="424.3" y="278" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="296" width="332.9" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="296" width="313.3" height="12" fill="#c9d39c"/>
     <rect x="112" y="296" width="313.3" height="12" fill="url(#cost-read)"/>
     <rect x="425.3" y="296" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="296" width="332.9" height="12"/>
-    <rect class="fine" x="108" y="294" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="443.9" y="294" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="312" width="352.5" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="296" width="332.9" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="294" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="443.9" y="294" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="312" width="352.5" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="312" width="332.9" height="12" fill="#c9d39c"/>
     <rect x="112" y="312" width="332.9" height="12" fill="url(#cost-read)"/>
     <rect x="444.9" y="312" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="312" width="352.5" height="12"/>
-    <rect class="fine" x="108" y="310" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="463.5" y="310" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="328" width="372.1" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="312" width="352.5" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="310" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="463.5" y="310" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="328" width="372.1" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="328" width="352.5" height="12" fill="#c9d39c"/>
     <rect x="112" y="328" width="352.5" height="12" fill="url(#cost-read)"/>
     <rect x="464.5" y="328" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="328" width="372.1" height="12"/>
-    <rect class="fine" x="108" y="326" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="483.1" y="326" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="344" width="391.7" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="328" width="372.1" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="326" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="483.1" y="326" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="344" width="391.7" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="344" width="372.1" height="12" fill="#c9d39c"/>
     <rect x="112" y="344" width="372.1" height="12" fill="url(#cost-read)"/>
     <rect x="484.1" y="344" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="344" width="391.7" height="12"/>
-    <rect class="fine" x="108" y="342" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="502.7" y="342" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="360" width="411.2" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="344" width="391.7" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="342" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="502.7" y="342" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="360" width="411.2" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="360" width="391.7" height="12" fill="#c9d39c"/>
     <rect x="112" y="360" width="391.7" height="12" fill="url(#cost-read)"/>
     <rect x="503.7" y="360" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="360" width="411.2" height="12"/>
-    <rect class="fine" x="108" y="358" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="522.2" y="358" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="376" width="430.8" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="360" width="411.2" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="358" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="522.2" y="358" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="376" width="430.8" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="376" width="411.2" height="12" fill="#c9d39c"/>
     <rect x="112" y="376" width="411.2" height="12" fill="url(#cost-read)"/>
     <rect x="523.2" y="376" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="376" width="430.8" height="12"/>
-    <rect class="fine" x="108" y="374" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="541.8" y="374" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="392" width="450.4" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="376" width="430.8" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="374" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="541.8" y="374" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="392" width="450.4" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="392" width="430.8" height="12" fill="#c9d39c"/>
     <rect x="112" y="392" width="430.8" height="12" fill="url(#cost-read)"/>
     <rect x="542.8" y="392" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="392" width="450.4" height="12"/>
-    <rect class="fine" x="108" y="390" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="561.4" y="390" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="112" y="408" width="470" height="12" fill="#fbf0d8"/>
+    <rect x="112" y="392" width="450.4" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="390" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="561.4" y="390" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="112" y="408" width="470" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="112" y="408" width="450.4" height="12" fill="#c9d39c"/>
     <rect x="112" y="408" width="450.4" height="12" fill="url(#cost-read)"/>
     <rect x="562.4" y="408" width="19.6" height="12" fill="#daa05a"/>
-    <rect class="ink" x="112" y="408" width="470" height="12"/>
-    <rect class="fine" x="108" y="406" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="581" y="406" width="5" height="16" rx="2" fill="#8d6c40"/>
+    <rect x="112" y="408" width="470" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="108" y="406" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="581" y="406" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#cost-hatch)" d="M 106 424 L 590.0 424 L 582.0 431 L 112 431 Z"/>
     <g transform="translate(467.5 310) scale(1.25)">
-      <path class="ink" fill="#9aac63" d="M -10 0 L 10 0 L 7 -28 C 6 -36 -6 -36 -7 -28 Z"/>
+      <path fill="#9aac63" d="M -10 0 L 10 0 L 7 -28 C 6 -36 -6 -36 -7 -28 Z" stroke="rgb(44, 29, 16)" stroke-width="1.28" stroke-linecap="round" stroke-linejoin="round"/>
       <path fill="url(#cost-hatch)" d="M 3 -34 C 6 -30 8 -16 9 -1 L 10 0 L 7 -28 C 6.5 -32 5 -34 3 -34 Z"/>
-      <path class="ink" fill="#9aac63" d="M -7 -42 C -8 -52 6 -54 8 -44 C 9 -38 6 -34 2 -33 L -5 -34 C -7 -36 -7 -39 -7 -42 Z"/>
-      <path class="fine" fill="#fbeedb" d="M 3 -46 C 7 -44 7 -38 4 -36 C 2 -39 2 -43 3 -46 Z"/>
-      <path class="fine" fill="#fbf0d8" d="M 4 -26 L 18 -30 L 20 -20 L 6 -16 Z"/>
-      <path class="fine" d="M 8 -24 l 8 -2 M 9 -21 l 7 -2"/>
-      <path class="ink" fill="#9aac63" d="M -2 -30 C 0 -22 3 -20 7 -20 L 6 -24 C 4 -24 2 -26 1 -31 Z"/>
+      <path fill="#9aac63" d="M -7 -42 C -8 -52 6 -54 8 -44 C 9 -38 6 -34 2 -33 L -5 -34 C -7 -36 -7 -39 -7 -42 Z" stroke="rgb(44, 29, 16)" stroke-width="1.28" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#fbeedb" d="M 3 -46 C 7 -44 7 -38 4 -36 C 2 -39 2 -43 3 -46 Z" stroke="rgb(44, 29, 16)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#fbf0d8" d="M 4 -26 L 18 -30 L 20 -20 L 6 -16 Z" stroke="rgb(44, 29, 16)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 8 -24 l 8 -2 M 9 -21 l 7 -2" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#9aac63" d="M -2 -30 C 0 -22 3 -20 7 -20 L 6 -24 C 4 -24 2 -26 1 -31 Z" stroke="rgb(44, 29, 16)" stroke-width="1.28" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
-    <path class="fine" d="M 112 432 L 582.0 432 M 112 428 l 0 8 M 582.0 428 l 0 8"/>
+    <path d="M 112 432 L 582.0 432 M 112 428 l 0 8 M 582.0 428 l 0 8" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#9a5f1f" stroke-width="1.1" stroke-linecap="round" d="M 343.0 214.0 C 367.0 172.0 397.0 160.0 433.0 158.0"/>
     <path fill="none" stroke="#a8865c" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" d="M 612 96 L 612 440"/>
-    <rect class="ink" x="646" y="136" width="150" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="136" width="150" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="136" width="130" height="12" fill="#c9d39c"/>
     <rect x="646" y="136" width="130" height="12" fill="url(#cost-read)"/>
     <rect x="776" y="136" width="20" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="136" width="150" height="12"/>
-    <rect class="fine" x="642" y="134" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="795" y="134" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="646" y="156" width="170" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="136" width="150" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="134" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="795" y="134" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="646" y="156" width="170" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="156" width="150" height="12" fill="#c9d39c"/>
     <rect x="646" y="156" width="150" height="12" fill="url(#cost-read)"/>
     <rect x="796" y="156" width="20" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="156" width="170" height="12"/>
-    <rect class="fine" x="642" y="154" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="815" y="154" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="646" y="244" width="150" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="156" width="170" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="154" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="815" y="154" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="646" y="244" width="150" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="244" width="130" height="12" fill="#c9d39c"/>
     <rect x="646" y="244" width="130" height="12" fill="url(#cost-read)"/>
     <rect x="776" y="244" width="20" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="244" width="150" height="12"/>
-    <rect class="fine" x="642" y="242" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="795" y="242" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="646" y="264" width="170" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="244" width="150" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="242" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="795" y="242" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="646" y="264" width="170" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="264" width="16" height="12" fill="#a4492e"/>
     <rect x="662" y="264" width="154" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="264" width="170" height="12"/>
-    <rect class="fine" x="642" y="262" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="815" y="262" width="5" height="16" rx="2" fill="#8d6c40"/>
+    <rect x="646" y="264" width="170" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="262" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="815" y="262" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#6a2517" stroke-width="1" stroke-linecap="round" d="M 654 278 C 654 284 660 286 666 286"/>
-    <rect class="ink" x="646" y="352" width="150" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="352" width="150" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="352" width="130" height="12" fill="#c9d39c"/>
     <rect x="646" y="352" width="130" height="12" fill="url(#cost-read)"/>
     <rect x="776" y="352" width="20" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="352" width="150" height="12"/>
-    <rect class="fine" x="642" y="350" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="795" y="350" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="ink" x="646" y="372" width="170" height="12" fill="#fbf0d8"/>
+    <rect x="646" y="352" width="150" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="350" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="795" y="350" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="646" y="372" width="170" height="12" fill="#fbf0d8" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <rect x="646" y="372" width="170" height="12" fill="#daa05a"/>
-    <rect class="ink" x="646" y="372" width="170" height="12"/>
-    <rect class="fine" x="642" y="370" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <rect class="fine" x="815" y="370" width="5" height="16" rx="2" fill="#8d6c40"/>
-    <path class="ink" fill="#fbf0d8" d="M 841 356 L 859 356 L 851.5 370 L 859 384 L 841 384 L 848.5 370 Z"/>
+    <rect x="646" y="372" width="170" height="12" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="642" y="370" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="815" y="370" width="5" height="16" rx="2" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 841 356 L 859 356 L 851.5 370 L 859 384 L 841 384 L 848.5 370 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="#daa05a" d="M 844 382 L 856 382 L 850 375 Z"/>
-    <path class="ink" d="M 839 356 L 861 356 M 839 384 L 861 384"/>
+    <path d="M 839 356 L 861 356 M 839 384 L 861 384" fill="none" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
   </g>
-  <text class="serif" x="100" y="114" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10">turn 1</text>
-  <text class="serif" x="100" y="258" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10">turn 10</text>
-  <text class="serif" x="100" y="418" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10">turn 20</text>
-  <text class="serif note" x="221.91666666666669" y="114">5,000 tokens</text>
-  <text class="serif note" x="582.0" y="450" text-anchor="end">24,000 tokens</text>
-  <text class="serif" x="439.0" y="156.0" font-size="15" font-weight="700" font-style="italic" fill="#9a5f1f">new this turn</text>
-  <text class="serif note" x="439.0" y="174.0">about 1,000 tokens,</text>
-  <text class="serif note" x="439.0" y="191.0">written to the cache</text>
+  <text x="100" y="114" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">turn 1</text>
+  <text x="100" y="258" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">turn 10</text>
+  <text x="100" y="418" text-anchor="end" font-size="14" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">turn 20</text>
+  <text x="221.91666666666669" y="114" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">5,000 tokens</text>
+  <text x="582.0" y="450" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">24,000 tokens</text>
+  <text x="439.0" y="156.0" font-size="15" font-weight="700" font-style="italic" fill="#9a5f1f" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">new this turn</text>
+  <text x="439.0" y="174.0" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">about 1,000 tokens,</text>
+  <text x="439.0" y="191.0" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">written to the cache</text>
   <rect x="134" y="329" width="192" height="44" rx="6" fill="#fbf5e2" stroke="#566532" stroke-width="0.8"/>
-  <text class="serif" x="142" y="347" font-size="15" font-weight="700" font-style="italic" fill="#566532">already read</text>
-  <text class="serif note" x="142" y="365">sent again, read back at a tenth</text>
-  <text class="serif" x="634" y="84" font-size="22" font-style="italic" fill="#2c1d10">The catch</text>
+  <text x="142" y="347" font-size="15" font-weight="700" font-style="italic" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">already read</text>
+  <text x="142" y="365" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">sent again, read back at a tenth</text>
+  <text x="634" y="84" font-size="22" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">The catch</text>
   <path d="M 636 94 C 680 89 730 95 770 91" fill="none" stroke="#a4492e" stroke-width="1.6" stroke-linecap="round"/>
-  <text class="serif" x="640" y="124" font-size="15" font-style="italic" fill="#2c1d10">append</text>
-  <text class="serif note" x="640" y="192">same top, read back cheap</text>
-  <text class="serif" x="640" y="232" font-size="15" font-style="italic" fill="#2c1d10">change the top</text>
-  <text class="serif note" x="640" y="300">full price from the change on</text>
-  <text class="mono" x="884" y="232" text-anchor="end" font-size="13" font-weight="700" fill="#6a2517">cache_miss</text>
-  <circle cx="654" cy="270" r="4.2" fill="#fbf0d8" stroke="#2c1d10" stroke-width="0.8"/><path d="M 654 270 l 0 -3 M 654 270 l 2.4 1" stroke="#2c1d10" stroke-width="0.8" stroke-linecap="round"/>
-  <text class="serif" x="640" y="340" font-size="15" font-style="italic" fill="#2c1d10">wait too long</text>
-  <text class="serif note" x="640" y="408">the entry expired, full price</text>
-  <text class="mono" x="884" y="340" text-anchor="end" font-size="13" font-weight="700" fill="#6a2517">cache_miss</text>
-  <path d="M 120 470 L 800 470" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="500" text-anchor="middle" font-size="17" font-style="italic" fill="#2c1d10">Twenty turns send 290,000 tokens. With the cache they cost about as much as 57,000.</text>
+  <text x="640" y="124" font-size="15" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">append</text>
+  <text x="640" y="192" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">same top, read back cheap</text>
+  <text x="640" y="232" font-size="15" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">change the top</text>
+  <text x="640" y="300" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">full price from the change on</text>
+  <text x="884" y="232" text-anchor="end" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">cache_miss</text>
+  <circle cx="654" cy="270" r="4.2" fill="#fbf0d8" stroke="#2c1d10" stroke-width="0.8"/><path d="M 654 270 l 0 -3 M 654 270 l 2.4 1" fill="none" stroke="#2c1d10" stroke-width="0.8" stroke-linecap="round"/>
+  <text x="640" y="340" font-size="15" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">wait too long</text>
+  <text x="640" y="408" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">the entry expired, full price</text>
+  <text x="884" y="340" text-anchor="end" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">cache_miss</text>
+  <path d="M 120 470 L 800 470" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="500" text-anchor="middle" font-size="17" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Twenty turns send 290,000 tokens. With the cache they cost about as much as 57,000.</text>
 </svg>

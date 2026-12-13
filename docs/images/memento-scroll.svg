@@ -2,15 +2,6 @@
   <title id="mem-title">An oracle with no memory rereads the whole scroll on every request</title>
   <desc id="mem-desc">Three scenes of the same veiled oracle seated on a tripod, one for each request. Her thought cloud is empty in every scene, because a model keeps nothing between requests. In each scene she reads a scroll from the top, and the scroll grows: the first request holds a system message and one user message, the second holds system, user, assistant, user, and the third holds six messages. Her reply from one scene, a banner reading Oslo. and then About 700,000., is copied into the next scroll as an assistant message, so the program sends the whole conversation again on every request. The roles shown are system, user, and assistant.</desc>
   <defs>
-    <style>
-      .ink { stroke: #2c1d10; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .fine { stroke: #2c1d10; stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-      .ink:not([fill]), .fine:not([fill]) { fill: none; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-      .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
-      .name { font-size: 15px; font-weight: 700; }
-      .note { font-size: 14px; font-style: italic; fill: #5a3f22; }
-    </style>
     <filter id="mem-wobble" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -26,36 +17,36 @@
 
     <g id="mem-oracle">
       <!-- tripod -->
-      <path class="ink" fill="#8d6c40" d="M -2 10 L 3 10 L 5 96 L 0 96 Z"/>
-      <path class="ink" fill="#b89668" d="M -31 4 L -25 6 L -40 100 L -47 99 Z"/>
-      <path class="ink" fill="#b89668" d="M 25 6 L 31 4 L 47 99 L 40 100 Z"/>
-      <path class="fine" d="M -36 64 Q 0 74 37 64"/>
-      <path class="ink" fill="#b89668" d="M -38 -2 C -36 20 36 20 38 -2 Z"/>
+      <path fill="#8d6c40" d="M -2 10 L 3 10 L 5 96 L 0 96 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#b89668" d="M -31 4 L -25 6 L -40 100 L -47 99 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#b89668" d="M 25 6 L 31 4 L 47 99 L 40 100 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -36 64 Q 0 74 37 64" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#b89668" d="M -38 -2 C -36 20 36 20 38 -2 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#mem-hatch)" d="M 14 2 C 22 6 30 4 37 0 C 34 12 24 15 12 15 Z"/>
-      <ellipse class="ink" cx="0" cy="-2" rx="38" ry="5" fill="#8d6c40"/>
+      <ellipse cx="0" cy="-2" rx="38" ry="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <!-- robe: torso, lap, hanging shins -->
-      <path class="ink" fill="#9aac63" d="M -8 -128 C -20 -110 -24 -78 -20 -46 L -18 -6 L 40 -4 C 47 -40 46 -98 24 -132 Z"/>
+      <path fill="#9aac63" d="M -8 -128 C -20 -110 -24 -78 -20 -46 L -18 -6 L 40 -4 C 47 -40 46 -98 24 -132 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#mem-hatch)" d="M 22 -128 C 40 -100 44 -50 38 -6 L 26 -6 C 32 -50 30 -96 14 -126 Z"/>
-      <path class="ink" fill="#9aac63" d="M -18 -34 C -32 -36 -48 -30 -52 -18 C -54 -8 -44 -2 -30 -3 L 22 -3 L 20 -30 Z"/>
-      <path class="ink" fill="#9aac63" d="M -52 -18 C -56 6 -56 30 -52 50 L -34 52 C -37 30 -37 8 -32 -4 Z"/>
-      <path class="fine" d="M -46 -8 C -48 12 -47 32 -45 48 M -40 -2 C -42 16 -42 34 -40 50"/>
-      <ellipse class="fine" cx="-50" cy="54" rx="11" ry="4" fill="#5e4424"/>
+      <path fill="#9aac63" d="M -18 -34 C -32 -36 -48 -30 -52 -18 C -54 -8 -44 -2 -30 -3 L 22 -3 L 20 -30 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path fill="#9aac63" d="M -52 -18 C -56 6 -56 30 -52 50 L -34 52 C -37 30 -37 8 -32 -4 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -46 -8 C -48 12 -47 32 -45 48 M -40 -2 C -42 16 -42 34 -40 50" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <ellipse cx="-50" cy="54" rx="11" ry="4" fill="#5e4424" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <!-- hood and face -->
-      <path class="ink" fill="#9aac63" d="M -18 -150 C -24 -172 -8 -192 12 -188 C 30 -184 36 -164 32 -146 C 30 -136 24 -128 16 -124 L -8 -126 C -14 -134 -18 -142 -18 -150 Z"/>
+      <path fill="#9aac63" d="M -18 -150 C -24 -172 -8 -192 12 -188 C 30 -184 36 -164 32 -146 C 30 -136 24 -128 16 -124 L -8 -126 C -14 -134 -18 -142 -18 -150 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <path fill="url(#mem-hatch)" d="M 14 -184 C 30 -180 36 -160 30 -142 C 28 -134 22 -128 16 -124 L 12 -126 C 24 -140 26 -166 14 -184 Z"/>
-      <path class="ink" fill="#fbeedb" d="M -17 -152 C -21 -142 -17 -131 -9 -128 C -6 -136 -6 -148 -10 -160 Z"/>
-      <path class="fine" d="M -16 -146 l 4 1"/>
-      <path class="fine" d="M -14 -168 C -6 -176 6 -178 18 -172"/>
-      <path class="fine" d="M 6 -110 C 2 -80 4 -40 8 -8 M 18 -112 C 22 -80 24 -40 22 -8 M -14 -60 C -12 -40 -12 -20 -10 -8"/>
-      <path class="fine" d="M -30 -16 C -14 -20 4 -20 18 -16"/>
+      <path fill="#fbeedb" d="M -17 -152 C -21 -142 -17 -131 -9 -128 C -6 -136 -6 -148 -10 -160 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -16 -146 l 4 1" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -14 -168 C -6 -176 6 -178 18 -172" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M 6 -110 C 2 -80 4 -40 8 -8 M 18 -112 C 22 -80 24 -40 22 -8 M -14 -60 C -12 -40 -12 -20 -10 -8" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <path d="M -30 -16 C -14 -20 4 -20 18 -16" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       <!-- arm reaching for the scroll -->
-      <path class="ink" fill="#9aac63" d="M 8 -122 C 2 -100 -18 -92 -40 -98 L -54 -106 L -52 -94 C -36 -84 -12 -80 4 -98 Z"/>
-      <circle class="fine" cx="-58" cy="-102" r="5.5" fill="#fbeedb"/>
+      <path fill="#9aac63" d="M 8 -122 C 2 -100 -18 -92 -40 -98 L -54 -106 L -52 -94 C -36 -84 -12 -80 4 -98 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="-58" cy="-102" r="5.5" fill="#fbeedb" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
     <g id="mem-cloud">
-      <path class="fine" fill="#fbf5e2" stroke-dasharray="3 3" d="M -34 6 C -46 6 -48 -10 -36 -12 C -38 -26 -18 -30 -12 -20 C -6 -32 16 -30 18 -18 C 32 -22 40 -6 30 2 C 36 14 18 20 10 12 C 2 22 -20 20 -22 10 C -28 14 -36 12 -34 6 Z"/>
-      <circle class="fine" cx="22" cy="24" r="4" fill="#fbf5e2" stroke-dasharray="2 2"/>
-      <circle class="fine" cx="30" cy="34" r="2.5" fill="#fbf5e2"/>
+      <path fill="#fbf5e2" stroke-dasharray="3 3" d="M -34 6 C -46 6 -48 -10 -36 -12 C -38 -26 -18 -30 -12 -20 C -6 -32 16 -30 18 -18 C 32 -22 40 -6 30 2 C 36 14 18 20 10 12 C 2 22 -20 20 -22 10 C -28 14 -36 12 -34 6 Z" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="22" cy="24" r="4" fill="#fbf5e2" stroke-dasharray="2 2" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="30" cy="34" r="2.5" fill="#fbf5e2" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </g>
 
   </defs>
@@ -65,104 +56,104 @@
   <rect x="17" y="17" width="886" height="506" rx="14" fill="none" stroke="#9a7b52" stroke-width="0.6" opacity="0.7"/>
 
   <g filter="url(#mem-wobble)">
-    <path class="fine" d="M 24 430 C 110 428 200 432 302 429"/>
+    <path d="M 24 430 C 110 428 200 432 302 429" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.7" d="M 166 431 C 206 433 256 432 286 431 L 278 438 L 174 438 Z"/>
     <use href="#mem-oracle" transform="translate(226 330)"/>
     <use href="#mem-cloud" transform="translate(168 94)"/>
-    <path class="ink" fill="#fbf0d8" d="M 38 230 L 158 230 C 160 270 156 258 158 288 L 38 288 C 40 258 36 270 38 230 Z"/>
+    <path fill="#fbf0d8" d="M 38 230 L 158 230 C 160 270 156 258 158 288 L 38 288 C 40 258 36 270 38 230 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.6" d="M 148 230 L 158 230 C 160 270 156 258 158 288 L 148 288 Z"/>
-    <circle class="fine" cx="50" cy="249" r="5" fill="#a4492e"/>
-    <path class="fine" opacity="0.45" d="M 114.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 44 263 L 148 263"/>
-    <circle class="fine" cx="50" cy="273" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 97.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <rect class="ink" x="30" y="221" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="28" cy="226" r="5" fill="#8d6c40"/><circle class="ink" cx="168" cy="226" r="5" fill="#8d6c40"/>
-    <rect class="ink" x="30" y="285" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="28" cy="290" r="5" fill="#8d6c40"/><circle class="ink" cx="168" cy="290" r="5" fill="#8d6c40"/>
+    <circle cx="50" cy="249" r="5" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 114.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 44 263 L 148 263" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="50" cy="273" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 97.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="30" y="221" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="28" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="168" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="30" y="285" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="28" cy="290" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="168" cy="290" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#566532" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" d="M 204 184 C 166 200 152 232 142 244"/>
-    <path class="fine" fill="none" stroke-width="1.2" d="M 206 190 C 188 174 200 140 232 126"/>
-    <path class="ink" fill="#cdd7a6" d="M 294.0 120 L 310.0 120 L 303.0 128 L 310.0 136 L 294.0 136 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 230 116 Q 264.0 120 298.0 116 L 298.0 134 Q 264.0 138 230 134 Z"/>
+    <path fill="none" stroke-width="1.2" d="M 206 190 C 188 174 200 140 232 126" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#cdd7a6" d="M 294.0 120 L 310.0 120 L 303.0 128 L 310.0 136 L 294.0 136 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 230 116 Q 264.0 120 298.0 116 L 298.0 134 Q 264.0 138 230 134 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#6a2517" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 5" d="M 288.0 140 C 284.0 226 292 227 330 297"/>
     <path fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 318 294 L 331 297 L 322 307"/>
-    <path class="fine" d="M 316 430 C 402 428 492 432 594 429"/>
+    <path d="M 316 430 C 402 428 492 432 594 429" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.7" d="M 458 431 C 498 433 548 432 578 431 L 570 438 L 466 438 Z"/>
     <use href="#mem-oracle" transform="translate(518 330)"/>
     <use href="#mem-cloud" transform="translate(460 94)"/>
-    <path class="ink" fill="#fbf0d8" d="M 330 230 L 450 230 C 452 270 448 306 450 336 L 330 336 C 332 306 328 270 330 230 Z"/>
+    <path fill="#fbf0d8" d="M 330 230 L 450 230 C 452 270 448 306 450 336 L 330 336 C 332 306 328 270 330 230 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.6" d="M 440 230 L 450 230 C 452 270 448 306 450 336 L 440 336 Z"/>
-    <circle class="fine" cx="342" cy="249" r="5" fill="#a4492e"/>
-    <path class="fine" opacity="0.45" d="M 406.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 336 263 L 440 263"/>
-    <circle class="fine" cx="342" cy="273" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 389.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 336 287 L 440 287"/>
-    <circle class="fine" cx="342" cy="297" r="5" fill="#9aac63"/>
-    <path class="fine" opacity="0.35" d="M 336 311 L 440 311"/>
-    <circle class="fine" cx="342" cy="321" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 389.6 322 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <rect class="ink" x="322" y="221" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="320" cy="226" r="5" fill="#8d6c40"/><circle class="ink" cx="460" cy="226" r="5" fill="#8d6c40"/>
-    <rect class="ink" x="322" y="333" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="320" cy="338" r="5" fill="#8d6c40"/><circle class="ink" cx="460" cy="338" r="5" fill="#8d6c40"/>
+    <circle cx="342" cy="249" r="5" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 406.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 336 263 L 440 263" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="342" cy="273" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 389.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 336 287 L 440 287" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="342" cy="297" r="5" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 336 311 L 440 311" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="342" cy="321" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 389.6 322 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="322" y="221" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="320" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="460" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="322" y="333" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="320" cy="338" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="460" cy="338" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#566532" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" d="M 496 184 C 458 200 444 232 434 244"/>
-    <path class="fine" fill="none" stroke-width="1.2" d="M 498 190 C 480 174 492 140 524 126"/>
-    <path class="ink" fill="#cdd7a6" d="M 654.4 120 L 670.4 120 L 663.4 128 L 670.4 136 L 654.4 136 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 522 116 Q 590.2 120 658.4 116 L 658.4 134 Q 590.2 138 522 134 Z"/>
+    <path fill="none" stroke-width="1.2" d="M 498 190 C 480 174 492 140 524 126" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#cdd7a6" d="M 654.4 120 L 670.4 120 L 663.4 128 L 670.4 136 L 654.4 136 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 522 116 Q 590.2 120 658.4 116 L 658.4 134 Q 590.2 138 522 134 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#6a2517" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 5" d="M 604 140 C 600 226 584 275 622 345"/>
     <path fill="none" stroke="#6a2517" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M 610 342 L 623 345 L 614 355"/>
-    <path class="fine" d="M 608 430 C 694 428 784 432 886 429"/>
+    <path d="M 608 430 C 694 428 784 432 886 429" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.7" d="M 750 431 C 790 433 840 432 870 431 L 862 438 L 758 438 Z"/>
     <use href="#mem-oracle" transform="translate(810 330)"/>
     <use href="#mem-cloud" transform="translate(752 94)"/>
-    <path class="ink" fill="#fbf0d8" d="M 622 230 L 742 230 C 744 270 740 354 742 384 L 622 384 C 624 354 620 270 622 230 Z"/>
+    <path fill="#fbf0d8" d="M 622 230 L 742 230 C 744 270 740 354 742 384 L 622 384 C 624 354 620 270 622 230 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="url(#mem-hatch)" opacity="0.6" d="M 732 230 L 742 230 C 744 270 740 354 742 384 L 732 384 Z"/>
-    <circle class="fine" cx="634" cy="249" r="5" fill="#a4492e"/>
-    <path class="fine" opacity="0.45" d="M 698.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 628 263 L 732 263"/>
-    <circle class="fine" cx="634" cy="273" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 681.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 628 287 L 732 287"/>
-    <circle class="fine" cx="634" cy="297" r="5" fill="#9aac63"/>
-    <path class="fine" opacity="0.35" d="M 628 311 L 732 311"/>
-    <circle class="fine" cx="634" cy="321" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 681.6 322 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <path class="fine" opacity="0.35" d="M 628 335 L 732 335"/>
-    <circle class="fine" cx="634" cy="345" r="5" fill="#9aac63"/>
-    <path class="fine" opacity="0.35" d="M 628 359 L 732 359"/>
-    <circle class="fine" cx="634" cy="369" r="5" fill="#daa05a"/>
-    <path class="fine" opacity="0.45" d="M 681.6 370 q 4 -3 8 0 t 8 0 t 8 0 t 8 0"/>
-    <rect class="ink" x="614" y="221" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="612" cy="226" r="5" fill="#8d6c40"/><circle class="ink" cx="752" cy="226" r="5" fill="#8d6c40"/>
-    <rect class="ink" x="614" y="381" width="136" height="10" rx="5" fill="#b89668"/>
-    <circle class="ink" cx="612" cy="386" r="5" fill="#8d6c40"/><circle class="ink" cx="752" cy="386" r="5" fill="#8d6c40"/>
+    <circle cx="634" cy="249" r="5" fill="#a4492e" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 698.4 250 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 628 263 L 732 263" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="634" cy="273" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 681.6 274 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 628 287 L 732 287" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="634" cy="297" r="5" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 628 311 L 732 311" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="634" cy="321" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 681.6 322 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 628 335 L 732 335" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="634" cy="345" r="5" fill="#9aac63" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.35" d="M 628 359 L 732 359" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="634" cy="369" r="5" fill="#daa05a" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path opacity="0.45" d="M 681.6 370 q 4 -3 8 0 t 8 0 t 8 0 t 8 0" fill="none" stroke="rgb(44, 29, 16)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="614" y="221" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="612" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="752" cy="226" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <rect x="614" y="381" width="136" height="10" rx="5" fill="#b89668" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="612" cy="386" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="752" cy="386" r="5" fill="#8d6c40" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path fill="none" stroke="#566532" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round" d="M 788 184 C 750 200 736 232 726 244"/>
-    <path class="fine" fill="none" stroke-width="1.2" d="M 790 190 C 772 174 784 140 816 126"/>
-    <path class="ink" fill="#cdd7a6" d="M 870.4 120 L 886.4 120 L 879.4 128 L 886.4 136 L 870.4 136 Z"/>
-    <path class="ink" fill="#fbf0d8" d="M 814 116 Q 844.2 120 874.4 116 L 874.4 134 Q 844.2 138 814 134 Z"/>
+    <path fill="none" stroke-width="1.2" d="M 790 190 C 772 174 784 140 816 126" stroke="rgb(44, 29, 16)" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#cdd7a6" d="M 870.4 120 L 886.4 120 L 879.4 128 L 886.4 136 L 870.4 136 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path fill="#fbf0d8" d="M 814 116 Q 844.2 120 874.4 116 L 874.4 134 Q 844.2 138 814 134 Z" stroke="rgb(44, 29, 16)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
   </g>
-  <text class="mono" x="60" y="254" font-size="13" font-weight="700" fill="#6a2517">system</text>
-  <text class="mono" x="60" y="278" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="serif" x="264.0" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532">Oslo.</text>
-  <text class="serif" x="166" y="462" text-anchor="middle" font-size="15" fill="#2c1d10"><tspan font-style="italic">first request</tspan><tspan fill="#5a3f22" font-style="italic">, 2 messages</tspan></text>
-  <text class="mono" x="352" y="254" font-size="13" font-weight="700" fill="#6a2517">system</text>
-  <text class="mono" x="352" y="278" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="mono" x="352" y="302" font-size="13" font-weight="700" fill="#566532">assistant</text>
-  <text class="mono" x="352" y="326" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="serif" x="590.2" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532">About 700,000.</text>
-  <text class="serif" x="458" y="462" text-anchor="middle" font-size="15" fill="#2c1d10"><tspan font-style="italic">second request</tspan><tspan fill="#5a3f22" font-style="italic">, 4 messages</tspan></text>
-  <text class="mono" x="644" y="254" font-size="13" font-weight="700" fill="#6a2517">system</text>
-  <text class="mono" x="644" y="278" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="mono" x="644" y="302" font-size="13" font-weight="700" fill="#566532">assistant</text>
-  <text class="mono" x="644" y="326" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="mono" x="644" y="350" font-size="13" font-weight="700" fill="#566532">assistant</text>
-  <text class="mono" x="644" y="374" font-size="13" font-weight="700" fill="#9a5f1f">user</text>
-  <text class="serif" x="844.2" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532">Yes.</text>
-  <text class="serif" x="750" y="462" text-anchor="middle" font-size="15" fill="#2c1d10"><tspan font-style="italic">third request</tspan><tspan fill="#5a3f22" font-style="italic">, 6 messages</tspan></text>
-  <text class="serif note" x="106" y="70" text-anchor="end">keeps</text>
-  <text class="serif note" x="106" y="88" text-anchor="end">nothing</text>
-  <text class="serif note" x="302" y="176">copied in</text>
-  <path d="M 120 480 L 800 480" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
-  <text class="serif" x="460" y="510" text-anchor="middle" font-size="18" font-style="italic" fill="#2c1d10">A model keeps nothing between requests, so each one carries the whole conversation.</text>
+  <text x="60" y="254" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">system</text>
+  <text x="60" y="278" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="264.0" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Oslo.</text>
+  <text x="166" y="462" text-anchor="middle" font-size="15" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="italic">first request</tspan><tspan fill="#5a3f22" font-style="italic">, 2 messages</tspan></text>
+  <text x="352" y="254" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">system</text>
+  <text x="352" y="278" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="352" y="302" font-size="13" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">assistant</text>
+  <text x="352" y="326" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="590.2" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">About 700,000.</text>
+  <text x="458" y="462" text-anchor="middle" font-size="15" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="italic">second request</tspan><tspan fill="#5a3f22" font-style="italic">, 4 messages</tspan></text>
+  <text x="644" y="254" font-size="13" font-weight="700" fill="#6a2517" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">system</text>
+  <text x="644" y="278" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="644" y="302" font-size="13" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">assistant</text>
+  <text x="644" y="326" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="644" y="350" font-size="13" font-weight="700" fill="#566532" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">assistant</text>
+  <text x="644" y="374" font-size="13" font-weight="700" fill="#9a5f1f" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">user</text>
+  <text x="844.2" y="130.5" text-anchor="middle" font-size="14" font-style="italic" font-weight="700" fill="#566532" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">Yes.</text>
+  <text x="750" y="462" text-anchor="middle" font-size="15" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif"><tspan font-style="italic">third request</tspan><tspan fill="#5a3f22" font-style="italic">, 6 messages</tspan></text>
+  <text x="106" y="70" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">keeps</text>
+  <text x="106" y="88" text-anchor="end" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">nothing</text>
+  <text x="302" y="176" fill="rgb(90, 63, 34)" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif" font-size="14" font-style="italic">copied in</text>
+  <path d="M 120 480 L 800 480" fill="none" stroke="#9a7b52" stroke-width="0.8" opacity="0.6"/>
+  <text x="460" y="510" text-anchor="middle" font-size="18" font-style="italic" fill="#2c1d10" font-family="&quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, &quot;Book Antiqua&quot;, Georgia, serif">A model keeps nothing between requests, so each one carries the whole conversation.</text>
 </svg>

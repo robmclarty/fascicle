@@ -175,6 +175,10 @@ try {
 
           <h2 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:32px; margin:48px 0 16px;">Step-as-value</h2>
           <p style="font-size:16px; line-height:1.6; color:#3a342e; margin-bottom:18px;">Every composable unit is a <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">Step&lt;i, o&gt;</span>. Every composer takes one and returns one, and the type never widens.</p>
+          <figure style="margin:0 0 28px;">
+            <a href="images/nesting-dolls.svg" style="display:block;"><img src="images/nesting-dolls.svg" width="920" height="540" alt="Nesting dolls that all share one Step shape" loading="lazy" style="display:block; width:100%; height:auto;"></a>
+            <figcaption style="font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.6; color:#5a5249; margin-top:12px;">A composite takes a Step&lt;i, o&gt; and returns the same shape, so it fits wherever a step fits.</figcaption>
+          </figure>
           <div style="border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17;">
             <div style="display:flex; align-items:center; justify-content:space-between; padding:11px 16px; background:#26211b; border-bottom:1px solid #4a443c;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#8a8278;">types.ts</span></div>
             <div style="white-space:pre; overflow-x:auto; background:#211C17; color:#E8DFCD; padding:20px; font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.85;"><span style="color:#A8336A;">type</span> <span style="color:#15a39a;">Step</span>&lt;i, o&gt; = {<br>  <span style="color:#A8336A;">readonly</span> id: <span style="color:#15a39a;">string</span><br>  <span style="color:#A8336A;">readonly</span> kind: <span style="color:#15a39a;">string</span><br>  <span style="color:#A8336A;">readonly</span> run: (input: i, ctx: <span style="color:#15a39a;">RunContext</span>) =&gt; <span style="color:#15a39a;">Promise</span>&lt;o&gt; | o<br>  <span style="color:#A8336A;">readonly</span> config?: <span style="color:#15a39a;">Readonly</span>&lt;<span style="color:#15a39a;">Record</span>&lt;<span style="color:#15a39a;">string</span>, <span style="color:#15a39a;">unknown</span>&gt;&gt;<br>  <span style="color:#A8336A;">readonly</span> children?: <span style="color:#15a39a;">ReadonlyArray</span>&lt;<span style="color:#15a39a;">AnyStep</span>&gt;<br>  <span style="color:#A8336A;">readonly</span> anonymous?: <span style="color:#15a39a;">boolean</span><br>  <span style="color:#A8336A;">readonly</span> meta?: <span style="color:#15a39a;">StepMetadata</span><br>}</div>
@@ -212,6 +216,11 @@ const output = await handle.result" style="background:transparent; color:#8a8278
           <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:3px; color:#C0521F; margin-bottom:14px;">CORE · THE DECISION GUIDE</div>
           <h1 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:60px; line-height:1; margin:0 0 20px;">Leaves, arms, spine</h1>
           <p style="font-size:18px; line-height:1.6; color:#3a342e; max-width:660px;">Every well-factored Fascicle app converges on the same three-layer shape, whatever its domain. The layering is a convention, not a mechanism: it keeps a flow readable top to bottom, renders fully under <span style="font-family:'JetBrains Mono',monospace; font-size:15px;">describe</span>, and leaves every piece swappable behind a <span style="font-family:'JetBrains Mono',monospace; font-size:15px;">Step</span> type.</p>
+
+          <figure style="margin:32px 0 0;">
+            <a href="images/leaf-arm-spine-creature.svg" style="display:block;"><img src="images/leaf-arm-spine-creature.svg" width="920" height="580" alt="A creature with a chain spine and two arms" loading="lazy" style="display:block; width:100%; height:auto;"></a>
+            <figcaption style="font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.6; color:#5a5249; margin-top:12px;">Find the spine first, then the arms on it, then the leaves that touch the world.</figcaption>
+          </figure>
 
           <div style="display:flex; flex-direction:column; gap:18px; margin-top:32px;">
             <div style="background:#EFE3CE; border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17; padding:22px 26px;">
@@ -314,7 +323,11 @@ const result = await engine.generate({ prompt: 'hello' })" style="background:tra
           </div>
 
           <h2 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:32px; margin:48px 0 16px;">Retry policy</h2>
-          <p style="font-size:16px; line-height:1.6; color:#3a342e; margin-bottom:18px;">Retries apply only to provider-side failures: 429s, 5xx, network errors, and timeouts. Backoff is exponential with jitter; <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">Retry-After</span> always wins.</p>
+          <p style="font-size:16px; line-height:1.6; color:#3a342e; margin-bottom:18px;">Retries apply only to provider-side failures: 429s, 5xx, network errors, and timeouts. Backoff is exponential with jitter, and a server's <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">Retry-After</span> stretches the wait whenever it asks for longer.</p>
+          <figure style="margin:0 0 24px;">
+            <a href="images/knocks-on-a-door.svg" style="display:block;"><img src="images/knocks-on-a-door.svg" width="920" height="560" alt="Four knocks on a door with growing gaps" loading="lazy" style="display:block; width:100%; height:auto;"></a>
+            <figcaption style="font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.6; color:#5a5249; margin-top:12px;">Four attempts with growing, jittered gaps. Once a chunk reaches on_chunk, the engine stops retrying, because a retry would repeat what was already heard.</figcaption>
+          </figure>
           <div style="border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17;">
             <div style="display:flex; align-items:center; justify-content:space-between; padding:11px 16px; background:#26211b; border-bottom:1px solid #4a443c;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#8a8278;">DEFAULT_RETRY</span></div>
             <div style="white-space:pre; overflow-x:auto; background:#211C17; color:#E8DFCD; padding:20px; font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.85;"><span style="color:#C0521F;">const</span> DEFAULT_RETRY: <span style="color:#15a39a;">RetryPolicy</span> = {<br>  max_attempts: <span style="color:#D6982A;">4</span>,<br>  initial_delay_ms: <span style="color:#D6982A;">1000</span>,<br>  max_delay_ms: <span style="color:#D6982A;">30_000</span>,<br>  retry_on: [<span style="color:#D6982A;">'rate_limit'</span>, <span style="color:#D6982A;">'provider_5xx'</span>, <span style="color:#D6982A;">'network'</span>, <span style="color:#D6982A;">'timeout'</span>],<br>}</div>
@@ -331,6 +344,11 @@ const result = await engine.generate({ prompt: 'hello' })" style="background:tra
           <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:3px; color:#C0521F; margin-bottom:14px;">ENGINE</div>
           <h1 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:60px; line-height:1; margin:0 0 20px;">Providers</h1>
           <p style="font-size:18px; line-height:1.6; color:#3a342e; max-width:680px;">Eight adapters ship with the engine layer. Seven wrap Vercel's AI SDK by default, and five of those (<span style="font-family:'JetBrains Mono',monospace; font-size:14px;">anthropic</span>, <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">openai</span>, <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">openrouter</span>, <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">lmstudio</span>, <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">ollama</span>) can instead run <span style="font-family:'JetBrains Mono',monospace; font-size:14px;">transport: 'native'</span> (raw HTTP, no AI SDK in the path, no peer to install). The eighth, <span style="font-family:'JetBrains Mono',monospace; font-size:15px;">claude_cli</span>, spawns the <span style="font-family:'JetBrains Mono',monospace; font-size:15px;">claude</span> binary. Each SDK is an optional peer.</p>
+
+          <figure style="margin:32px 0 0;">
+            <a href="images/plug-adapters.svg" style="display:block;"><img src="images/plug-adapters.svg" width="920" height="560" alt="One laptop plugged in three different ways" loading="lazy" style="display:block; width:100%; height:auto;"></a>
+            <figcaption style="font-family:'JetBrains Mono',monospace; font-size:12px; line-height:1.6; color:#5a5249; margin-top:12px;">ai_sdk and native share the engine's own loop (tools, retry, salvage, cost), while claude_cli hands the whole job to the claude binary.</figcaption>
+          </figure>
 
           <h2 style="font-family:'DM Serif Display',serif; font-weight:400; font-size:32px; margin:44px 0 16px;">Capability matrix</h2>
           <div style="border:3px solid #211C17; box-shadow:1px 1px 0 #211C17, 2px 2px 0 #211C17, 3px 3px 0 #211C17, 4px 4px 0 #211C17, 5px 5px 0 #211C17, 6px 6px 0 #211C17; overflow:hidden;">
