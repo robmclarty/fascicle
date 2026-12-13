@@ -1129,9 +1129,13 @@ async function build_ai_sdk_transport<T>(
   cfg: AiSdkTransportConfig<T>,
 ): Promise<InvokeOnce> {
   const { adapter, opts, effort } = cfg
-  const effort_translation = adapter.translate_effort(effort)
+  const effort_translation = adapter.translate_effort(effort, opts.provider_options)
   if (effort !== undefined && effort !== 'none' && effort_translation.effort_ignored) {
     record_effort_ignored(cfg.trajectory, cfg.target.model_id)
+  }
+  if (effort_translation.option_ignored !== undefined) {
+    const ignored = effort_translation.option_ignored
+    create_option_ignored_dedup(cfg.trajectory).emit(ignored.option, adapter.name, ignored.reason)
   }
   // The effort translation is the lowest-precedence layer: engine defaults
   // and per-call provider_options (already merged into opts.provider_options,

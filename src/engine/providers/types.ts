@@ -60,6 +60,9 @@ export type EffortTranslation = {
   // A level for the AI SDK's own `reasoning` call option, which the provider
   // package maps per model. Left out, the SDK uses the provider's default.
   reasoning?: EffortLevel | 'provider-default'
+  // One option the adapter cannot carry, with the reason naming any keys it
+  // groups. generate emits it through the per-call option_ignored dedup.
+  option_ignored?: { option: string; reason?: string }
 }
 
 /**
@@ -125,7 +128,10 @@ export type AiSdkProviderAdapter = {
   // Vertex, say) can't take the built-in name, so it sets the package's key.
   readonly metadata_key?: string
   readonly build_model: (model_id: string) => Promise<unknown>
-  readonly translate_effort: (effort: EffortLevel | undefined) => EffortTranslation
+  readonly translate_effort: (
+    effort: EffortLevel | undefined,
+    provider_options?: Readonly<Record<string, unknown>>,
+  ) => EffortTranslation
   /**
    * Map the SDK's usage to UsageTotals. The engine also hands it the step's
    * `providerMetadata`, for a split that the SDK's usage object leaves out.

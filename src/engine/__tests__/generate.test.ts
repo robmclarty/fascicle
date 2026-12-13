@@ -496,7 +496,7 @@ describe('generate: dispatch gating', () => {
   it('records effort_ignored when the provider drops the effort hint', async () => {
     enqueue_generate_text(make_text_result('ok'))
     const engine = create_engine({
-      providers: { ollama: { base_url: 'http://localhost:11434' } },
+      providers: { lmstudio: { base_url: 'http://localhost:1234' } },
     })
     const { logger, events } = make_recorder()
     await engine.generate({
@@ -523,6 +523,35 @@ describe('generate: dispatch gating', () => {
       trajectory: logger,
     })
     expect(events.find((e) => e.kind === 'effort_ignored')).toBeUndefined()
+  })
+
+  it('records one option_ignored for Ollama keys the peer drops, not effort_ignored', async () => {
+    enqueue_generate_text(make_text_result('ok'))
+    const engine = create_engine({
+      providers: { ollama_options: {} },
+      custom_providers: {
+        ollama_options: () => create_ollama_adapter({ base_url: 'http://localhost:11434' }),
+      },
+    })
+    const { logger, events } = make_recorder()
+    await engine.generate({
+      model: 'qwen3:4b',
+      prompt: 'hi',
+      effort: 'high',
+      provider_options: { ollama: { think: 'max', keep_alive: '10m' } },
+      trajectory: logger,
+    })
+    expect(events.filter((event) => event.kind === 'effort_ignored')).toStrictEqual([])
+    expect(events.filter((event) => event.kind === 'option_ignored')).toStrictEqual([
+      {
+        kind: 'option_ignored',
+        option: 'provider_options.ollama',
+        provider: 'ollama',
+        reason: "ai-sdk-ollama drops keep_alive; use transport: 'native' for raw Ollama wire fields",
+        ts: expect.any(Number),
+      },
+    ])
+    expect(mock_state.last_generate_text_params).toMatchObject({ reasoning: 'xhigh' })
   })
 
   it('omits providerOptions from the SDK call when the merge is empty', async () => {
@@ -1724,9 +1753,39 @@ describe('generate: the AI SDK reasoning option', () => {
     enqueue_generate_text(make_text_result('ok'))
     const translate_effort = vi.fn(translate_effort_to_sdk_reasoning)
     await reasoning_engine(translate_effort).generate({ model: 'm', prompt: 'hi' })
-    expect(translate_effort).toHaveBeenCalledWith(undefined)
+    expect(translate_effort).toHaveBeenCalledWith(undefined, undefined)
     const params = mock_state.last_generate_text_params as Record<string, unknown>
     expect('reasoning' in params).toBe(false)
+  })
+
+  it('hands merged engine defaults and per-call provider options to translate_effort', async () => {
+    enqueue_generate_text(make_text_result('ok'))
+    const translate_effort = vi.fn(translate_effort_to_sdk_reasoning)
+    const engine = create_engine({
+      providers: { sdk_reasoning: {} },
+      defaults: {
+        provider_options: { sdk_reasoning: { think: 'low', keep_alive: '10m' } },
+      },
+      custom_providers: {
+        sdk_reasoning: () => ({
+          kind: 'ai_sdk',
+          name: 'sdk_reasoning',
+          build_model: async (model_id: string) => ({ _mock: true, model_id }),
+          translate_effort,
+          normalize_usage: default_normalize_usage,
+          supports: () => true,
+        }),
+      },
+    })
+    await engine.generate({
+      model: 'm',
+      prompt: 'hi',
+      effort: 'high',
+      provider_options: { sdk_reasoning: { think: 'max' } },
+    })
+    expect(translate_effort).toHaveBeenCalledWith('high', {
+      sdk_reasoning: { think: 'max', keep_alive: '10m' },
+    })
   })
 
   it.each([undefined, 'none'] as const)('records no effort_ignored for effort %s', async (effort) => {

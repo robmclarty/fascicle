@@ -12,12 +12,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { merge_provider_options } from '../../merge_defaults.js'
 import { create_chunk_dispatcher } from '../../streaming.js'
-import type { EffortLevel } from '../../types.js'
+import type { EffortLevel, ProviderOptions } from '../../types.js'
 import { create_ai_sdk_turn } from '../ai_sdk/invoke.js'
 import { create_anthropic_adapter } from '../anthropic.js'
 import { create_bedrock_adapter } from '../bedrock.js'
 import { create_google_adapter } from '../google.js'
 import { create_openai_adapter } from '../openai.js'
+import { create_ollama_adapter } from '../ollama.js'
 import type { AiSdkProviderAdapter, ProviderAdapter } from '../types.js'
 import { converse_stream_response } from './fixtures/converse_stream.js'
 
@@ -103,6 +104,22 @@ function bedrock_response(): Response {
   ])
 }
 
+/** Serve one Ollama NDJSON stream with a short text answer. */
+function ollama_response(): Response {
+  const frames = [
+    { message: { role: 'assistant', content: 'done' }, done: false },
+    {
+      message: { role: 'assistant', content: '' },
+      done: true,
+      done_reason: 'stop',
+      prompt_eval_count: 3,
+      eval_count: 2,
+    },
+  ]
+  const body = `${frames.map((frame) => JSON.stringify(frame)).join('\n')}\n`
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/x-ndjson' } })
+}
+
 /**
  * Run one real-peer turn and return its serialized request body. Caller options
  * merge over the effort-derived options one key deep, matching generate.ts.
@@ -112,7 +129,7 @@ async function wire_body(
   model_id: string,
   effort: EffortLevel | undefined,
   respond: () => Response,
-  caller_options?: Record<string, unknown>,
+  caller_options?: ProviderOptions,
 ): Promise<Record<string, unknown>> {
   let captured: Record<string, unknown> | undefined
   vi.stubGlobal(
@@ -123,7 +140,7 @@ async function wire_body(
       return respond()
     }),
   )
-  const translation = adapter.translate_effort(effort)
+  const translation = adapter.translate_effort(effort, caller_options)
   const merged = merge_provider_options(translation.provider_options, caller_options)
   const turn = create_ai_sdk_turn({
     adapter,
@@ -219,5 +236,25 @@ describe('bedrock reasoning wire contract', () => {
       type: 'enabled',
       budget_tokens: 1024,
     })
+  })
+})
+
+describe('ollama reasoning wire contract', () => {
+  const adapter = as_ai_sdk(create_ollama_adapter({ base_url: 'http://localhost:11434' }))
+
+  it('sends no think for unset, false for none, and high for neutral or passthrough max', async () => {
+    const unset = await wire_body(adapter, 'qwen3:4b', undefined, ollama_response)
+    expect(unset).not.toHaveProperty('think')
+
+    const off = await wire_body(adapter, 'qwen3:4b', 'none', ollama_response)
+    expect(off['think']).toBe(false)
+
+    const neutral_max = await wire_body(adapter, 'qwen3:4b', 'max', ollama_response)
+    expect(neutral_max['think']).toBe('high')
+
+    const passthrough_max = await wire_body(adapter, 'qwen3:4b', 'low', ollama_response, {
+      ollama: { think: 'max' },
+    })
+    expect(passthrough_max['think']).toBe('high')
   })
 })

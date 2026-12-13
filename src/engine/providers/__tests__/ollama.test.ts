@@ -14,19 +14,61 @@ import {
 } from '../../errors.js'
 
 describe('translate_ollama_effort', () => {
-  it('drops the field and leaves effort_ignored false when effort is none', () => {
-    expect(translate_ollama_effort('none')).toEqual({
+  it('leaves reasoning unset for an unset effort and maps none to off', () => {
+    expect(translate_ollama_effort(undefined)).toEqual({
       provider_options: {},
       effort_ignored: false,
     })
+    expect(translate_ollama_effort('none')).toEqual({
+      provider_options: {},
+      effort_ignored: false,
+      reasoning: 'none',
+    })
   })
 
-  it('sets effort_ignored=true for every non-none level (no reasoning support)', () => {
-    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) {
-      const translated = translate_ollama_effort(effort)
-      expect(translated.provider_options).toEqual({})
-      expect(translated.effort_ignored).toBe(true)
-    }
+  it.each([
+    ['low', 'low'],
+    ['medium', 'medium'],
+    ['high', 'high'],
+    ['xhigh', 'xhigh'],
+    ['max', 'xhigh'],
+  ] as const)('maps effort %s to reasoning %s without effort_ignored', (effort, reasoning) => {
+    expect(translate_ollama_effort(effort)).toEqual({
+      provider_options: {},
+      effort_ignored: false,
+      reasoning,
+    })
+  })
+
+  it.each([
+    [false, 'none'],
+    [true, 'provider-default'],
+    ['low', 'low'],
+    ['max', 'xhigh'],
+  ] as const)('maps passthrough think %s to reasoning %s ahead of effort', (think, reasoning) => {
+    expect(
+      translate_ollama_effort('high', { ollama: { think } }),
+    ).toEqual({
+      provider_options: {},
+      effort_ignored: false,
+      reasoning,
+    })
+  })
+
+  it('names every other Ollama key in one option_ignored result', () => {
+    expect(
+      translate_ollama_effort('high', {
+        ollama: { think: 'high', keep_alive: '10m', num_ctx: 8192 },
+      }),
+    ).toEqual({
+      provider_options: {},
+      effort_ignored: false,
+      reasoning: 'high',
+      option_ignored: {
+        option: 'provider_options.ollama',
+        reason: "ai-sdk-ollama drops keep_alive, num_ctx; use transport: 'native' for raw Ollama wire fields",
+      },
+    })
   })
 })
 
@@ -65,7 +107,7 @@ describe('create_ollama_adapter', () => {
     expect(() => create_ollama_adapter({})).toThrow(engine_config_error)
   })
 
-  it('supports text/tools/schema/streaming/structured_output/image_input but not reasoning', () => {
+  it('supports text/tools/schema/streaming/structured_output/image_input/reasoning', () => {
     const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434' })
     expect(adapter.supports('text')).toBe(true)
     expect(adapter.supports('tools')).toBe(true)
@@ -73,7 +115,7 @@ describe('create_ollama_adapter', () => {
     expect(adapter.supports('streaming')).toBe(true)
     expect(adapter.supports('structured_output')).toBe(true)
     expect(adapter.supports('image_input')).toBe(true)
-    expect(adapter.supports('reasoning')).toBe(false)
+    expect(adapter.supports('reasoning')).toBe(true)
   })
 
   it('declares image_input on the ai_sdk transport and not on native', () => {

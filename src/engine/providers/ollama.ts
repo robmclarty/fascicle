@@ -6,10 +6,10 @@
  * /api/chat endpoint over its NDJSON wire. The OpenAI-compatible tail is
  * served instead by pointing the `openai` provider's base_url at Ollama's
  * /v1. No API key; base_url is the daemon root and is required on both
- * transports. Ollama does not support reasoning effort: the ai_sdk branch
- * drops the field and records `effort_ignored`; the native branch ignores it
- * entirely (thinking is opt-in via provider_options.ollama.think). The
- * ai_sdk branch declares `image_input`, because ai-sdk-ollama sends a user
+ * transports. Both branches map effort onto thinking. The ai_sdk branch also
+ * maps `provider_options.ollama.think` onto the SDK's reasoning option, since
+ * the peer drops that key, and records the other Ollama keys it cannot carry.
+ * The ai_sdk branch declares `image_input`, because ai-sdk-ollama sends a user
  * message's image parts as the daemon's `images` field; the native branch
  * maps no image part and declares none.
  */
@@ -74,13 +74,51 @@ export function with_request_facts(model: unknown, url: string): unknown {
   return Object.create(model, { doStream: { value: stream } })
 }
 
+const OLLAMA_REASONING: ReadonlyMap<unknown, NonNullable<EffortTranslation['reasoning']>> = new Map<
+  unknown,
+  NonNullable<EffortTranslation['reasoning']>
+>([
+  [false, 'none'],
+  [true, 'provider-default'],
+  ['none', 'none'],
+  ['low', 'low'],
+  ['medium', 'medium'],
+  ['high', 'high'],
+  ['xhigh', 'xhigh'],
+  ['max', 'xhigh'],
+])
+
 /**
- * Ollama has no reasoning-effort control on this transport, so every
- * non-`none` level is reported as ignored and no provider option is emitted.
+ * Map neutral effort, or an explicit provider_options.ollama.think, onto the
+ * AI SDK's reasoning option. The peer maps none to think false, a level to the
+ * daemon's think level, and provider-default to an omitted think field. Max
+ * becomes xhigh because the peer would otherwise fall back to the model
+ * default. Other Ollama keys never reach the wire through this peer, so one
+ * option_ignored result names them and points raw wire fields at native.
  */
-export function translate_ollama_effort(effort: EffortLevel | undefined): EffortTranslation {
-  const ignored = effort !== undefined && effort !== 'none'
-  return { provider_options: {}, effort_ignored: ignored }
+export function translate_ollama_effort(
+  effort: EffortLevel | undefined,
+  provider_options?: Readonly<Record<string, unknown>>,
+): EffortTranslation {
+  const raw_options: unknown = provider_options?.['ollama']
+  const has_options = raw_options !== null && typeof raw_options === 'object'
+  const think: unknown = has_options ? Reflect.get(raw_options, 'think') : undefined
+  const requested = think === undefined ? effort : think
+  const reasoning = OLLAMA_REASONING.get(requested)
+  const ignored = has_options ? Object.keys(raw_options).filter((key) => key !== 'think') : []
+  return {
+    provider_options: {},
+    effort_ignored: false,
+    ...(reasoning !== undefined ? { reasoning } : {}),
+    ...(ignored.length > 0
+      ? {
+          option_ignored: {
+            option: 'provider_options.ollama',
+            reason: `ai-sdk-ollama drops ${ignored.join(', ')}; use transport: 'native' for raw Ollama wire fields`,
+          },
+        }
+      : {}),
+  }
 }
 
 /**
@@ -104,6 +142,9 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   // reading it is up to the model, and the daemon answers 500 for a model
   // that has no vision.
   'image_input',
+  // Effort and provider_options.ollama.think both reach the SDK's reasoning
+  // option, which the peer maps onto the daemon's think field.
+  'reasoning',
 ])
 
 /**
