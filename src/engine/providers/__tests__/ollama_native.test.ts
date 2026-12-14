@@ -38,6 +38,20 @@ import {
 
 const BASE_URL = 'http://localhost:11434'
 
+// Records whether anything in this file loads an AI SDK peer, which a native
+// call never should, the default transport included.
+const loaded = vi.hoisted(() => ({ peers: [] as string[] }))
+
+vi.mock('ai-sdk-ollama', () => {
+  loaded.peers.push('ai-sdk-ollama')
+  return {}
+})
+
+vi.mock('ai', () => {
+  loaded.peers.push('ai')
+  return {}
+})
+
 const weather_tool: Tool = {
   name: 'get_weather',
   description: 'Look up current weather for a city',
@@ -259,8 +273,18 @@ async function invoke_streamed(frames: ReadonlyArray<Record<string, unknown>>, r
 }
 
 describe('transport dispatch', () => {
-  it('defaults to the ai_sdk adapter', () => {
-    expect(create_ollama_adapter({ base_url: BASE_URL }).kind).toBe('ai_sdk')
+  it('defaults to the native adapter, which loads no peer', async () => {
+    const adapter = create_ollama_adapter({ base_url: BASE_URL })
+    expect(adapter.kind).toBe('native')
+    expect(adapter.name).toBe('ollama')
+    const mock = stub_fetch_queue([ndjson_response(TEXT_STREAM)])
+    const result = await create_engine({ providers: { ollama: { base_url: BASE_URL } } }).generate({
+      model: 'llama3.2',
+      prompt: 'hi',
+    })
+    expect(result.content).toBe('Hello there')
+    expect((mock.mock.calls[0] as [string, RequestInit])[0]).toBe(`${BASE_URL}/api/chat`)
+    expect(loaded.peers).toStrictEqual([])
   })
 
   it("returns the ai_sdk adapter for transport: 'ai_sdk'", () => {

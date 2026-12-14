@@ -21,8 +21,8 @@ vi.mock('ai-sdk-ollama', () => ({
 }))
 
 describe('create_ollama_adapter config assembly', () => {
-  it('is an ai_sdk adapter named ollama', () => {
-    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434' })
+  it("is an ai_sdk adapter named ollama under transport: 'ai_sdk'", () => {
+    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk' })
     expect(adapter.kind).toBe('ai_sdk')
     expect(adapter.name).toBe('ollama')
   })
@@ -42,7 +42,7 @@ describe('create_ollama_adapter config assembly', () => {
   })
 
   it('forwards the base URL to the SDK', async () => {
-    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434' })
+    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = await adapter.build_model('llama3')
     expect(model).toBeDefined()
@@ -54,14 +54,17 @@ describe('create_ollama_adapter config assembly', () => {
 describe('create_ollama_adapter with a configured fetch', () => {
   it('forwards the fetch to the SDK', async () => {
     const own: typeof fetch = async () => new Response('{}')
-    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434', fetch: own })
+    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk', fetch: own })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('llama3')
     expect(captured.config?.['fetch']).toBe(own)
   })
 
   it('leaves fetch out when it is absent or not a function', async () => {
-    for (const init of [{ base_url: 'http://localhost:11434' }, { base_url: 'http://localhost:11434', fetch: 'nope' }]) {
+    for (const init of [
+      { base_url: 'http://localhost:11434', transport: 'ai_sdk' },
+      { base_url: 'http://localhost:11434', transport: 'ai_sdk', fetch: 'nope' },
+    ]) {
       const adapter = create_ollama_adapter(init as unknown as ProviderInit)
       if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
       // oxlint-disable-next-line no-await-in-loop

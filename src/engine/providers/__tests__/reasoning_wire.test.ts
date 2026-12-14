@@ -240,7 +240,7 @@ describe('bedrock reasoning wire contract', () => {
 })
 
 describe('ollama reasoning wire contract', () => {
-  const adapter = as_ai_sdk(create_ollama_adapter({ base_url: 'http://localhost:11434' }))
+  const adapter = as_ai_sdk(create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk' }))
 
   it('sends no think for unset, false for none, and high for neutral or passthrough max', async () => {
     const unset = await wire_body(adapter, 'qwen3:4b', undefined, ollama_response)

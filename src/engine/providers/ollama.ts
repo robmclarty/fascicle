@@ -1,9 +1,9 @@
 /**
  * Ollama local-provider adapter.
  *
- * Dispatches on `transport`: the default 'ai_sdk' backend wraps
- * ai-sdk-ollama as an optional peer; 'native' talks to the daemon's own
- * /api/chat endpoint over its NDJSON wire. The OpenAI-compatible tail is
+ * Dispatches on `transport`: the default 'native' backend talks to the
+ * daemon's own /api/chat endpoint over its NDJSON wire and needs no peer;
+ * 'ai_sdk' wraps ai-sdk-ollama as an optional peer. The OpenAI-compatible tail is
  * served instead by pointing the `openai` provider's base_url at Ollama's
  * /v1. No API key; base_url is the daemon root and is required on both
  * transports. Both branches map effort onto thinking. The ai_sdk branch also
@@ -152,7 +152,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * resolved `transport`.
  */
 export const create_ollama_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'ollama', 'ai_sdk') === 'native') {
+  if (resolve_transport(init, 'ollama', 'native') === 'native') {
     return create_ollama_native_adapter(init)
   }
   return create_ollama_ai_sdk_adapter(init)

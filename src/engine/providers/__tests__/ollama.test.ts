@@ -137,7 +137,7 @@ describe('create_ollama_adapter', () => {
   })
 
   it("build_model returns the package's model, read through for everything but doStream", async () => {
-    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434' })
+    const adapter = create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = (await adapter.build_model('llama3')) as Record<string, unknown>
     expect(model['modelId']).toBe('llama3')
@@ -231,7 +231,7 @@ describe('ollama on the ai_sdk transport, through the real ai-sdk-ollama', () =>
     )
 
   const generate = (base_url = 'http://localhost:11434/'): Promise<unknown> =>
-    create_engine({ providers: { ollama: { base_url } } })
+    create_engine({ providers: { ollama: { base_url, transport: 'ai_sdk' } } })
       .generate({ model: 'qwen3:4b', prompt: 'hi', retry: NO_WAIT })
       .catch((e: unknown) => e)
 

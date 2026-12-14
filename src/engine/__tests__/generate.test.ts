@@ -532,7 +532,7 @@ describe('generate: dispatch gating', () => {
     const engine = create_engine({
       providers: { ollama_options: {} },
       custom_providers: {
-        ollama_options: () => create_ollama_adapter({ base_url: 'http://localhost:11434' }),
+        ollama_options: () => create_ollama_adapter({ base_url: 'http://localhost:11434', transport: 'ai_sdk' }),
       },
     })
     const { logger, events } = make_recorder()
