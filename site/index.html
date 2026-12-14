@@ -235,7 +235,7 @@
             <button onClick="{{ copy }}" data-orig="COPY" data-copy="import { create_engine, model_step, run, sequence, step } from 'fascicle'
 
 const engine = create_engine({
-  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY!, transport: 'native' } },
+  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY! } },
 })
 
 const flow = sequence([
@@ -249,7 +249,7 @@ try {
   await engine.dispose()
 }" style="background:transparent; color:#8a8278; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; border:1px solid #4a443c; padding:5px 11px; cursor:pointer;">COPY</button>
           </div>
-          <div style="padding:24px 26px; font-family:'JetBrains Mono',monospace; font-size:14.5px; line-height:1.9; color:#E8DFCD; white-space:pre; overflow-x:auto;"><span style="color:#A8336A;">import</span> { create_engine, model_step, run, sequence, step } <span style="color:#A8336A;">from</span> <span style="color:#D6982A;">'fascicle'</span><br><br><span style="color:#C0521F;">const</span> engine = <span style="color:#15a39a;">create_engine</span>({<br>  providers: { anthropic: { api_key: process.<span style="color:#15a39a;">env</span>.ANTHROPIC_API_KEY!, transport: <span style="color:#D6982A;">'native'</span> } },<br>})<br><br><span style="color:#C0521F;">const</span> flow = <span style="color:#15a39a;">sequence</span>([<br>  <span style="color:#15a39a;">step</span>(<span style="color:#D6982A;">'brief'</span>, (topic: <span style="color:#15a39a;">string</span>) =&gt; <span style="color:#D6982A;">`Write a 2-sentence brief on: ${topic}`</span>),<br>  <span style="color:#15a39a;">model_step</span>({ engine, model: <span style="color:#D6982A;">'claude-sonnet-5-5'</span>, system: <span style="color:#D6982A;">'No preamble.'</span> }),<br>])<br><br><span style="color:#A8336A;">try</span> {<br>  console.<span style="color:#15a39a;">log</span>(<span style="color:#A8336A;">await</span> <span style="color:#15a39a;">run</span>(flow, <span style="color:#D6982A;">'Rust ownership'</span>))<br>} <span style="color:#A8336A;">finally</span> {<br>  <span style="color:#A8336A;">await</span> engine.<span style="color:#15a39a;">dispose</span>()<br>}</div>
+          <div style="padding:24px 26px; font-family:'JetBrains Mono',monospace; font-size:14.5px; line-height:1.9; color:#E8DFCD; white-space:pre; overflow-x:auto;"><span style="color:#A8336A;">import</span> { create_engine, model_step, run, sequence, step } <span style="color:#A8336A;">from</span> <span style="color:#D6982A;">'fascicle'</span><br><br><span style="color:#C0521F;">const</span> engine = <span style="color:#15a39a;">create_engine</span>({<br>  providers: { anthropic: { api_key: process.<span style="color:#15a39a;">env</span>.ANTHROPIC_API_KEY! } },<br>})<br><br><span style="color:#C0521F;">const</span> flow = <span style="color:#15a39a;">sequence</span>([<br>  <span style="color:#15a39a;">step</span>(<span style="color:#D6982A;">'brief'</span>, (topic: <span style="color:#15a39a;">string</span>) =&gt; <span style="color:#D6982A;">`Write a 2-sentence brief on: ${topic}`</span>),<br>  <span style="color:#15a39a;">model_step</span>({ engine, model: <span style="color:#D6982A;">'claude-sonnet-5-5'</span>, system: <span style="color:#D6982A;">'No preamble.'</span> }),<br>])<br><br><span style="color:#A8336A;">try</span> {<br>  console.<span style="color:#15a39a;">log</span>(<span style="color:#A8336A;">await</span> <span style="color:#15a39a;">run</span>(flow, <span style="color:#D6982A;">'Rust ownership'</span>))<br>} <span style="color:#A8336A;">finally</span> {<br>  <span style="color:#A8336A;">await</span> engine.<span style="color:#15a39a;">dispose</span>()<br>}</div>
         </div>
       </div>
     </div>
@@ -386,7 +386,7 @@ try {
         </tbody>
       </table>
     </div>
-    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#7A5230; margin-top:14px;">✅ supported · ✅* supported on the ai_sdk transport only (every native transport refuses images) · ✗ not supported (claude_cli has no image input, and ollama and lmstudio drop reasoning effort on their default transport)</div>
+    <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#7A5230; margin-top:14px;">✅ supported on the provider's default transport · ✗ not supported (claude_cli has no image input)</div>
   </div>
 
   <!-- ===================== CTA ===================== -->
@@ -493,7 +493,7 @@ class Component extends DCLogic {
   buildCode(prim, prov) {
     const MODEL = { anthropic: 'claude-sonnet-5-5', openai: 'gpt-4o', google: 'gemini-3.8-flash', openrouter: 'anthropic/claude-sonnet-5.5', bedrock: 'us.anthropic.claude-sonnet-5-5', ollama: 'llama3.2:3b', lmstudio: 'qwen2.5-coder-7b-instruct', claude_cli: 'sonnet' };
     const CFG = {
-      anthropic: "anthropic: { api_key: process.env.ANTHROPIC_API_KEY!, transport: 'native' }",
+      anthropic: "anthropic: { api_key: process.env.ANTHROPIC_API_KEY! }",
       openai: "openai: { api_key: process.env.OPENAI_API_KEY! }",
       google: "google: { api_key: process.env.GOOGLE_API_KEY! }",
       openrouter: "openrouter: { api_key: process.env.OPENROUTER_API_KEY! }",
@@ -597,13 +597,13 @@ class Component extends DCLogic {
       name, accent, bg, text: Y, tools: Y, schema: Y, streaming: Y, image: img, reasoning: reason,
     });
     const matrix = [
-      mk('anthropic',  '#C0521F', '#F4EBDB', Y + '*', Y),
-      mk('openai',     '#15706A', '#EFE3CE', Y + '*', Y),
+      mk('anthropic',  '#C0521F', '#F4EBDB', Y, Y),
+      mk('openai',     '#15706A', '#EFE3CE', Y, Y),
       mk('google',     '#A8336A', '#F4EBDB', Y, Y),
-      mk('openrouter', '#7A5230', '#EFE3CE', Y + '*', Y),
+      mk('openrouter', '#7A5230', '#EFE3CE', Y, Y),
       mk('bedrock',    '#C0521F', '#F4EBDB', Y, Y),
-      mk('ollama',     '#15706A', '#EFE3CE', Y + '*', N),
-      mk('lmstudio',   '#A8336A', '#F4EBDB', Y + '*', N),
+      mk('ollama',     '#15706A', '#EFE3CE', Y, Y),
+      mk('lmstudio',   '#A8336A', '#F4EBDB', Y, Y),
       mk('claude_cli', '#7A5230', '#EFE3CE', N, Y),
     ];
 

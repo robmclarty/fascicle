@@ -179,7 +179,7 @@ The server told the engine that the model cannot read images. Retrying would onl
 Two things cause it:
 
 - **The model has no vision.** Pick a model that takes images (for Ollama, one whose `ollama show` output lists `vision`), or drop the image part.
-- **The transport has no vision.** No `native` transport claims `image_input`, and an image part sent on one throws `provider_capability_error` before any request goes out. Set `transport: 'ai_sdk'` on that provider, which forwards the part, where the provider has an `ai_sdk` transport.
+- **The image is a URL that native Ollama won't fetch.** Every transport sends an image part, but native Ollama, its default, refuses an `http(s)` URL before any request goes out. Fetch the image yourself and pass its bytes, as [Sending an Image](./providers.md#sending-an-image) shows.
 
 See [Refused Images](./providers.md#refused-images) and the [Capability Matrix](./providers.md#capability-matrix).
 
@@ -259,7 +259,7 @@ of any loop that doesn't otherwise await something abortable. See
 
 Cost is populated when the resolved `provider:model_id` has a row in the pricing
 table, or when the provider reports what the call cost, as OpenRouter does on
-`transport: 'native'`. An unpriced model returns usage without cost, which isn't
+its native transport, which is its default. An unpriced model returns usage without cost, which isn't
 an error. Add a row with `engine.register_price(provider, model_id, { ... })` or
 the `pricing` config key. The `ai_sdk` transport's `openrouter` reads no reported
 cost, so it needs a row like any other provider. `is_estimate` is always `true`,

@@ -41,10 +41,11 @@ The published surface as of v0.20.3, with the changes of v0.20.2 and v0.20.3 lis
   [`examples/object-store/`](../examples/object-store/) runs the first of them.
   A drive can stream with `record_chunks`.
 - **One engine for every provider, with no lock-in.** One `generate` seam fronts eight providers, and you can bring your own.
-  Most wrap the Vercel AI SDK, and five can instead run `transport: 'native'`
-  (raw HTTP, no SDK in the path). Those five are `anthropic` on the Messages API,
+  Five can run a native transport (raw HTTP, no SDK in the path), and four of
+  them do by default. Those five are `anthropic` on the Messages API,
   `openai` / `openrouter` / `lmstudio` on a shared OpenAI-compatible core, and
-  `ollama` on `/api/chat`. `claude_cli` delegates to an external agent process, and
+  `ollama` on `/api/chat`. `openai` keeps the Vercel AI SDK as its default, and
+  `google` and `bedrock` run only on it. `claude_cli` delegates to an external agent process, and
   `custom_providers` registers your own adapter without touching Fascicle.
   Model ids are opaque and sent verbatim. A rate limit, a 5xx, or a dropped
   connection retries for 7 to 10 s by default, and a failure that outlasts the

@@ -127,7 +127,7 @@ The quickest model to try needs no account, no API key, and nothing beyond `fasc
 import { create_engine, model_step, run } from 'fascicle';
 
 const engine = create_engine({
-  providers: { ollama: { base_url: 'http://localhost:11434', transport: 'native' } },
+  providers: { ollama: { base_url: 'http://localhost:11434' } },
 });
 
 const summarize = model_step({ engine, model: 'llama3.2:3b', system: 'Be terse.' });
@@ -138,19 +138,19 @@ console.log(result);
 await engine.dispose();
 ```
 
-`transport: 'native'` tells the engine to talk to Ollama directly over HTTP, which is why you don't install anything else. With one provider configured, every call goes to it, so the step doesn't have to name it.
+The engine talks to Ollama directly over HTTP, which is why you don't install anything else. With one provider configured, every call goes to it, so the step doesn't have to name it.
 
-A hosted provider works the same way once you have a key. The `anthropic` provider on its native transport needs only an `ANTHROPIC_API_KEY`, and no extra package:
+A hosted provider works the same way once you have a key. The `anthropic` provider needs only an `ANTHROPIC_API_KEY`, and no extra package:
 
 ```ts
 const engine = create_engine({
-  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY ?? '', transport: 'native' } },
+  providers: { anthropic: { api_key: process.env.ANTHROPIC_API_KEY ?? '' } },
 });
 
 const summarize = model_step({ engine, model: 'claude-sonnet-5-5', system: 'Be terse.' });
 ```
 
-Leave `transport` out and the provider runs on Vercel's AI SDK instead, which is when you install the extra packages for it (`pnpm add ai @ai-sdk/anthropic` for Anthropic). [providers.md](./providers.md) lists which providers need which packages.
+Both run on their native transport, which is the default for them. Set `transport: 'ai_sdk'` and the provider runs on Vercel's AI SDK instead, which is when you install the extra packages for it (`pnpm add ai @ai-sdk/anthropic` for Anthropic). `openai`, `google`, and `bedrock` run on the AI SDK by default. [providers.md](./providers.md) lists which providers need which packages.
 
 `model_step` gives you the answer itself, which is a `string`, or the checked value when you pass a `schema`. It also passes the run's cancellation signal, its trajectory logger, and any streamed text through to the call for you. Sometimes you want what surrounds the answer too, such as the usage (how many tokens the call read and wrote, where a token is the small piece of text, often part of a word, that a model reads and bills by), the cost, the tool calls, and why the model stopped. `model_call` takes the same config and gives you that whole `GenerateResult`. Notice there's no wrapper around `summarize` above, because a single model call is already a step, and it runs as it is.
 

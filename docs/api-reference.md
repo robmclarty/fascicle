@@ -481,18 +481,25 @@ needs one set explicitly. Types: `DefineAgentConfig`, `AgentBuiltPrompt`. See
 ## Providers
 
 Eight transports behind one `generate`. Provider SDKs are optional peers, loaded
-lazily on first use, and five providers need none on `transport: 'native'`.
-Full notes in [providers.md](./providers.md).
+lazily on first use. Five providers need none on their native transport, and
+four of them run on it by default. Full notes in [providers.md](./providers.md).
+
+| Provider | Default transport |
+| --- | --- |
+| `anthropic`, `openrouter`, `ollama`, `lmstudio` | `native` |
+| `openai` | `ai_sdk` |
+| `google`, `bedrock` | `ai_sdk`, the only one |
+| `claude_cli` | its own subprocess |
 
 | Provider | Peer dep | Auth |
 | --- | --- | --- |
-| `anthropic` | `ai` + `@ai-sdk/anthropic`, or none with `transport: 'native'` | API key |
+| `anthropic` | none, or `ai` + `@ai-sdk/anthropic` with `transport: 'ai_sdk'` | API key |
 | `openai` | `ai` + `@ai-sdk/openai`, or none with `transport: 'native'` | API key |
 | `google` | `ai` + `@ai-sdk/google` | API key |
-| `openrouter` | `ai` + `@openrouter/ai-sdk-provider`, or none with `transport: 'native'` | API key |
+| `openrouter` | none, or `ai` + `@openrouter/ai-sdk-provider` with `transport: 'ai_sdk'` | API key |
 | `bedrock` | `ai` + `@ai-sdk/amazon-bedrock` | `region` + AWS credentials |
-| `ollama` | `ai` + `ai-sdk-ollama`, or none with `transport: 'native'` | local `base_url` |
-| `lmstudio` | `ai` + `@ai-sdk/openai-compatible`, or none with `transport: 'native'` | local `base_url` |
+| `ollama` | none, or `ai` + `ai-sdk-ollama` with `transport: 'ai_sdk'` | local `base_url` |
+| `lmstudio` | none, or `ai` + `@ai-sdk/openai-compatible` with `transport: 'ai_sdk'` | local `base_url` |
 | `claude_cli` | none (spawns `claude`) | OAuth session or API key |
 
 As a helper, `forward_standard_env()` returns a minimal env (`PATH`, `HOME`, `SHELL`,

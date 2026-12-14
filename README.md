@@ -16,7 +16,7 @@ A flow is an ordinary value. You can keep it in a variable, pass it to a functio
 pnpm add fascicle
 ```
 
-Fascicle needs Node 24 or later, and it's ESM-only, which means you load it with `import` and not `require`. `ai`, `zod`, and every provider SDK are optional peers. Your package manager won't install them for you, and Fascicle loads only the ones that you use. With `fascicle` alone you can build and run a flow on `transport: 'native'` or on `claude_cli`, with no AI SDK package and no schema library installed at all. A schema can come from any library that follows [Standard Schema](https://standardschema.dev) (zod, ArkType, Valibot, or whichever one you already use). [docs/providers.md](./docs/providers.md) has the details.
+Fascicle needs Node 24 or later, and it's ESM-only, which means you load it with `import` and not `require`. `ai`, `zod`, and every provider SDK are optional peers. Your package manager won't install them for you, and Fascicle loads only the ones that you use. With `fascicle` alone you can build and run a flow on a native transport, which is the default for `anthropic`, `openrouter`, `ollama`, and `lmstudio`, or on `claude_cli`, with no AI SDK package and no schema library installed at all. A schema can come from any library that follows [Standard Schema](https://standardschema.dev) (zod, ArkType, Valibot, or whichever one you already use). [docs/providers.md](./docs/providers.md) has the details.
 
 No API key on hand? Several of the examples run with no key at all. [examples/hello/main.ts](./examples/hello/main.ts), [examples/suspend-resume/main.ts](./examples/suspend-resume/main.ts), and [examples/viewer-demo/main.ts](./examples/viewer-demo/main.ts) use no engine, and [examples/newsroom/main.ts](./examples/newsroom/main.ts) runs the whole vocabulary against the stub engine that ships in `fascicle/testing`.
 
@@ -44,7 +44,7 @@ import { create_engine, model_step, run, sequence, step } from 'fascicle';
 
 const engine = create_engine({
   providers: {
-    anthropic: { api_key: process.env.ANTHROPIC_API_KEY!, transport: 'native' },
+    anthropic: { api_key: process.env.ANTHROPIC_API_KEY! },
   },
 });
 
@@ -60,7 +60,7 @@ try {
 }
 ```
 
-`transport: 'native'` sends plain HTTP requests straight to Anthropic's Messages API, so you have nothing to install beyond `fascicle`. If you leave it out, the engine uses the default `ai_sdk` transport, which goes through Vercel's AI SDK and needs `pnpm add ai @ai-sdk/anthropic`.
+The `anthropic` provider sends plain HTTP requests straight to Anthropic's Messages API by default, so you have nothing to install beyond `fascicle`. Set `transport: 'ai_sdk'` and the engine goes through Vercel's AI SDK instead, which needs `pnpm add ai @ai-sdk/anthropic`.
 
 `model_step` hands the next step the model's answer, which is a `string`, or the checked value when you set a `schema`. Use it when the answer is all you want, and your flow keeps reading as step, step, model step, step. Use `model_call` when you also want to know what the call cost. It takes the same config and returns the whole `GenerateResult`, which holds the token counts, the cost, the tool calls, and the reason that the model stopped, and its optional `project` picks out the part you need. Both of them pass along the run's cancel signal (`ctx.abort`), its event log (`ctx.trajectory`), and the text that streams in as the model writes it.
 
@@ -94,8 +94,8 @@ The engine doesn't depend on any one vendor's SDK. Each provider plugs in throug
 
 | Kind | What it does | Pick it when |
 | --- | --- | --- |
-| `ai_sdk` (the default) | goes through Vercel's AI SDK, so it needs `ai` plus the provider's own SDK package | you already use the AI SDK, or you want `google` or `bedrock`, which run only this way |
-| `native` | sends plain HTTP with no AI SDK in the path and nothing to install, for `anthropic` (the Messages API), `openai`, `openrouter`, and `lmstudio` (one shared Chat Completions core), and `ollama` (its own `/api/chat`) | you want the fewest packages, or you're running a local model |
+| `ai_sdk` | goes through Vercel's AI SDK, so it needs `ai` plus the provider's own SDK package, and it's the default for `openai`, `google`, and `bedrock` | you already use the AI SDK, or you want `google` or `bedrock`, which run only this way |
+| `native` | sends plain HTTP with no AI SDK in the path and nothing to install, for `anthropic` (the Messages API), `openai`, `openrouter`, and `lmstudio` (one shared Chat Completions core), and `ollama` (its own `/api/chat`), and it's the default for all of them but `openai` | you want the fewest packages, or you're running a local model |
 | `claude_cli` | runs the Claude Code CLI as a child process and hands it the whole call | you want to use the Claude subscription that Claude Code is logged in to, or Claude Code's own tools |
 
 The first two kinds share the engine's tool loop, its retries, and its schema repair, and the third leaves all of that to Claude Code. Every kind returns the same result shape, with usage, cost, and trajectory events. `custom_providers` registers an adapter of your own, of any kind, without a change to Fascicle. [docs/providers.md](./docs/providers.md) has the details for each provider.
@@ -299,13 +299,13 @@ The package is one install, and it's split into entry points so that you load on
 
 | Provider     | Peer dep                      | Auth                |
 | ------------ | ----------------------------- | ------------------- |
-| `anthropic`  | `ai` + `@ai-sdk/anthropic`, or none with `transport: 'native'` | API key |
+| `anthropic`  | none, or `ai` + `@ai-sdk/anthropic` with `transport: 'ai_sdk'` | API key |
 | `openai`     | `ai` + `@ai-sdk/openai`, or none with `transport: 'native'` | API key |
 | `google`     | `ai` + `@ai-sdk/google`       | API key             |
-| `openrouter` | `ai` + `@openrouter/ai-sdk-provider`, or none with `transport: 'native'` | API key |
+| `openrouter` | none, or `ai` + `@openrouter/ai-sdk-provider` with `transport: 'ai_sdk'` | API key |
 | `bedrock`    | `ai` + `@ai-sdk/amazon-bedrock` | `region` + AWS credentials |
-| `ollama`     | `ai` + `ai-sdk-ollama`, or none with `transport: 'native'` | local `base_url` |
-| `lmstudio`   | `ai` + `@ai-sdk/openai-compatible`, or none with `transport: 'native'` | local `base_url` |
+| `ollama`     | none, or `ai` + `ai-sdk-ollama` with `transport: 'ai_sdk'` | local `base_url` |
+| `lmstudio`   | none, or `ai` + `@ai-sdk/openai-compatible` with `transport: 'ai_sdk'` | local `base_url` |
 | `claude_cli` | none (spawns `claude`)        | OAuth or API key    |
 
 Full details: [docs/providers.md](./docs/providers.md). The `claude_cli` adapter has its own guide: [docs/cli.md](./docs/cli.md).

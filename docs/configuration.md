@@ -53,22 +53,23 @@ type ProviderConfigMap = {
 
 A provider that's absent from `providers` throws `provider_not_configured_error` at call time. Constructing an engine without a provider doesn't fail, and the failure is deferred to the first `generate` against it.
 
-Five providers take an optional `transport` selector. `'ai_sdk'` (the default) wraps that provider's AI SDK peer, and `'native'` talks to the provider's own API directly over `fetch` with no peer to install. `anthropic` native targets the Messages API. `openai`, `openrouter`, and `lmstudio` native ride a shared OpenAI Chat Completions core, and `ollama` native targets its own `/api/chat` endpoint. The provider name, pricing keys, and effort levels are the same on either transport, though each one puts a level on the wire its own way. See [providers.md](./providers.md#transport-picking-a-depth-1-backend).
+Five providers take an optional `transport` selector. `'native'` talks to the provider's own API directly over `fetch` with no peer to install, and `'ai_sdk'` wraps that provider's AI SDK peer. `anthropic`, `openrouter`, `ollama`, and `lmstudio` run on `'native'` when you leave it out, and `openai` runs on `'ai_sdk'`. `anthropic` native targets the Messages API. `openai`, `openrouter`, and `lmstudio` native ride a shared OpenAI Chat Completions core, and `ollama` native targets its own `/api/chat` endpoint. The provider name, pricing keys, and effort levels are the same on either transport, though each one puts a level on the wire its own way. See [providers.md](./providers.md#transport-picking-a-depth-1-backend).
 
 The same five take an optional `fetch`, which makes the provider's requests in place of the global one on either transport. See [providers.md](./providers.md#fetch-reading-a-responses-headers).
 
-Every provider's SDK is an optional peer dependency that loads on the first `generate`, and so is the shared `ai` package that the `ai_sdk` adapters wrap. Install `ai` alongside the per-provider package rather than the per-provider package alone: the official `@ai-sdk/*` packages peer-depend on `zod`, not on `ai`, so nothing pulls it in for you. Install only the providers you use.
+Every provider's SDK is an optional peer dependency that loads on the first `generate` that runs on `ai_sdk`, and so is the shared `ai` package that the `ai_sdk` adapters wrap. The four providers that default to native load none of them unless you set `transport: 'ai_sdk'`. Install `ai` alongside the per-provider package rather than the per-provider package alone: the official `@ai-sdk/*` packages peer-depend on `zod`, not on `ai`, so nothing pulls it in for you. Install only the providers you use.
 
 ```bash
 # install peers as needed
-pnpm add ai @ai-sdk/anthropic
 pnpm add ai @ai-sdk/openai
 pnpm add ai @ai-sdk/google
+pnpm add ai @ai-sdk/amazon-bedrock        # bedrock
+# only with transport: 'ai_sdk', since these four default to native
+pnpm add ai @ai-sdk/anthropic
 pnpm add ai @openrouter/ai-sdk-provider   # openrouter
 pnpm add ai ai-sdk-ollama
 pnpm add ai @ai-sdk/openai-compatible     # lmstudio
-pnpm add ai @ai-sdk/amazon-bedrock        # bedrock
-# nothing to install for transport: 'native', or for claude_cli, which spawns the `claude` binary
+# nothing to install on a native transport, or for claude_cli, which spawns the `claude` binary
 ```
 
 Full per-provider notes live in [providers.md](./providers.md). The `claude_cli` adapter has its own guide in [cli.md](./cli.md).

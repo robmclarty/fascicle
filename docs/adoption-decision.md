@@ -15,7 +15,7 @@ provider SDK, Fascicle has zero mandatory ones, and the native transports and
 `claude_cli` need no AI SDK at all. You aren't choosing between Fascicle and
 the AI SDK. You're choosing *at which layer* a vendor owns your code.
 
-On the default `ai_sdk` transport the AI SDK owns everything below a single model
+On the `ai_sdk` transport the AI SDK owns everything below a single model
 call, so message translation, tool-schema mapping, streaming, and usage
 normalization are its problem. Fascicle owns everything above that seam, which
 means the multi-step tool loop, tool-call salvage, approval gating, deterministic
@@ -24,20 +24,21 @@ whether that upper layer earns its place, or whether the AI SDK's own
 agent layer (`ToolLoopAgent`, `WorkflowAgent`, `HarnessAgent`) is enough on its
 own.
 
-That default is no longer the only path, and the difference matters for the
-argument below. Fascicle reaches a model in one of three ways, which this page
+That transport is no longer the only path, or even the usual one, and the
+difference matters for the argument below. Fascicle reaches a model in one of three ways, which this page
 calls depths:
 
 1. **Through the AI SDK.** The `ai` package and its `@ai-sdk/*` provider
-   packages do the talking. This is the default.
+   packages do the talking. This is the default for `openai`, `google`, and
+   `bedrock`.
 2. **Over native HTTP.** Fascicle sends the request itself, with hand-rolled
    streaming, and no `@ai-sdk/*` package sits in the path.
 3. **Through a subprocess.** The `claude_cli` provider runs the `claude` program
    and reads what it prints. It was always outside the AI SDK.
 
 Five of the eight providers (`anthropic`, `openai`, `openrouter`, `lmstudio`,
-`ollama`) can be switched to `transport: 'native'`. Only `google` and `bedrock`
-are AI-SDK-only. The same tool loop, retry, salvage, cost, and trajectory sit
+`ollama`) have a native transport, and all of them but `openai` run on it by
+default. Only `google` and `bedrock` are AI-SDK-only. The same tool loop, retry, salvage, cost, and trajectory sit
 above the first two depths, so the transport swaps without the loop changing. And
 the swap goes all the way down. `generate.ts` imports the `ai_sdk` transport
 module dynamically, on the first `ai_sdk` call, so `ai` stays off the dependency

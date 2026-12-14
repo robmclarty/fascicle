@@ -6,18 +6,18 @@ Eight adapters ship with the engine layer, and you install a peer only for the o
 
 | Name          | Kind                 | Peer dep                      | Credentials required     | Runs with no SDK? |
 | ------------- | -------------------- | ----------------------------- | ------------------------ | ----------------- |
-| `anthropic`   | `ai_sdk` or `native` | `ai` + `@ai-sdk/anthropic` (ai_sdk only) | `api_key`  | yes, on `native` (Messages API) |
-| `openai`      | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai` (ai_sdk only)    | `api_key`  | yes, on `native` (Chat Completions) |
+| `anthropic`   | `native` (default) or `ai_sdk` | `ai` + `@ai-sdk/anthropic` (ai_sdk only) | `api_key`  | yes, by default (Messages API) |
+| `openai`      | `ai_sdk` (default) or `native` | `ai` + `@ai-sdk/openai` (ai_sdk only)    | `api_key`  | yes, on `native` (Chat Completions) |
 | `google`      | `ai_sdk`             | `ai` + `@ai-sdk/google`       | `api_key`                | no |
-| `openrouter`  | `ai_sdk` or `native` | `ai` + `@openrouter/ai-sdk-provider` (ai_sdk only) | `api_key` | yes, on `native` (Chat Completions) |
+| `openrouter`  | `native` (default) or `ai_sdk` | `ai` + `@openrouter/ai-sdk-provider` (ai_sdk only) | `api_key` | yes, by default (Chat Completions) |
 | `bedrock`     | `ai_sdk`             | `ai` + `@ai-sdk/amazon-bedrock` | `region` + AWS creds   | no |
-| `ollama`      | `ai_sdk` or `native` | `ai` + `ai-sdk-ollama` (ai_sdk only) | none, `base_url` only | yes, on `native` (`/api/chat`) |
-| `lmstudio`    | `ai_sdk` or `native` | `ai` + `@ai-sdk/openai-compatible` (ai_sdk only) | none, `base_url` only | yes, on `native` (Chat Completions) |
+| `ollama`      | `native` (default) or `ai_sdk` | `ai` + `ai-sdk-ollama` (ai_sdk only) | none, `base_url` only | yes, by default (`/api/chat`) |
+| `lmstudio`    | `native` (default) or `ai_sdk` | `ai` + `@ai-sdk/openai-compatible` (ai_sdk only) | none, `base_url` only | yes, by default (Chat Completions) |
 | `claude_cli`  | `external`           | none (spawns `claude`)        | `oauth` session or key   | yes, always |
 
 The `ai_sdk` adapters wrap Vercel's AI SDK, so you install two things: the shared `ai` package, and the package that belongs to your provider. That means `pnpm add ai @ai-sdk/anthropic`, not `@ai-sdk/anthropic` alone.
 
-Six providers need none of that. Five of them get there through `transport: 'native'`, where Fascicle talks to the provider's HTTP API itself. `anthropic` uses the Messages API. `openai`, `openrouter`, and `lmstudio` share one OpenAI Chat Completions core. `ollama` uses its own `/api/chat` endpoint. (See [`transport`](#transport-picking-a-depth-1-backend) for how to switch.) The sixth is `claude_cli`, which spawns the `claude` binary and reads its `--output-format stream-json` output instead of calling an SDK. [cli.md](./cli.md) has the full guide.
+Six providers need none of that. Five of them get there through the native transport, where Fascicle talks to the provider's HTTP API itself, and four of those five (`anthropic`, `openrouter`, `ollama`, and `lmstudio`) run that way unless you say otherwise. `openai` needs `transport: 'native'` set by hand. `anthropic` uses the Messages API. `openai`, `openrouter`, and `lmstudio` share one OpenAI Chat Completions core. `ollama` uses its own `/api/chat` endpoint. (See [`transport`](#transport-picking-a-depth-1-backend) for how to switch.) The sixth is `claude_cli`, which spawns the `claude` binary and reads its `--output-format stream-json` output instead of calling an SDK. [cli.md](./cli.md) has the full guide.
 
 `google` and `bedrock` have no native transport, so they always need `ai`.
 
@@ -50,13 +50,21 @@ const engine = create_engine({
   providers: {
     anthropic: {
       api_key: process.env.ANTHROPIC_API_KEY!,
-      transport: 'native',   // 'ai_sdk' (default) | 'native'
+      transport: 'ai_sdk',   // 'native' (the default here) | 'ai_sdk'
     },
   },
 });
 ```
 
-The provider name stays stable across transports, so your pricing keys (`<provider>:<model-id>`), usage fields, and effort levels carry over unchanged, and only the wire implementation swaps. Each transport puts an effort level on the wire its own way, which [Effort Translation](#effort-translation) lays out. The default is `'ai_sdk'` and any other value throws `engine_config_error` at construction. Per-provider differences on the native transport (and the raw `provider_options.<provider>` wire-format passthrough each one accepts) are listed in that provider's section below.
+The provider name stays stable across transports, so your pricing keys (`<provider>:<model-id>`), usage fields, and effort levels carry over unchanged, and only the wire implementation swaps. Each transport puts an effort level on the wire its own way, which [Effort Translation](#effort-translation) lays out. Each provider has its own default, and any value other than the two throws `engine_config_error` at construction:
+
+| Provider | Default transport | Why |
+| --- | --- | --- |
+| `anthropic`, `openrouter`, `ollama`, `lmstudio` | `native` | The wire is simple enough that Fascicle speaks it itself, so no peer sits between you and the provider. |
+| `openai` | `ai_sdk` | The native transport speaks Chat Completions and not the Responses API, which the peer calls. |
+| `google`, `bedrock` | `ai_sdk` | It's the only transport they have. |
+
+An explicit `transport` always wins, so an app that names one behaves the same whichever default its provider has. Per-provider differences on the native transport (and the raw `provider_options.<provider>` wire-format passthrough each one accepts) are listed in that provider's section below.
 
 `openai`, `openrouter`, and `lmstudio` native all ride one shared OpenAI Chat Completions core, parameterized per dialect (auth, attribution headers, token-limit field, usage tolerance, effort field, reasoning field, reported cost); `ollama` native is a separate adapter on its own `/api/chat` wire. `google` and `bedrock` remain `ai_sdk`-only (SigV4 and low leverage, respectively).
 
@@ -67,14 +75,30 @@ Both transports run the same loop, so your flow does not change. What changes is
 | You want | Pick | Why |
 | --- | --- | --- |
 | The fewest packages to install | `native` | No `ai` and no `@ai-sdk/*` package, only `fetch`. |
-| Images sent to the model | either | Every native transport maps the part, and the loaded model decides whether it can read it. |
 | A provider that has no native transport (`google`, `bedrock`) | `ai_sdk` | It is the only transport there. |
 | Prompt caching on Anthropic with the fewest moving parts | either | Both declare `'with_tools'` and send the same `cache_control`. |
 | The raw wire format on your own options (`provider_options`) | `native` | You see the exact fields that go out, and `capture: 'wire'` records the body. |
 | OpenRouter's reported cost without a pricing row | `native` | Only the native transport reads the cost that OpenRouter reports. |
 | Whatever the AI SDK community already supports | `ai_sdk` | A new provider package often works with no code of yours. |
 
-When you cannot decide, start with `ai_sdk`, which is the default, and move to `native` when a row above applies to you.
+When you cannot decide, keep the provider's default, and move off it when a row above applies to you.
+
+### Moving off the Old `ai_sdk` Default
+
+Before this release every provider ran on `ai_sdk` unless you set `transport`. An app on `anthropic`, `openrouter`, `ollama`, or `lmstudio` that never set one now runs on native, and `transport: 'ai_sdk'` puts it back where it was. Moving with the default costs you a few things that only the SDK path has:
+
+- **Part-level `provider_options`.** The native wires read only the call's `provider_options`, so options that you hung on a single message part don't reach the provider.
+- **An Ollama image URL.** Native Ollama refuses an `http(s)` image URL instead of fetching it for you. Fetch it yourself and pass the bytes, as [Sending an Image](#sending-an-image) shows in two lines.
+- **The AI SDK's telemetry spans.** `defaults.ai_sdk_telemetry` instruments only the SDK's own call, so on native you get the `fascicle/otel` spans and metrics and no `ai.streamText` spans (see [configuration.md](./configuration.md#opentelemetry)).
+
+Two things change on the wire as well. OpenRouter's explicit `cache: '5m'` or `'1h'` now sends `cache_control`, where the ai_sdk transport ignored it and recorded `option_ignored`, and `cache: 'off'` keeps the old wire. `provider_options` now hold the provider's own snake_case fields instead of the SDK's camelCase ones, so a key that the SDK used to translate reaches the provider as written and comes back as a 400 naming it. The common renames are these:
+
+| On `ai_sdk` | On native |
+| --- | --- |
+| `provider_options.anthropic.thinking: { type: 'enabled', budgetTokens: n }` | `provider_options.anthropic.thinking: { type: 'enabled', budget_tokens: n }` |
+| `provider_options.anthropic.sendReasoning` | nothing, since native sends a turn's thinking back by itself |
+| `provider_options.anthropic.cacheControl` | the engine's `cache` option |
+| `provider_options.openrouter.cacheControl` | the engine's `cache` option |
 
 ## OpenAI-Compatible Servers (the Compat Recipe)
 
@@ -141,21 +165,21 @@ Fascicle uses the AI SDK strictly as a single-turn provider layer, so every AI S
 
 | Provider            | text | tools | schema | streaming | image_input | reasoning |
 | ------------------- | ---- | ----- | ------ | --------- | ----------- | --------- |
-| anthropic           | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
+| anthropic (ai_sdk)  | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | anthropic (native)  | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openai              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openai (native)     | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | google              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| openrouter          | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
+| openrouter (ai_sdk) | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openrouter (native) | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | bedrock             | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
+| ollama (ai_sdk)     | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | ollama (native)     | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| lmstudio            | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
+| lmstudio (ai_sdk)   | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
 | lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | claude_cli          | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 
-Call `supports(capability)` on any adapter and you get this table back. Four things are worth reading off it.
+Call `supports(capability)` on any adapter and you get this table back. A row with no transport in its name is that provider's only transport, or `openai`'s default `ai_sdk`. For the other four, the `(native)` row is the default. Four things are worth reading off it.
 
 **Every native transport claims `image_input`.** Each one maps an image part onto its own wire instead of throwing before the request. [Sending an Image](#sending-an-image) shows the four input shapes and what each wire sends. The model still decides whether it can read the image, and a refusal becomes `provider_capability_error` (see [Refused Images](#refused-images)).
 
@@ -212,13 +236,13 @@ Use this table when you are choosing a provider and want to see what each one ne
 
 | Provider | Needs a peer | Vision | Reasoning (`effort`) | Salvage on by default | Prompt caching | Reports its own cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic` | `ai_sdk` only | yes | yes | no | `'with_tools'` | no |
+| `anthropic` | `ai_sdk` only, not by default | yes | yes | no | `'with_tools'` | no |
 | `openai` | `ai_sdk` only | yes | yes | no | `'automatic'` | no |
 | `google` | yes | yes | yes | no | `'automatic'` | no |
-| `openrouter` | `ai_sdk` only | yes | yes | no | `'opt_in'` on `native`, none on `ai_sdk` | `native` only |
+| `openrouter` | `ai_sdk` only, not by default | yes | yes | no | `'opt_in'` on `native` (the default), none on `ai_sdk` | `native` only |
 | `bedrock` | yes | yes | yes | no | `'opt_in'` | no |
-| `ollama` | `ai_sdk` only | yes (the model decides) | yes | yes, budget 3 | none | no |
-| `lmstudio` | `ai_sdk` only | yes (the model decides) | native only | yes, budget 3 | none | no |
+| `ollama` | `ai_sdk` only, not by default | yes (the model decides) | yes | yes, budget 3 | none | no |
+| `lmstudio` | `ai_sdk` only, not by default | yes (the model decides) | on `native` (the default) | yes, budget 3 | none | no |
 | `claude_cli` | none | no | yes | not applicable | the CLI caches itself | yes |
 
 "Salvage" means pulling a tool call out of the model's text when the model wrote it there instead of returning it properly (see [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability)). "Needs a peer" means an npm package you install yourself. The `claude_cli` row follows its own rules, so read [cli.md](./cli.md) before you count on it.
@@ -291,6 +315,8 @@ await engine.generate({
 
 ## `anthropic`
 
+`anthropic` runs on the native transport by default, which the section below it covers and which needs nothing beyond `fascicle`. This part is about `transport: 'ai_sdk'`, which goes through `@ai-sdk/anthropic` and needs its peer:
+
 ```bash
 pnpm add ai @ai-sdk/anthropic
 ```
@@ -303,6 +329,7 @@ const engine = create_engine({
     anthropic: {
       api_key: process.env.ANTHROPIC_API_KEY!,
       base_url: process.env.ANTHROPIC_BASE_URL, // optional
+      transport: 'ai_sdk',
     },
   },
 });
@@ -325,7 +352,7 @@ Pass a concrete model id of your own (`claude-opus-5-5`, `claude-sonnet-5-5`, `c
 
 ### `transport: 'native'`
 
-Set `transport: 'native'` on the init to talk to the Messages API directly over `fetch` (the global one unless you pass your own), with no `@ai-sdk/anthropic` peer to install and zero AI SDK code in the path:
+The native transport is the default. It talks to the Messages API directly over `fetch` (the global one unless you pass your own), with no `@ai-sdk/anthropic` peer to install and zero AI SDK code in the path:
 
 ```ts
 const engine = create_engine({
@@ -353,8 +380,6 @@ Everything call-facing carries over, with the same provider name, the same prici
 - **`provider_options.anthropic` is raw wire format.** On the native transport, keys under `provider_options.anthropic` are Messages-API fields as Anthropic documents them (snake_case: `thinking`, `max_tokens`, `top_k`, `stop_sequences`, ...), shallow-merged last over the engine-computed request body. An explicit key beats every derived field, including the `thinking` and `output_config` that effort sets and the `max_tokens` default. Keys don't port verbatim from the `ai_sdk` transport, which uses `@ai-sdk/anthropic`'s camelCase spellings, so `budgetTokens` there is `thinking: { type: 'enabled', budget_tokens: n }` here. The merge is shallow and unreconciled: pass a whole `thinking` object, not a fragment, and combinations that the API rejects (say, `temperature` alongside thinking) are rejected by the API, not repaired by Fascicle.
 - **Auth headers are `x-api-key` plus `anthropic-version`.** OAuth isn't supported here, and that's `claude_cli` territory.
 - **Retry belongs to the engine.** 429 and 5xx (each honoring `retry-after`) and network failures are classified by the shared classifier and retried by the engine's retry policy, exactly as on the `ai_sdk` transport.
-
-The default transport stays `'ai_sdk'` until the native path has more production mileage behind it.
 
 ## `openai`
 
@@ -427,6 +452,8 @@ Pass a concrete model id like `gemini-2.5-pro` or `gemini-2.5-flash`, and your `
 
 ## `openrouter`
 
+`openrouter` runs on the native transport by default, which the section below it covers. This part is about `transport: 'ai_sdk'`, which goes through `@openrouter/ai-sdk-provider` and needs its peer:
+
 ```bash
 pnpm add ai @openrouter/ai-sdk-provider
 ```
@@ -436,6 +463,7 @@ const engine = create_engine({
   providers: {
     openrouter: {
       api_key: process.env.OPENROUTER_API_KEY!,
+      transport: 'ai_sdk',
       base_url: process.env.OPENROUTER_BASE_URL,
       http_referer: 'https://your-app.example.com', // sent as HTTP-Referer
       x_title: 'your-app',                           // sent as X-Title
@@ -456,7 +484,7 @@ Pass the full OpenRouter slug as `model` with `provider: 'openrouter'`, for exam
 
 ### `transport: 'native'`
 
-Set `transport: 'native'` to talk to OpenRouter's Chat Completions API directly over `fetch`, with no `@openrouter/ai-sdk-provider` peer. It rides the shared OpenAI-compatible core with the openrouter dialect: `Authorization: Bearer`, the optional `HTTP-Referer` / `X-Title` attribution headers (from `http_referer` / `x_title` on the init), `max_tokens` as the token-limit field, and OpenRouter's nested `reasoning: { effort }` from `effort`, with every level passed through as the `ai_sdk` transport sends it.
+The native transport is the default. It talks to OpenRouter's Chat Completions API directly over `fetch`, with no `@openrouter/ai-sdk-provider` peer. It rides the shared OpenAI-compatible core with the openrouter dialect: `Authorization: Bearer`, the optional `HTTP-Referer` / `X-Title` attribution headers (from `http_referer` / `x_title` on the init), `max_tokens` as the token-limit field, and OpenRouter's nested `reasoning: { effort }` from `effort`, with every level passed through as the `ai_sdk` transport sends it.
 
 ```ts
 const engine = create_engine({
@@ -628,6 +656,8 @@ No default pricing ships for Bedrock (ids are region- and profile-specific). Add
 
 ## `ollama`
 
+`ollama` runs on the native transport by default, which the section below it covers and which needs nothing beyond `fascicle`. This part is about `transport: 'ai_sdk'`, which goes through `ai-sdk-ollama` and needs its peer:
+
 ```bash
 pnpm add ai ai-sdk-ollama
 ```
@@ -637,7 +667,7 @@ Local only. Requires Ollama running and the model pulled. A model that isn't pul
 ```ts
 const engine = create_engine({
   providers: {
-    ollama: { base_url: process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434' },
+    ollama: { base_url: process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434', transport: 'ai_sdk' },
   },
 });
 
@@ -656,7 +686,7 @@ Tool-call salvage is on by default here, with a budget of 3, because a local run
 
 ### `transport: 'native'`
 
-Ollama's native transport targets its own `/api/chat` endpoint (NDJSON streaming), **not** the OpenAI-compatible core, because that endpoint exposes what the compat `/v1` tail hides: the `options` runtime bag (`num_predict`, `temperature`, `top_p`, and every other knob), `keep_alive`, and `think`. If you only want OpenAI-compatible behavior against Ollama, the [compat recipe](#openai-compatible-servers-the-compat-recipe) via the `openai` provider is the simpler path; go native here when you need those raw Ollama knobs.
+Ollama's native transport, the default, targets its own `/api/chat` endpoint (NDJSON streaming), **not** the OpenAI-compatible core, because that endpoint exposes what the compat `/v1` tail hides: the `options` runtime bag (`num_predict`, `temperature`, `top_p`, and every other knob), `keep_alive`, and `think`. If you only want OpenAI-compatible behavior against Ollama, the [compat recipe](#openai-compatible-servers-the-compat-recipe) via the `openai` provider is the simpler path; go native here when you need those raw Ollama knobs.
 
 ```ts
 const engine = create_engine({
@@ -679,16 +709,16 @@ const engine = create_engine({
 
 ## `lmstudio`
 
+LM Studio exposes an OpenAI-compatible server on a local port. `lmstudio` runs on the native transport by default, which the section below it covers. This part is about `transport: 'ai_sdk'`, which goes through `@ai-sdk/openai-compatible` and needs its peer:
+
 ```bash
 pnpm add ai @ai-sdk/openai-compatible
 ```
 
-LM Studio exposes an OpenAI-compatible server on a local port.
-
 ```ts
 const engine = create_engine({
   providers: {
-    lmstudio: { base_url: 'http://localhost:1234/v1' },
+    lmstudio: { base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' },
   },
 });
 
@@ -703,7 +733,7 @@ Same constraints as Ollama, so no API key, `base_url` required, no reasoning on 
 
 ### `transport: 'native'`
 
-Set `transport: 'native'` to talk to LM Studio's OpenAI-compatible server directly over `fetch`, with no `@ai-sdk/openai-compatible` peer. It rides the shared OpenAI-compatible core with the lmstudio dialect: **no auth**, `max_tokens` as the token-limit field, and **tolerant usage**. LM Studio often omits or approximates token counts, so the mapper zeroes the totals instead of throwing.
+The native transport is the default. It talks to LM Studio's OpenAI-compatible server directly over `fetch`, with no `@ai-sdk/openai-compatible` peer. It rides the shared OpenAI-compatible core with the lmstudio dialect: **no auth**, `max_tokens` as the token-limit field, and **tolerant usage**. LM Studio often omits or approximates token counts, so the mapper zeroes the totals instead of throwing.
 
 ```ts
 const engine = create_engine({
