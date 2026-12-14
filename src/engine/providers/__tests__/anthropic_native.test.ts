@@ -442,7 +442,7 @@ describe('build_messages_body', () => {
     expect(body).toEqual({
       model: 'claude-sonnet-5',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-      max_tokens: 4096,
+      max_tokens: 128000,
       system: 'be terse',
       temperature: 0.2,
       top_p: 0.9,
@@ -456,9 +456,9 @@ describe('build_messages_body', () => {
     ['xhigh', 36096],
     ['max', 68096],
   ] as const)(
-    'maps effort %s to adaptive thinking and output_config, max_tokens %i, and drops sampling params',
+    'maps effort %s to adaptive thinking and output_config, max_tokens %i on a model it has no ceiling for, and drops sampling params',
     (effort, max_tokens) => {
-      const body = build_messages_body(make_req({ effort, temperature: 0.2, top_p: 0.9 }))
+      const body = build_messages_body(make_req({ model_id: 'claude-next', effort, temperature: 0.2, top_p: 0.9 }))
       expect(body['thinking']).toStrictEqual({ type: 'adaptive', display: 'summarized' })
       expect(body['output_config']).toStrictEqual({ effort })
       expect(body['max_tokens']).toBe(max_tokens)
@@ -468,10 +468,39 @@ describe('build_messages_body', () => {
   )
 
   it('sends neither thinking nor output_config for effort none', () => {
-    const body = build_messages_body(make_req({ effort: 'none' }))
+    const body = build_messages_body(make_req({ model_id: 'claude-next', effort: 'none' }))
     expect(body).not.toHaveProperty('thinking')
     expect(body).not.toHaveProperty('output_config')
     expect(body['max_tokens']).toBe(4096)
+  })
+
+  it.each([
+    ['claude-sonnet-5-5', 128000],
+    ['claude-opus-5', 128000],
+    ['claude-haiku-5-5-20261001', 128000],
+    ['claude-fable-5-2', 128000],
+    ['claude-opus-4-8', 128000],
+    ['claude-opus-4-7', 128000],
+    ['claude-sonnet-4-6', 128000],
+    ['claude-opus-4-6', 128000],
+    ['claude-sonnet-4-5-20250929', 64000],
+    ['claude-opus-4-5', 64000],
+    ['claude-haiku-4-5', 64000],
+    ['claude-opus-4-1-20250805', 32000],
+    ['claude-sonnet-4-20250514', 64000],
+    ['claude-sonnet-4@20250514', 64000],
+    ['claude-opus-4-20250514', 32000],
+    ['claude-opus-4@20250514', 32000],
+    ['claude-3-5-haiku-20241022', 4096],
+    ['anthropic/claude-sonnet-4.5', 4096],
+    ['claude-sonnet-4', 4096],
+  ])('defaults max_tokens for %s to %i, the most its generation writes or 4096 for one it does not know', (model_id, max_tokens) => {
+    expect(build_messages_body(make_req({ model_id }))['max_tokens']).toBe(max_tokens)
+  })
+
+  it('adds no thinking room to a known ceiling, and lets an explicit max_tokens replace it', () => {
+    expect(build_messages_body(make_req({ model_id: 'claude-haiku-4-5', effort: 'max' }))['max_tokens']).toBe(64000)
+    expect(build_messages_body(make_req({ model_id: 'claude-haiku-4-5', max_tokens: 512 }))['max_tokens']).toBe(512)
   })
 
   it('treats an unset effort exactly as effort none', () => {
@@ -479,7 +508,7 @@ describe('build_messages_body', () => {
     const unset = build_messages_body(request)
     const none = build_messages_body(make_req({ effort: 'none', temperature: 0.2, top_p: 0.9 }))
     expect(unset).toStrictEqual(none)
-    expect(unset['max_tokens']).toBe(4096)
+    expect(unset['max_tokens']).toBe(128000)
     expect(unset).not.toHaveProperty('thinking')
     expect(unset).not.toHaveProperty('output_config')
   })
@@ -1176,7 +1205,7 @@ describe('create_anthropic_native_adapter', () => {
     expect(JSON.parse(call[1].body as string)).toEqual({
       model: 'claude-sonnet-5',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-      max_tokens: 4096,
+      max_tokens: 128000,
       system: 'be terse',
     })
     expect(result.text).toBe('Hello there')

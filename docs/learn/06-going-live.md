@@ -252,6 +252,10 @@ the role `system`:
       "content": [{ "type": "text", "text": "A baker made 24 muffins and packed them equally into 6 boxes. How many muffins are in each box?" }]
     }
   ],
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": { "name": "response", "schema": { "type": "object", "properties": { "a": { "type": "number" }, "b": { "type": "number" }, "op": { "type": "string", "enum": ["add", "subtract", "multiply", "divide"] } }, "required": ["a", "b", "op"], "additionalProperties": false }, "strict": false }
+  },
   "stream": true,
   "stream_options": { "include_usage": true }
 }
@@ -271,9 +275,12 @@ turns up, since every Anthropic request has to set it:
       "content": [{ "type": "text", "text": "A baker made 24 muffins and packed them equally into 6 boxes. How many muffins are in each box?" }]
     }
   ],
-  "max_tokens": 4096,
+  "max_tokens": 128000,
   "system": "solver/extract\nRead an arithmetic word problem and pull out the two numbers and the one\noperation that answers it. Use \"subtract\" when something is taken away and\n\"divide\" when something is shared out. Reply with JSON only, shaped\nlike this: {\"a\": 10, \"b\": 2, \"op\": \"subtract\"}\n\nYou must respond with a single JSON value that conforms to this JSON Schema:\n\n{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"},\"b\":{\"type\":\"number\"},\"op\":{\"type\":\"string\",\"enum\":[\"add\",\"subtract\",\"multiply\",\"divide\"]}},\"required\":[\"a\",\"b\",\"op\"],\"additionalProperties\":false}\n\nReturn ONLY the JSON value, with no markdown or commentary.",
-  "stream": true
+  "stream": true,
+  "output_config": {
+    "format": { "type": "json_schema", "schema": { "type": "object", "properties": { "a": { "type": "number" }, "b": { "type": "number" }, "op": { "type": "string", "enum": ["add", "subtract", "multiply", "divide"] } }, "required": ["a", "b", "op"], "additionalProperties": false } }
+  }
 }
 ```
 
@@ -282,6 +289,10 @@ went as a message with the role `user`, and your system prompt went word for
 word. The engine added an instruction to the end of it. That instruction spells
 out the schema that you gave `model_step` in JSON Schema, which is a standard
 way to write down a data shape, and that's how the model learns the field names.
+The schema goes a second time in a field of its own, `response_format` on
+OpenRouter and `output_config` on Anthropic. That one isn't for the model to
+read. It asks the provider to hold the reply to that shape while the model
+writes it.
 `"stream": true` asks the provider to send its reply a piece at a time, and the
 engine puts the pieces back together before the step hands you the answer. On
 OpenRouter, `stream_options` asks for the token counts at the end of the stream.

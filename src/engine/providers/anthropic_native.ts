@@ -56,9 +56,9 @@ import {
 
 /**
  * Effort level to the room native adds to its max_tokens default for
- * adaptive thinking. Neither transport sends these as a budget: native
- * sends `output_config.effort`, and the ai_sdk transport hands the level to
- * the SDK's `reasoning` option.
+ * adaptive thinking, on a model whose output ceiling it doesn't know. Neither
+ * transport sends these as a budget: native sends `output_config.effort`, and
+ * the ai_sdk transport hands the level to the SDK's `reasoning` option.
  */
 const ANTHROPIC_THINKING_BUDGETS: Record<EffortLevel, number> = {
   none: 0,
@@ -79,11 +79,51 @@ const ANTHROPIC_VERSION = '2023-06-01'
 const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1'
 
 /**
- * The Messages API requires max_tokens on every request. Thinking spends
- * from max_tokens, so with effort set the default rides on top of that
- * effort's budget-table value rather than being swallowed by it.
+ * The max_tokens default for a model whose output ceiling the table below
+ * doesn't hold. The Messages API requires max_tokens on every request, and
+ * thinking spends from it, so with effort set this default rides on top of
+ * that effort's budget-table value rather than being swallowed by it.
  */
 const DEFAULT_MAX_TOKENS = 4096
+
+/**
+ * The most each model generation can write, first match winning, as
+ * @ai-sdk/anthropic 4.0.96 lists them. A call that sets no max_tokens gets its
+ * model's ceiling, which is what that peer sends, so an app reads the same
+ * length of reply on either transport. Thinking spends from the same number
+ * and needs no room added to a ceiling.
+ */
+const MAX_OUTPUT_TOKENS: ReadonlyArray<readonly [generation: string | RegExp, max_tokens: number]> = [
+  ['claude-sonnet-5', 128_000],
+  ['claude-opus-5', 128_000],
+  ['claude-haiku-5-5', 128_000],
+  ['claude-fable-5', 128_000],
+  ['claude-opus-4-8', 128_000],
+  ['claude-opus-4-7', 128_000],
+  ['claude-sonnet-4-6', 128_000],
+  ['claude-opus-4-6', 128_000],
+  ['claude-sonnet-4-5', 64_000],
+  ['claude-opus-4-5', 64_000],
+  ['claude-haiku-4-5', 64_000],
+  ['claude-opus-4-1', 32_000],
+  [/claude-sonnet-4(?:-|@)/, 64_000],
+  [/claude-opus-4(?:-|@)/, 32_000],
+]
+
+/**
+ * The max_tokens a call that sets none sends: the model's output ceiling when
+ * the table holds its generation, and 4096 plus the effort's thinking room
+ * for any other model. A model the table doesn't know may take far less than
+ * a current one, and a number above its ceiling is a 400, so the small
+ * default is the one that always goes through.
+ */
+function default_max_tokens(model_id: string, effort: EffortLevel): number {
+  const known = MAX_OUTPUT_TOKENS.find(([generation]) =>
+    typeof generation === 'string' ? model_id.includes(generation) : generation.test(model_id),
+  )
+  // The `none` row is 0, so an unset effort and effort `none` get the bare default.
+  return known?.[1] ?? ANTHROPIC_THINKING_BUDGETS[effort] + DEFAULT_MAX_TOKENS
+}
 
 const STRUCTURED_OUTPUT_MODELS = [
   'claude-sonnet-5',
@@ -621,8 +661,7 @@ export function build_messages_body(req: TurnRequest): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: req.model_id,
     messages,
-    // The `none` row is 0, so an unset effort and effort `none` get the bare default.
-    max_tokens: req.max_tokens ?? ANTHROPIC_THINKING_BUDGETS[effort] + DEFAULT_MAX_TOKENS,
+    max_tokens: req.max_tokens ?? default_max_tokens(req.model_id, effort),
   }
   if (system_parts.length > 0) body['system'] = system_parts.join('\n\n')
   if (req.tools.length > 0) body['tools'] = to_anthropic_tools(req.tools)
