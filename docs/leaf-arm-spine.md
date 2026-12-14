@@ -260,4 +260,6 @@ anti-patterns:
 - [composition.md](./composition.md), the full primitive-by-primitive surface
 - [blueprint.md](./blueprint.md), the app architecture around the flow
   (engine seam, prompts, schemas, testing, enforcement rules)
+- [when-fascicle-earns-its-place.md](./when-fascicle-earns-its-place.md), for
+  whether a flow earns its place at all before you pick a layer
 - [api-reference.md](./api-reference.md), signatures at a glance

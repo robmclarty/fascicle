@@ -73,6 +73,8 @@ Two signals you've over-composed:
 
 Two signals you've under-composed. An `if`/`for` inside a step body that another pipeline might want to compose around (lift it to `branch` / `loop` and get spans, retry composability, and describability for free), and a hand-rolled fan-out with `Promise.all` that wants `map`'s concurrency cap.
 
+The decision that leads up to this table, meaning how to write the input and output contract before you pick a tier and when plain code beats every tier, is in [when-fascicle-earns-its-place.md](./when-fascicle-earns-its-place.md).
+
 ## The Standard Layout
 
 ```text

@@ -347,6 +347,7 @@ The canonical worked example is [examples/pr-improve/](./examples/pr-improve/), 
 ## Where to go next
 
 - [docs/blueprint.md](./docs/blueprint.md) is **the agent blueprint**, the standard architecture for an app (start here when you're building one)
+- [docs/when-fascicle-earns-its-place.md](./docs/when-fascicle-earns-its-place.md) is the honest test for when Fascicle earns its place and when plain code is the smaller answer
 - [docs/getting-started.md](./docs/getting-started.md) walks you through installing Fascicle and running your first flow
 - [docs/learn/](./docs/learn/README.md) is a course in sixteen short lessons that starts from a single step and ends with runs that wait for your yes and survive a restart, with notes written for your coding agent as well
 - [docs/what-a-harness-does.md](./docs/what-a-harness-does.md) explains what the program around a model does, from the request on the wire to the tool loop, the prompt cache, and the guards on its tools

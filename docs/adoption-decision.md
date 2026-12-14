@@ -244,6 +244,9 @@ is my bet that containment is cheaper than absorption over time.
   switch, and the per-provider capability matrix.
 - [blueprint.md](./blueprint.md) for the standard app architecture, once you decide
   to adopt.
+- [when-fascicle-earns-its-place.md](./when-fascicle-earns-its-place.md) for the
+  smaller decision inside a project: which layer earns its place, and when plain
+  code is the right answer.
 - [leaf-arm-spine.md](./leaf-arm-spine.md) for the three-layer shape that
   well-factored flows converge on, and the decision rules for each layer.
 - [SECURITY.md](../SECURITY.md) for the supply-chain posture and its honest residual
