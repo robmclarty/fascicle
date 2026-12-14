@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { json_schema_to_standard, to_json_schema, type ToolSchema } from '#schema'
 import type { AssistantContentPart, Message, ProviderInit, StreamChunk, Tool, TurnRequest } from '../../types.js'
 import {
   build_messages_body,
@@ -622,6 +623,168 @@ describe('build_messages_body', () => {
   })
 })
 
+describe('native structured output', () => {
+  function output_config_for(schema: ToolSchema, overrides: Partial<TurnRequest> = {}): unknown {
+    return build_messages_body(make_req({ effort: 'high', schema, ...overrides }))['output_config']
+  }
+
+  it('sends output_config.format beside effort in one object on a fit schema call', () => {
+    const schema = z.object({ city: z.string(), days: z.number().optional() })
+    expect(output_config_for(schema)).toStrictEqual({
+      effort: 'high',
+      format: { type: 'json_schema', schema: to_json_schema(schema, { strip_meta: true }) },
+    })
+  })
+
+  it('sends format without effort for effort none and for an unset effort', () => {
+    const schema = z.object({ city: z.string() })
+    const format = { type: 'json_schema', schema: to_json_schema(schema, { strip_meta: true }) }
+    expect(output_config_for(schema, { effort: 'none' })).toStrictEqual({ format })
+    const { effort: _effort, ...unset_request } = make_req({ effort: 'high', schema })
+    expect(build_messages_body(unset_request)['output_config']).toStrictEqual({ format })
+  })
+
+  it('keeps effort but sends no format with tools or without a schema', () => {
+    const schema = z.object({ city: z.string() })
+    expect(output_config_for(schema, { tools: [weather_tool] })).toStrictEqual({ effort: 'high' })
+    expect(build_messages_body(make_req({ effort: 'high' }))['output_config']).toStrictEqual({ effort: 'high' })
+  })
+
+  it('lets provider_options.anthropic.output_config replace the whole derived object', () => {
+    const body = build_messages_body(
+      make_req({
+        effort: 'high',
+        schema: z.object({ city: z.string() }),
+        provider_options: { anthropic: { output_config: { effort: 'low' } } },
+      }),
+    )
+    expect(body['output_config']).toStrictEqual({ effort: 'low' })
+  })
+
+  it.each(['claude-sonnet-4-0', 'claude-opus-4-0', 'claude-sonnet-6', 'some-unknown-model'])(
+    'keeps effort but omits format on unsupported or unknown model %s',
+    (model_id) => {
+      expect(output_config_for(z.object({ city: z.string() }), { model_id })).toStrictEqual({ effort: 'high' })
+    },
+  )
+
+  it('omits format when the request carries citations, while keeping effort', () => {
+    const messages: Message[] = [
+      { role: 'user', content: 'weather?' },
+      {
+        role: 'assistant',
+        content: [
+          {
+            type: 'text',
+            text: 'It is mild.',
+            provider_options: { anthropic: { citations: [{ type: 'char_location' }] } },
+          },
+        ],
+      },
+      { role: 'user', content: 'and tomorrow?' },
+    ]
+    expect(output_config_for(z.object({ city: z.string() }), { messages })).toStrictEqual({ effort: 'high' })
+  })
+
+  it('omits format when the request ends in an assistant prefill, while keeping effort', () => {
+    const messages: Message[] = [
+      { role: 'user', content: 'weather?' },
+      { role: 'assistant', content: '{"city":"' },
+    ]
+    expect(output_config_for(z.object({ city: z.string() }), { messages })).toStrictEqual({ effort: 'high' })
+  })
+
+  it.each([
+    ['loose', z.looseObject({ city: z.string() })],
+    ['record', z.record(z.string(), z.number())],
+    ['freeform', json_schema_to_standard({ type: 'object' })],
+    [
+      'pattern-keyed',
+      json_schema_to_standard({
+        type: 'object',
+        properties: {},
+        patternProperties: { '^x': { type: 'string' } },
+      }),
+    ],
+  ])('omits format for a %s object', (_name, schema) => {
+    expect(output_config_for(schema)).toStrictEqual({ effort: 'high' })
+  })
+
+  it('omits format above ten optional properties and admits the ten-property boundary', () => {
+    const optional_object = (count: number) =>
+      z.object(
+        Object.fromEntries(
+          Array.from({ length: count }, (_, index) => [`field_${index}`, z.string().optional()]),
+        ),
+      )
+    expect(output_config_for(optional_object(11))).toStrictEqual({ effort: 'high' })
+    expect(output_config_for(optional_object(10))).toMatchObject({
+      effort: 'high',
+      format: { type: 'json_schema' },
+    })
+  })
+
+  it.each([
+    ['oneOf', { oneOf: [{ type: 'string' }, { type: 'number' }] }],
+    ['not', { not: { type: 'string' } }],
+    ['minimum', { type: 'number', minimum: 0 }],
+    ['maximum', { type: 'number', maximum: 10 }],
+    ['exclusiveMinimum', { type: 'number', exclusiveMinimum: 0 }],
+    ['exclusiveMaximum', { type: 'number', exclusiveMaximum: 10 }],
+    ['multipleOf', { type: 'number', multipleOf: 2 }],
+    ['minLength', { type: 'string', minLength: 1 }],
+    ['maxLength', { type: 'string', maxLength: 10 }],
+    ['pattern', { type: 'string', pattern: '^x' }],
+    ['minItems above 1', { type: 'array', items: { type: 'string' }, minItems: 2 }],
+    ['maxItems', { type: 'array', items: { type: 'string' }, maxItems: 3 }],
+    ['uniqueItems', { type: 'array', items: { type: 'string' }, uniqueItems: true }],
+    ['minProperties', { type: 'object', properties: {}, minProperties: 1 }],
+    ['maxProperties', { type: 'object', properties: {}, maxProperties: 3 }],
+    ['an unsupported format', { type: 'string', format: 'rgb' }],
+    ['an external reference', { $ref: 'https://example.com/schema.json' }],
+    ['an unresolved reference', { $ref: '#/$defs/missing' }],
+  ])('omits format for %s', (_name, json) => {
+    expect(output_config_for(json_schema_to_standard(json))).toStrictEqual({ effort: 'high' })
+  })
+
+  it('omits format for a recursive local reference', () => {
+    const recursive = json_schema_to_standard({
+      $defs: {
+        node: {
+          type: 'object',
+          properties: { next: { $ref: '#/$defs/node' } },
+          required: ['next'],
+          additionalProperties: false,
+        },
+      },
+      $ref: '#/$defs/node',
+    })
+    expect(output_config_for(recursive)).toStrictEqual({ effort: 'high' })
+  })
+
+  it('admits a non-recursive local reference and harmless array keywords', () => {
+    const schema = json_schema_to_standard({
+      $defs: { city: { type: 'string' } },
+      type: 'object',
+      properties: {
+        city: { $ref: '#/$defs/city' },
+        previous: { type: 'array', items: { $ref: '#/$defs/city' }, minItems: 1, uniqueItems: false },
+      },
+      required: ['city', 'previous'],
+      additionalProperties: false,
+    })
+    expect(output_config_for(schema)).toMatchObject({ effort: 'high', format: { type: 'json_schema' } })
+  })
+
+  it('sends no format for a schema JSON Schema cannot express, or a validate-only vendor', () => {
+    expect(output_config_for(z.object({ when: z.coerce.date() }))).toStrictEqual({ effort: 'high' })
+    const validate_only = {
+      '~standard': { version: 1, vendor: 'validate-only', validate: (value: unknown) => ({ value }) },
+    } as unknown as ToolSchema
+    expect(output_config_for(validate_only)).toStrictEqual({ effort: 'high' })
+  })
+})
+
 describe('prompt caching through the engine on the native transport', () => {
   const tool: Tool = { ...weather_tool, execute: () => 'sunny' }
 
@@ -947,14 +1110,13 @@ describe('create_anthropic_native_adapter', () => {
     expect(() => create_anthropic_native_adapter({ api_key: '' })).toThrow(engine_config_error)
   })
 
-  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
+  it('claims text, tools, schema, structured_output, streaming, reasoning, and image_input', () => {
     const adapter = create_anthropic_native_adapter({ api_key: 'sk-test' })
     expect(adapter.kind).toBe('native')
     expect(adapter.name).toBe('anthropic')
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'structured_output', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    expect(adapter.supports('structured_output')).toBe(false)
   })
 
   it('sends an image part through the engine as a base64 image block', async () => {

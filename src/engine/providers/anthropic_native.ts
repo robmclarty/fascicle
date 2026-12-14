@@ -11,9 +11,10 @@
  *
  * Selected via `transport: 'native'` on the anthropic provider init. The
  * adapter name stays 'anthropic' so DEFAULT_PRICING keys and UsageTotals
- * fields keep working across transports. Schema requests ride the engine's
- * prompt + parse + repair loop, so `TurnRequest.schema` is intentionally
- * unread. Streaming hand-rolls the SSE parse; the aggregator rebuilds the
+ * fields keep working across transports. A fit schema on a supported model
+ * goes out as `output_config.format` beside the prompt instruction and the
+ * engine's parse + repair loop; an unfit schema or request context stays on
+ * prompt and repair alone. Streaming hand-rolls the SSE parse; the aggregator rebuilds the
  * non-stream payload shape and feeds it through the same
  * parse_messages_response, so streamed and non-streamed results are equal by
  * construction rather than by parallel code paths.
@@ -38,6 +39,7 @@ import {
   provider_error,
 } from '../errors.js'
 import {
+  constrained_schema,
   consume_framed_stream,
   invoke_http_turn,
   network_failure,
@@ -82,6 +84,302 @@ const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1'
  * effort's budget-table value rather than being swallowed by it.
  */
 const DEFAULT_MAX_TOKENS = 4096
+
+const STRUCTURED_OUTPUT_MODELS = [
+  'claude-sonnet-5',
+  'claude-opus-5',
+  'claude-haiku-5-5',
+  'claude-fable-5',
+  'claude-opus-4-8',
+  'claude-opus-4-7',
+  'claude-sonnet-4-6',
+  'claude-opus-4-6',
+  'claude-sonnet-4-5',
+  'claude-opus-4-5',
+  'claude-haiku-4-5',
+  'claude-opus-4-1',
+] as const
+
+const UNSUPPORTED_SCHEMA_KEYS = new Set([
+  'oneOf',
+  'not',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'maxItems',
+  'minProperties',
+  'maxProperties',
+])
+
+const SUPPORTED_STRING_FORMATS = new Set([
+  'date-time',
+  'time',
+  'date',
+  'duration',
+  'email',
+  'hostname',
+  'uri',
+  'ipv4',
+  'ipv6',
+  'uuid',
+])
+
+const SCHEMA_DATA_KEYS = new Set(['const', 'default', 'enum', 'examples'])
+const SCHEMA_SLOTS = [
+  'additionalProperties',
+  'additionalItems',
+  'contains',
+  'else',
+  'if',
+  'items',
+  'not',
+  'propertyNames',
+  'then',
+] as const
+const SCHEMA_LISTS = ['allOf', 'anyOf', 'oneOf', 'prefixItems'] as const
+const SCHEMA_MAPS = ['$defs', 'definitions', 'dependentSchemas', 'patternProperties', 'properties'] as const
+const MAX_OPTIONAL_PROPERTIES = 10
+
+type SchemaFit = { optional_properties: number; fits: boolean }
+
+/**
+ * Whether the model generation is one the installed Anthropic peer marks as
+ * supporting native structured output. An unknown generation stays off, even
+ * though the peer's own fallback is optimistic, so an older model keeps the
+ * prompt-and-repair call that already works.
+ */
+function supports_structured_output_model(model_id: string): boolean {
+  return STRUCTURED_OUTPUT_MODELS.some((generation) => model_id.includes(generation))
+}
+
+/**
+ * Resolve a local JSON Pointer against the schema's root. A non-local pointer
+ * or a malformed escape resolves to undefined, which the fit walk refuses.
+ */
+function resolve_schema_pointer(root: Record<string, unknown>, pointer: string): unknown {
+  if (pointer === '#') return root
+  if (!pointer.startsWith('#/')) return undefined
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(pointer.slice(2))
+  } catch {
+    return undefined
+  }
+  let current: unknown = root
+  for (const raw_segment of decoded.split('/')) {
+    const segment = raw_segment.replace(/~1/g, '/').replace(/~0/g, '~')
+    if (Array.isArray(current)) current = current[Number(segment)]
+    else if (is_record(current)) current = current[segment]
+    else return undefined
+  }
+  return current
+}
+
+/**
+ * Collect local references reachable from one schema node. Definition bags
+ * are entered only when a reference resolves into them, and data-valued keys
+ * are skipped so a `$ref` string inside an enum or example is not a schema
+ * reference.
+ */
+function collect_local_references(node: unknown, references: string[] = []): string[] {
+  if (Array.isArray(node)) {
+    for (const item of node) collect_local_references(item, references)
+    return references
+  }
+  if (!is_record(node)) return references
+  for (const [key, value] of Object.entries(node)) {
+    if (key === '$ref') {
+      if (typeof value === 'string' && value.startsWith('#')) references.push(value)
+    } else if (key !== '$defs' && key !== 'definitions' && !SCHEMA_DATA_KEYS.has(key)) {
+      collect_local_references(value, references)
+    }
+  }
+  return references
+}
+
+/**
+ * Whether any chain of local references returns to a pointer already being
+ * visited. Anthropic rejects such a schema instead of decoding to it.
+ */
+function has_recursive_reference(schema: Record<string, unknown>): boolean {
+  const visiting = new Set<string>()
+  const visited = new Set<string>()
+  const visit = (pointer: string): boolean => {
+    if (visiting.has(pointer)) return true
+    if (visited.has(pointer)) return false
+    const target = resolve_schema_pointer(schema, pointer)
+    if (target === undefined) return false
+    visiting.add(pointer)
+    const recursive = collect_local_references(target).some(visit)
+    visiting.delete(pointer)
+    visited.add(pointer)
+    return recursive
+  }
+  return visit('#')
+}
+
+/**
+ * Whether an object is open or pattern-keyed. Structured output closes open
+ * objects, which would silently discard map data instead of preserving the
+ * caller's schema.
+ */
+function open_object(node: Record<string, unknown>): boolean {
+  const additional = node['additionalProperties']
+  if (additional === true || is_record(additional)) return true
+  const patterns = node['patternProperties']
+  if (is_record(patterns) && Object.keys(patterns).length > 0) return true
+  const type = node['type']
+  const object_type = type === 'object' || (Array.isArray(type) && type.includes('object'))
+  return object_type && node['properties'] === undefined && additional !== false
+}
+
+/**
+ * Whether one schema node carries only keywords Anthropic can constrain
+ * without rejection or loss. Child nodes are the walker's responsibility.
+ */
+function supported_schema_node(node: Record<string, unknown>): boolean {
+  for (const key of UNSUPPORTED_SCHEMA_KEYS) {
+    if (node[key] !== undefined) return false
+  }
+  const min_items = node['minItems']
+  if (typeof min_items === 'number' && min_items > 1) return false
+  if (node['uniqueItems'] === true) return false
+  const format = node['format']
+  if (typeof format === 'string' && !SUPPORTED_STRING_FORMATS.has(format)) return false
+  return !open_object(node)
+}
+
+/**
+ * Count an object node's optional properties, with a missing required list
+ * making every declared property optional.
+ */
+function optional_property_count(node: Record<string, unknown>): number {
+  const properties = node['properties']
+  if (!is_record(properties)) return 0
+  const required = new Set(Array.isArray(node['required']) ? node['required'] : [])
+  return Object.keys(properties).filter((name) => !required.has(name)).length
+}
+
+/**
+ * Resolve and walk one `$ref`, caching the result by pointer. A non-local or
+ * unresolved reference is unfit because Anthropic cannot be sent a schema the
+ * walk cannot inspect.
+ */
+function referenced_schema_fit(
+  reference: unknown,
+  root: Record<string, unknown>,
+  reference_fits: Map<string, SchemaFit>,
+): SchemaFit {
+  if (typeof reference !== 'string' || !reference.startsWith('#')) {
+    return { optional_properties: 0, fits: false }
+  }
+  const cached = reference_fits.get(reference)
+  if (cached !== undefined) return cached
+  const target = resolve_schema_pointer(root, reference)
+  const fit = target === undefined
+    ? { optional_properties: 0, fits: false }
+    : schema_fit(target, root, reference_fits)
+  reference_fits.set(reference, fit)
+  return fit
+}
+
+/**
+ * Visit every nested schema position, including definition bags and tuple
+ * items. Data-valued keys are absent by construction from this list.
+ */
+function visit_schema_children(
+  node: Record<string, unknown>,
+  visit: (child: unknown) => void,
+): void {
+  for (const key of SCHEMA_SLOTS) {
+    const value = node[key]
+    if (Array.isArray(value)) value.forEach(visit)
+    else if (value !== undefined) visit(value)
+  }
+  for (const key of SCHEMA_LISTS) {
+    const value = node[key]
+    if (Array.isArray(value)) value.forEach(visit)
+  }
+  for (const key of SCHEMA_MAPS) {
+    const value = node[key]
+    if (is_record(value)) Object.values(value).forEach(visit)
+  }
+}
+
+/**
+ * Walk one composed schema and count its optional properties while rejecting
+ * every keyword Anthropic refuses or would have to strip. References are
+ * resolved against the root and cached per pointer, with each use still
+ * counting its optional properties as the peer's fit walk does.
+ */
+function schema_fit(
+  node: unknown,
+  root: Record<string, unknown>,
+  reference_fits: Map<string, SchemaFit>,
+): SchemaFit {
+  const stats: SchemaFit = { optional_properties: 0, fits: true }
+  if (typeof node === 'boolean' || !is_record(node)) return stats
+  if (!supported_schema_node(node)) return { optional_properties: 0, fits: false }
+  const add = (child: unknown): void => {
+    const child_fit = schema_fit(child, root, reference_fits)
+    stats.optional_properties += child_fit.optional_properties
+    stats.fits &&= child_fit.fits
+  }
+
+  const reference = node['$ref']
+  if (reference !== undefined) {
+    const referenced = referenced_schema_fit(reference, root, reference_fits)
+    stats.optional_properties += referenced.optional_properties
+    stats.fits &&= referenced.fits
+  }
+
+  stats.optional_properties += optional_property_count(node)
+  visit_schema_children(node, add)
+  return stats
+}
+
+/**
+ * The schema Anthropic can constrain without a 400 or a lossy decode, or
+ * undefined when this call stays on prompt and repair. Tools and emission
+ * failure are settled by the shared gate; this adapter adds its model,
+ * request-context, recursion, open-object, optional-count, and keyword gates.
+ */
+function anthropic_constrained_schema(
+  req: TurnRequest,
+  messages: ReadonlyArray<AnthropicMessage>,
+): Record<string, unknown> | undefined {
+  if (!supports_structured_output_model(req.model_id)) return undefined
+  if (messages.at(-1)?.role === 'assistant') return undefined
+  const cited = messages.some((message) =>
+    message.content.some((block) => block.type === 'text' && block.citations !== undefined),
+  )
+  if (cited) return undefined
+  const schema = constrained_schema(req)
+  if (schema === undefined || has_recursive_reference(schema)) return undefined
+  const fit = schema_fit(schema, schema, new Map())
+  return fit.fits && fit.optional_properties <= MAX_OPTIONAL_PROPERTIES ? schema : undefined
+}
+
+/**
+ * Derive the request's single output_config object, keeping effort beside a
+ * fit schema's format. An empty result leaves the top-level key absent.
+ */
+function anthropic_output_config(
+  req: TurnRequest,
+  messages: ReadonlyArray<AnthropicMessage>,
+  effort: EffortLevel,
+): Record<string, unknown> {
+  const output_config: Record<string, unknown> = {}
+  if (effort !== 'none') output_config['effort'] = effort
+  const schema = anthropic_constrained_schema(req, messages)
+  if (schema !== undefined) output_config['format'] = { type: 'json_schema', schema }
+  return output_config
+}
 
 /**
  * A block this adapter carries back as it arrived without reading it: a
@@ -287,10 +585,31 @@ export function to_anthropic_tools(
 }
 
 /**
+ * Derive the top-level fields effort controls. Sampling applies only without
+ * thinking, since the API rejects temperature and top_p alongside it.
+ */
+function effort_fields(req: TurnRequest, effort: EffortLevel): Record<string, unknown> {
+  if (effort !== 'none') {
+    // Every model from Claude 4.6 on takes adaptive thinking, and from 4.7 on
+    // refuses the `enabled` budget, so the adapter sends adaptive without
+    // reading the model id; an older model's caller passes a budget through
+    // provider_options.anthropic.thinking instead. The two effort scales match
+    // one for one. The summary is asked for only here, since a `thinking`
+    // field with effort `none` would turn thinking on for 4.6 to 4.8.
+    return { thinking: { type: 'adaptive', display: 'summarized' } }
+  }
+  const fields: Record<string, unknown> = {}
+  // This matches the @ai-sdk/anthropic backend, which strips the same params.
+  if (req.temperature !== undefined) fields['temperature'] = req.temperature
+  if (req.top_p !== undefined) fields['top_p'] = req.top_p
+  return fields
+}
+
+/**
  * Build the Messages-API request body for one turn: mapped messages and
- * tools, effort as adaptive thinking plus `output_config.effort`, the
- * required max_tokens default, and the `provider_options.anthropic` wire
- * passthrough merged last.
+ * tools, effort as adaptive thinking plus `output_config.effort`, a fit
+ * schema beside it as `output_config.format`, the required max_tokens
+ * default, and the `provider_options.anthropic` wire passthrough merged last.
  */
 export function build_messages_body(req: TurnRequest): Record<string, unknown> {
   const effort = req.effort ?? 'none'
@@ -308,22 +627,9 @@ export function build_messages_body(req: TurnRequest): Record<string, unknown> {
   if (system_parts.length > 0) body['system'] = system_parts.join('\n\n')
   if (req.tools.length > 0) body['tools'] = to_anthropic_tools(req.tools)
   if (req.stream) body['stream'] = true
-  if (effort === 'none') {
-    // The API rejects temperature/top_p alongside thinking, so sampling
-    // params apply only with effort unset or `none` (parity with the
-    // @ai-sdk/anthropic backend, which strips them the same way).
-    if (req.temperature !== undefined) body['temperature'] = req.temperature
-    if (req.top_p !== undefined) body['top_p'] = req.top_p
-  } else {
-    // Every model from Claude 4.6 on takes adaptive thinking, and from 4.7 on
-    // refuses the `enabled` budget, so the adapter sends adaptive without
-    // reading the model id; an older model's caller passes a budget through
-    // provider_options.anthropic.thinking instead. The two effort scales match
-    // one for one. The summary is asked for only here, since a `thinking`
-    // field with effort `none` would turn thinking on for 4.6 to 4.8.
-    body['thinking'] = { type: 'adaptive', display: 'summarized' }
-    body['output_config'] = { effort }
-  }
+  Object.assign(body, effort_fields(req, effort))
+  const output_config = anthropic_output_config(req, messages, effort)
+  if (Object.keys(output_config).length > 0) body['output_config'] = output_config
   // One top-level cache_control turns on Anthropic's automatic caching, which
   // puts the breakpoint on the request's last cacheable block and moves it
   // forward as the conversation grows.
@@ -882,12 +1188,13 @@ async function consume_sse_response(response: Response, req: TurnRequest): Promi
   )
 }
 
-// 'structured_output' is intentionally absent: schema requests ride the
-// prompt + parse + repair loop instead of constrained decoding.
+// 'structured_output' is declared because a fit schema on a supported model
+// goes out as output_config.format. Less capable calls keep prompt + repair.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
+  'structured_output',
   'streaming',
   'reasoning',
   'image_input',
