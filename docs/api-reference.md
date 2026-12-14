@@ -227,9 +227,9 @@ Full shape in [configuration.md](./configuration.md#generate-options).
 | Field | Meaning |
 | --- | --- |
 | `model`, `provider` | which model / which transport |
-| `prompt` | `string \| Message[]` |
+| `prompt` | `string \| Message[]`; a user content part can be text or an image as bytes, bare base64, a data URL, or an `http(s)` URL (see [Sending an Image](./providers.md#sending-an-image)) |
 | `system` | system prompt |
-| `schema` | any Standard Schema (zod, ArkType, Valibot, ...); structured output with repair passes |
+| `schema` | any Standard Schema (zod, ArkType, Valibot, ...); structured output with repair passes, plus constrained decoding on a native provider whose model, schema, and request support it (see [providers](./providers.md#capability-matrix)) |
 | `tools` | agentic tool surface (`Tool[]`); `define_tool` types a tool's input, a tool may set `ends_turn: true` to end the loop on a successful call, and a tool that changes nothing may set `read_only: true` to keep its calls out of `max_tool_calls_per_step` |
 | `effort` | unset keeps the provider's default, `'none'` asks for thinking off, and `'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max'` select a level, translated per provider |
 | `abort`, `trajectory`, `on_chunk` | cancellation, observation, streaming |

@@ -67,7 +67,7 @@ Both transports run the same loop, so your flow does not change. What changes is
 | You want | Pick | Why |
 | --- | --- | --- |
 | The fewest packages to install | `native` | No `ai` and no `@ai-sdk/*` package, only `fetch`. |
-| Images sent to the model | `ai_sdk` | No native transport claims `image_input`. |
+| Images sent to the model | either | Every native transport maps the part, and the loaded model decides whether it can read it. |
 | A provider that has no native transport (`google`, `bedrock`) | `ai_sdk` | It is the only transport there. |
 | Prompt caching on Anthropic with the fewest moving parts | either | Both declare `'with_tools'` and send the same `cache_control`. |
 | The raw wire format on your own options (`provider_options`) | `native` | You see the exact fields that go out, and `capture: 'wire'` records the body. |
@@ -142,30 +142,69 @@ Fascicle uses the AI SDK strictly as a single-turn provider layer, so every AI S
 | Provider            | text | tools | schema | streaming | image_input | reasoning |
 | ------------------- | ---- | ----- | ------ | --------- | ----------- | --------- |
 | anthropic           | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| anthropic (native)  | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| anthropic (native)  | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openai              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| openai (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| openai (native)     | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | google              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openrouter          | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| openrouter (native) | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| openrouter (native) | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | bedrock             | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| ollama (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| ollama (native)     | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | lmstudio            | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
-| lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
+| lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | claude_cli          | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 
 Call `supports(capability)` on any adapter and you get this table back. Four things are worth reading off it.
 
-**No native transport claims `image_input`.** An image part sent on a native transport throws `provider_capability_error`. If you need vision, use `transport: 'ai_sdk'`. Every provider that has a native transport also claims `image_input` on its `ai_sdk` transport and forwards the part.
+**Every native transport claims `image_input`.** Each one maps an image part onto its own wire instead of throwing before the request. [Sending an Image](#sending-an-image) shows the four input shapes and what each wire sends. The model still decides whether it can read the image, and a refusal becomes `provider_capability_error` (see [Refused Images](#refused-images)).
 
 **On `ollama` and `lmstudio`, the claim covers the transport and not the model.** The model you loaded decides whether it can read the image. A model without vision answers with an error of its own, and the engine turns that into a `provider_capability_error` after one attempt (see [Refused Images](#refused-images)).
 
 **The OpenAI-compatible core forwards a defined effort level.** That core serves `openai`, `openrouter`, and `lmstudio` on native, so those three report `reasoning` on native even where their `ai_sdk` row does not. A model that does not reason, a local one included, drops the field on the server. `ollama` also claims `reasoning` on both transports now that each one maps effort onto the daemon's `think` field.
 
-**The table leaves out `structured_output`.** That capability means the provider constrains decoding to your schema. Every provider satisfies `schema`, through the engine's prompt, parse, and repair loop when the provider cannot constrain the decode. No native transport claims `structured_output`, so a schema request there always rides the repair loop.
+**The table leaves out `structured_output`.** That capability means the provider constrains decoding to your schema. Every provider satisfies `schema`, through the engine's prompt, parse, and repair loop when the provider cannot constrain the decode. All five native transports now declare `structured_output` and send the schema on a call without tools. The prompt and repair loop still stay in place, and a schema or request that misses a provider's limits uses that loop alone. Each native section below names its field and its limits.
 
 The `reasoning` column says that a provider takes `effort`. Seeing what the model reasoned is a separate matter. `openrouter` and `anthropic` on native stream it to `on_chunk` as `reasoning` chunks whenever the model sends some text, the way the `ai_sdk` transport does, and inside a tool loop they send it back to the model with the next request (see [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop)). `openai` and `lmstudio` native stream a `delta.reasoning` string as `reasoning` chunks when the server sends one, which Ollama's `/v1` endpoint does for a thinking model and OpenAI's own API doesn't. They keep none of it on the turn and send none of it back, and a response that isn't streamed carries no reasoning. `ollama` native streams the daemon's `message.thinking` as `reasoning` chunks and sends none of it back.
+
+## Sending an Image
+
+A user message's `content` array takes image parts beside its text parts. The `image` field accepts bytes as a `Uint8Array`, a bare base64 string, a data URL, or an `http(s)` URL. Bare base64 is also the shape that MCP sampling and a captured turn's replay carry. Set `media_type` when you know it; otherwise Fascicle reads PNG, JPEG, GIF, or WebP from the first bytes and throws `engine_config_error` for a format it can't identify.
+
+```ts
+import { readFileSync } from 'node:fs';
+
+const bytes = readFileSync('./chart.png');
+const base64 = bytes.toString('base64');
+const images = [
+  { type: 'image', image: bytes },
+  { type: 'image', image: base64 },
+  { type: 'image', image: `data:image/png;base64,${base64}` },
+  { type: 'image', image: 'https://example.com/chart.png' },
+];
+
+await engine.generate({
+  model: 'your-vision-model',
+  prompt: [{ role: 'user', content: [{ type: 'text', text: 'Read this chart.' }, ...images] }],
+});
+```
+
+Each native wire keeps the image in its own shape. The `ai_sdk` transport forwards the part to its provider package.
+
+| Native transport | Bytes, bare base64, or a data URL | An `http(s)` URL |
+| --- | --- | --- |
+| `anthropic` | An `image` block with a `base64` source and its media type | An `image` block with a `url` source |
+| `openai`, `openrouter`, `lmstudio` | An `image_url` part whose URL is a data URL | An `image_url` part with the URL unchanged |
+| `ollama` | Base64 in the message's `images` array, with no data-URL prefix | Refused with `provider_capability_error` |
+
+Native Ollama doesn't fetch an image URL, since that would add a network call you didn't ask for. Fetch it yourself and pass the bytes instead:
+
+```ts
+const response = await fetch(image_url);
+const image = new Uint8Array(await response.arrayBuffer());
+```
+
+Fascicle does no resizing, re-encoding, or format conversion. Your bytes go out as they came, and the provider's own size limits and server-side downscaling apply. Shrink an image before the call when your app needs a smaller one.
 
 ## Provider by Feature
 
@@ -173,13 +212,13 @@ Use this table when you are choosing a provider and want to see what each one ne
 
 | Provider | Needs a peer | Vision | Reasoning (`effort`) | Salvage on by default | Prompt caching | Reports its own cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic` | `ai_sdk` only | `ai_sdk` only | yes | no | `'with_tools'` | no |
-| `openai` | `ai_sdk` only | `ai_sdk` only | yes | no | `'automatic'` | no |
+| `anthropic` | `ai_sdk` only | yes | yes | no | `'with_tools'` | no |
+| `openai` | `ai_sdk` only | yes | yes | no | `'automatic'` | no |
 | `google` | yes | yes | yes | no | `'automatic'` | no |
-| `openrouter` | `ai_sdk` only | `ai_sdk` only | yes | no | `'opt_in'` on `native`, none on `ai_sdk` | `native` only |
+| `openrouter` | `ai_sdk` only | yes | yes | no | `'opt_in'` on `native`, none on `ai_sdk` | `native` only |
 | `bedrock` | yes | yes | yes | no | `'opt_in'` | no |
-| `ollama` | `ai_sdk` only | `ai_sdk` only (the model decides) | yes | yes, budget 3 | none | no |
-| `lmstudio` | `ai_sdk` only | `ai_sdk` only (the model decides) | native only | yes, budget 3 | none | no |
+| `ollama` | `ai_sdk` only | yes (the model decides) | yes | yes, budget 3 | none | no |
+| `lmstudio` | `ai_sdk` only | yes (the model decides) | native only | yes, budget 3 | none | no |
 | `claude_cli` | none | no | yes | not applicable | the CLI caches itself | yes |
 
 "Salvage" means pulling a tool call out of the model's text when the model wrote it there instead of returning it properly (see [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability)). "Needs a peer" means an npm package you install yourself. The `claude_cli` row follows its own rules, so read [cli.md](./cli.md) before you count on it.
@@ -188,7 +227,7 @@ Use this table when you are choosing a provider and want to see what each one ne
 
 Sometimes you send an image to a model that cannot read one. Local runtimes are the usual case, since the model you loaded decides. The server answers with an error such as `image input is not supported` or `does not support images`, and the status may be a 500.
 
-A `native` transport never gets that far, because it refuses an image with `image_input_error` before it sends the request. On the `ai_sdk` transport the engine recognizes those messages. It throws `provider_capability_error` after the first attempt instead of retrying, because the same request would fail the same way. The error message reads:
+On either transport the engine runs the same check for refusal phrasings such as `image input is not supported` and `does not support images`. It knows those phrasings, not every wording every server can choose. A match throws `provider_capability_error` after the first attempt instead of retrying, because the same request would fail the same way. An unfamiliar wording keeps the ordinary error classification and retry policy. The capability error message reads:
 
 ```text
 provider 'ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part
@@ -302,8 +341,8 @@ const engine = create_engine({
 
 Everything call-facing carries over, with the same provider name, the same pricing keys, the same effort levels, the same usage fields, and streamed results equal non-streamed results for the same input. Differences to know about:
 
-- **No image input.** `image_input` is unsupported on the native transport in v1.
-- **Schema always rides the repair loop.** The native adapter doesn't claim `structured_output`, so your `schema` requests are satisfied by the engine's prompt + parse + repair path, which is provider-neutral and usually sufficient.
+- **Image input maps to Messages blocks.** Bytes, bare base64, and a data URL become an `image` block with a `base64` source, and an `http(s)` URL becomes a `url` source. See [Sending an Image](#sending-an-image).
+- **A fit schema constrains decoding.** A call without tools sends `output_config.format: { type: 'json_schema', schema }` beside any derived `output_config.effort`, and the adapter declares `structured_output`. The prompt instruction and the engine's validation and repair stay in place. The model must be a generation that `@ai-sdk/anthropic` marks as supporting native structured output, so Claude 4.0 and unknown generations stay on prompt and repair. Citations and an assistant prefill also stay there, as does a schema that can't become JSON Schema. Recursive or unresolved references, `oneOf`, `not`, numeric and string-length constraints, `pattern`, an unsupported string format, `minItems` above 1, `maxItems`, `uniqueItems`, object-property constraints, open or pattern-keyed objects, and more than ten optional properties all leave `effort` in place but omit `format`. A passthrough `provider_options.anthropic.output_config` replaces the whole derived object.
 - **Effort is adaptive thinking.** `low` through `max` become `thinking: { type: 'adaptive', display: 'summarized' }` and `output_config: { effort }`. Unset and `'none'` send neither field, and sampling parameters apply in either case. A model older than Claude 4.6 takes a budget through `provider_options.anthropic.thinking` instead (see [Effort Translation](#effort-translation)).
 - **Thinking blocks go back as they came.** Each `thinking` and `redacted_thinking` block becomes a reasoning part, with its signature or its data under the keys that `@ai-sdk/anthropic` uses (`signature` and `redactedData` under `anthropic`), so a transcript moves between Anthropic's two transports. Inside a tool loop each block goes back with the next request, unmodified and in its place.
 - **Blocks it doesn't read go back as they came.** A server tool's call and result (`server_tool_use`, `web_search_tool_result`, and the like), and any block type the adapter doesn't know, become an `opaque` part that holds the block whole under `provider_options.anthropic.block`, and the next request sends the block back unchanged and in its place. A streamed opaque block starts from its `content_block_start` payload, takes its `input` from the deltas that spell it out, and dispatches no chunk. Every other transport skips an opaque part. Today you reach server tools only by setting `tools` through `provider_options.anthropic`, so what this buys is a transcript that keeps the server tool's state. For a search that runs in your own process instead, on every provider that the tool loop drives, see [web.md](./web.md).
@@ -358,8 +397,8 @@ const engine = create_engine({
 
 Everything call-facing carries over, with the same provider name, the same pricing keys, the same effort levels, the same usage fields, and streamed results equal non-streamed results. Differences and knobs:
 
-- **No image input.** `image_input` is unsupported on the native transport in v1.
-- **Schema always rides the repair loop.** The native adapter doesn't claim `structured_output`, so your `schema` requests are satisfied by the engine's prompt + parse + repair path.
+- **Image input maps to `image_url` parts.** Bytes, bare base64, and a data URL go out as a data URL, and an `http(s)` URL goes out unchanged. See [Sending an Image](#sending-an-image).
+- **A schema can constrain decoding.** A call without tools sends `response_format: { type: 'json_schema', json_schema: { name: 'response', schema, strict: false } }`, and the adapter declares `structured_output`. `strict` stays false because strict mode wants every property required. A call with tools or a schema that can't become JSON Schema sends no field and stays on prompt and repair, and a passthrough `provider_options.openai.response_format` replaces the derived field. The model must support this Chat Completions field.
 - **`provider_options.openai` is raw wire format.** On the native transport, keys under `provider_options.openai` are Chat Completions fields exactly as OpenAI documents them (**snake_case**: `reasoning_effort`, `max_completion_tokens`, `top_p`, `stop`, `logprobs`, `response_format`, ...), shallow-merged last over the engine-computed body, so an explicit key beats every derived field (the effort-derived `reasoning_effort`, the token limit, sampling params). Keys do **not** port from the `ai_sdk` transport, which uses `@ai-sdk/openai`'s camelCase spellings: `reasoningEffort` there is `reasoning_effort` here, and the SDK's `maxOutputTokens` is `max_completion_tokens` on the wire. The merge is shallow and unreconciled: pass whole objects, and combinations that the API rejects are rejected by the API, not repaired by Fascicle.
 - **Retry belongs to the engine.** 429 and 5xx (each honoring `Retry-After`) and network failures, undici's timeout and socket codes included, are classified by the shared classifier and retried by the engine's policy, exactly as on `ai_sdk`. A 401 throws `provider_auth_error` without a retry, as it does on `ai_sdk`, and its message names the key to check.
 
@@ -434,7 +473,8 @@ const engine = create_engine({
 
 Same provider name, pricing keys, usage fields, and streamed-equals-non-streamed guarantee as the `ai_sdk` transport. Differences and knobs:
 
-- **No image input**, and **schema always rides the repair loop** (no `structured_output`), as on every native transport.
+- **Image input maps to `image_url` parts.** Bytes, bare base64, and a data URL go out as a data URL, and an `http(s)` URL goes out unchanged. See [Sending an Image](#sending-an-image).
+- **A schema can constrain decoding.** A call without tools sends the same `response_format` shape as `openai` native, with `strict: false`, and the adapter declares `structured_output`. A call with tools or a schema that can't become JSON Schema sends none and stays on prompt and repair. Whether the upstream honors the field depends on the model. A model that ignores it keeps today's prompt-and-repair behavior, and one that refuses it can drop the field with `provider_options.openrouter.response_format: undefined` or run on `transport: 'ai_sdk'`. A passthrough `response_format` replaces the derived field.
 - **`provider_options.openrouter` is raw wire format.** Keys are OpenRouter Chat Completions fields exactly as documented (**snake_case**: `reasoning`, `max_tokens`, `top_p`, `provider`, `models`, `transforms`, ...), shallow-merged last over the engine-computed body. Effort arrives as the **nested** `reasoning: { effort: 'high' }` object on both transports, and the shallow merge replaces it whole, so to override reasoning on native, pass the whole `reasoning` object.
 - **Reasoning streams, and it goes back.** Each `reasoning_details` entry that OpenRouter sends streams its text to `on_chunk` as `reasoning` chunks and becomes a reasoning part, with the entry itself under `provider_options.openrouter.detail`. Inside a tool loop the next request carries the turn's entries back as `reasoning_details`, all of them, once, and in order, which is what keeps a Claude loop's thinking and Gemini 3's thought signatures from one step to the next. An encrypted entry has no text to stream, and it goes back all the same.
 - **The cost is the one OpenRouter reports.** Each step records what OpenRouter charged for it, with no pricing row needed (see [Cost Estimation](#cost-estimation)).
@@ -630,7 +670,8 @@ const engine = create_engine({
 ```
 
 - **No auth, `base_url` still required.** Same local-runtime constraints as the `ai_sdk` transport.
-- **No image input.** `image_input` is unsupported on the native transport in v1, so a vision model wants `transport: 'ai_sdk'`.
+- **Image input maps to the message's `images` array.** Bytes, bare base64, and a data URL go out as base64 with no data-URL prefix. An `http(s)` URL is refused with `provider_capability_error`, so fetch it and pass the bytes as [Sending an Image](#sending-an-image) shows.
+- **A schema can constrain decoding.** A call without tools sends the composed JSON schema as the daemon's `format` field, and the adapter declares `structured_output`. The prompt instruction and the engine's validation and repair stay in place. A call with tools or a schema that can't become JSON Schema sends no `format` and stays on that path, and a passthrough `provider_options.ollama.format` replaces the derived field.
 - **Effort maps onto `think`.** Unset omits the field, `'none'` sends `think: false`, `low` through `high` send their level, and `xhigh` and `max` send `'high'`. An explicit `provider_options.ollama.think` wins over the derived value. What the model thinks streams to `on_chunk` as `reasoning` chunks, so it reaches the trajectory too, and it isn't sent back with the next request.
 - **Usage degrades gracefully.** `prompt_eval_count` / `eval_count` map to input/output tokens; when the runtime omits them the totals are zeroed rather than throwing.
 - **The daemon's own timings pass through.** The nanosecond duration fields that `/api/chat` reports (`total_duration`, `load_duration`, `prompt_eval_duration`, `eval_duration`) land verbatim on `provider_reported.ollama`, so `eval_count` over `eval_duration` gives you the daemon's own decode rate. [`throughput()`](./api-reference.md#timing-and-tokens-per-second) takes `eval_duration` as an Ollama step's window for the same reason.
@@ -672,7 +713,8 @@ const engine = create_engine({
 });
 ```
 
-- **No image input**, and **schema always rides the repair loop** (no `structured_output`).
+- **Image input maps to `image_url` parts.** Bytes, bare base64, and a data URL go out as a data URL, and an `http(s)` URL goes out unchanged. See [Sending an Image](#sending-an-image). Check that your LM Studio version and model accept the data-URL shape.
+- **A schema can constrain decoding.** A call without tools sends the same `response_format` shape as `openai` native, with `strict: false`, and the adapter declares `structured_output`. A call with tools or a schema that can't become JSON Schema sends none and stays on prompt and repair, and a passthrough `provider_options.lmstudio.response_format` replaces the derived field. This is the OpenAI-compatible dialect's shape, so check that your LM Studio version and model accept it.
 - **Reasoning levels are forwarded, not dropped.** Unlike the `ai_sdk` transport, the native core maps a defined level to the flat `reasoning_effort`, as it does for `openai`, with `xhigh` and `max` clamped to `high`, and a model that doesn't reason simply ignores it server-side. Unset and `'none'` both omit the field.
 - **`provider_options.lmstudio` is raw OpenAI-compatible wire format.** Keys are Chat Completions fields (**snake_case**: `max_tokens`, `reasoning_effort`, `top_p`, `stop`, ...), shallow-merged last over the engine-computed body. As with `openai` native, these don't port from the camelCase `ai_sdk` spellings.
 
@@ -757,7 +799,7 @@ Two properties are worth knowing:
 
 For an `ai_sdk` provider this is the SDK's `providerMetadata` passed through, so it works for every provider on that transport, including custom ones, with no per-provider code. A `native` adapter fills the same field by setting `provider_reported` on the `TurnResult` it returns. The `claude_cli` provider, which owns its whole loop, reports `session_id`, `duration_ms`, and (when the CLI reports it) `duration_api_ms` under a `claude_cli` key, and `claude_cli_reported(result)` reads that entry back already typed (see [cli.md](./cli.md#multi-turn-is-via-session_id)).
 
-One gap is worth naming. When the AI SDK rejects a structured-output response before Fascicle's own schema repair sees it, the recovered turn has no payload to report, because the SDK's error doesn't carry one. The repair turn that follows reports normally. This affects only the providers that declare the `structured_output` capability (`ollama`, `lmstudio`); everywhere else the schema rides the prompt and the turn reports as usual. On those two, if the recovered turn also carries a non-`stop` finish reason there's no repair turn at all, and the call throws `incomplete_generation_error` with `provider_reported` undefined for the same reason.
+One gap is worth naming. When the AI SDK rejects a structured-output response before Fascicle's own schema repair sees it, the recovered turn has no payload to report, because the SDK's error doesn't carry one. The repair turn that follows reports normally. On the `ai_sdk` transport this affects only the providers that declare the `structured_output` capability (`ollama`, `lmstudio`). A native transport sends its own field and reports the turn as usual. On those two `ai_sdk` providers, if the recovered turn also carries a non-`stop` finish reason there's no repair turn at all, and the call throws `incomplete_generation_error` with `provider_reported` undefined for the same reason.
 
 ## Prompt Caching
 
