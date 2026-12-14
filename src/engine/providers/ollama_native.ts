@@ -19,8 +19,9 @@
  * classification + abort, so failures are thrown in the shapes the shared
  * classify_provider_error already understands (`status` + `responseHeaders`
  * for HTTP transients, `kind: 'network'` for transport failures), never
- * retried here. Schema requests ride the engine's prompt + parse + repair
- * loop, so `TurnRequest.schema` is intentionally unread. Effort maps onto
+ * retried here. A schema call without tools sends the schema as `format`,
+ * which the daemon constrains decoding to, while the prompt instruction and
+ * the engine's parse + repair loop stay in place. Effort maps onto
  * `think`: an unset effort sends no field, `'none'` sends false, low through
  * high send their level, and `xhigh` or `max` sends `'high'`.
  * What the model thinks streams as reasoning chunks and joins no content
@@ -43,6 +44,7 @@ import type {
 } from '../types.js'
 import { provider_capability_error, provider_error } from '../errors.js'
 import {
+  constrained_schema,
   consume_framed_stream,
   create_line_splitter,
   invoke_http_turn,
@@ -155,6 +157,29 @@ export function to_ollama_messages(messages: ReadonlyArray<Message>): OllamaChat
 }
 
 /**
+ * The daemon's `think` value for an effort: none for an unset effort, false
+ * for `'none'`, and the level otherwise, with `xhigh` and `max` clamped to
+ * `'high'` because gpt-oss takes nothing higher.
+ */
+function think_for(effort: TurnRequest['effort']): boolean | string | undefined {
+  if (effort === undefined) return undefined
+  if (effort === 'none') return false
+  return effort === 'xhigh' || effort === 'max' ? 'high' : effort
+}
+
+/**
+ * The sampling params under the runtime's `options` bag, where this wire
+ * keeps them instead of at the top level, or undefined when none is set.
+ */
+function sampling_options(req: TurnRequest): Record<string, unknown> | undefined {
+  const options: Record<string, unknown> = {}
+  if (req.max_tokens !== undefined) options['num_predict'] = req.max_tokens
+  if (req.temperature !== undefined) options['temperature'] = req.temperature
+  if (req.top_p !== undefined) options['top_p'] = req.top_p
+  return Object.keys(options).length > 0 ? options : undefined
+}
+
+/**
  * Build the /api/chat request body for one turn: mapped messages and tools,
  * sampling params under the `options` bag, and the `provider_options.ollama`
  * wire passthrough merged last.
@@ -176,18 +201,15 @@ export function build_ollama_chat_body(req: TurnRequest): Record<string, unknown
   // Tool definitions use the OpenAI function shape verbatim on this endpoint.
   if (req.tools.length > 0) body['tools'] = to_chat_tools(req.tools)
   // Effort maps onto the daemon's own think control, before passthrough so
-  // provider_options.ollama.think wins. Top levels clamp for gpt-oss.
-  if (req.effort === 'none') body['think'] = false
-  if (req.effort !== undefined && req.effort !== 'none') {
-    body['think'] = req.effort === 'xhigh' || req.effort === 'max' ? 'high' : req.effort
-  }
-  // Sampling params live under the runtime's `options` bag, not at the top
-  // level.
-  const options: Record<string, unknown> = {}
-  if (req.max_tokens !== undefined) options['num_predict'] = req.max_tokens
-  if (req.temperature !== undefined) options['temperature'] = req.temperature
-  if (req.top_p !== undefined) options['top_p'] = req.top_p
-  if (Object.keys(options).length > 0) body['options'] = options
+  // provider_options.ollama.think wins.
+  const think = think_for(req.effort)
+  if (think !== undefined) body['think'] = think
+  // The daemon constrains decoding to a JSON schema in `format`. The prompt
+  // still carries the schema instruction, and the engine still validates.
+  const format = constrained_schema(req)
+  if (format !== undefined) body['format'] = format
+  const options = sampling_options(req)
+  if (options !== undefined) body['options'] = options
   // provider_options.ollama is raw wire-format passthrough (think, keep_alive,
   // format, options, ...), shallow-merged last so an explicit user key beats
   // every derived field. Shallow means a passthrough `options` object
@@ -463,15 +485,14 @@ async function consume_ndjson_response(response: Response, req: TurnRequest): Pr
   )
 }
 
-// 'structured_output' is intentionally absent: schema rides the prompt +
-// parse + repair loop, parity with native Anthropic, though the daemon's
-// `format` field stays reachable via provider_options.ollama.format.
-// Reasoning is supported because effort derives think, and the daemon's
-// thinking streams as reasoning chunks.
+// 'structured_output' is declared because a schema call without tools sends
+// the schema as the daemon's `format`. Reasoning is supported because effort
+// derives think, and the daemon's thinking streams as reasoning chunks.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
+  'structured_output',
   'streaming',
   'reasoning',
   'image_input',

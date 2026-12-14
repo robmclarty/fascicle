@@ -13,6 +13,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { to_json_schema, type ToolSchema } from '#schema'
 import { create_engine } from '../../create_engine.js'
 import { throughput } from '../../throughput.js'
 import type { GenerateResult, Message, ProviderInit, RetryPolicy, StreamChunk, Tool, TurnRequest } from '../../types.js'
@@ -284,12 +285,11 @@ describe('transport dispatch', () => {
     )
   })
 
-  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
+  it('claims text, tools, schema, structured_output, streaming, reasoning, and image_input', () => {
     const adapter = create_ollama_native_adapter({ base_url: BASE_URL })
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'structured_output', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    expect(adapter.supports('structured_output')).toBe(false)
   })
 })
 
@@ -401,6 +401,34 @@ describe('to_ollama_messages', () => {
 })
 
 describe('build_ollama_chat_body', () => {
+  it('sends the composed JSON schema as format on a schema call without tools', () => {
+    const schema = z.object({ city: z.string(), days: z.number().optional() })
+    const body = build_ollama_chat_body(make_req({ schema }))
+    expect(body['format']).toStrictEqual(to_json_schema(schema, { strip_meta: true }))
+    expect(body['format']).toMatchObject({ additionalProperties: false })
+  })
+
+  it('sends no format on a schema call with tools, or on a call without a schema', () => {
+    const schema = z.object({ city: z.string() })
+    expect(build_ollama_chat_body(make_req({ schema, tools: [weather_tool] }))).not.toHaveProperty('format')
+    expect(build_ollama_chat_body(make_req({}))).not.toHaveProperty('format')
+  })
+
+  it('lets provider_options.ollama.format replace the derived format', () => {
+    const body = build_ollama_chat_body(
+      make_req({ schema: z.object({ city: z.string() }), provider_options: { ollama: { format: 'json' } } }),
+    )
+    expect(body['format']).toBe('json')
+  })
+
+  it('sends no format for a schema JSON Schema cannot express, or a validate-only vendor', () => {
+    expect(build_ollama_chat_body(make_req({ schema: z.object({ when: z.coerce.date() }) }))).not.toHaveProperty('format')
+    const validate_only = {
+      '~standard': { version: 1, vendor: 'validate-only', validate: (value: unknown) => ({ value }) },
+    } as unknown as ToolSchema
+    expect(build_ollama_chat_body(make_req({ schema: validate_only }))).not.toHaveProperty('format')
+  })
+
   it('prepends TurnRequest.system and sends stream: false explicitly (the endpoint defaults to streaming)', () => {
     const body = build_ollama_chat_body(make_req({ system: 'be terse' }))
     expect(body).toEqual({

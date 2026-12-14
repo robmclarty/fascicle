@@ -11,6 +11,7 @@
  * every adapter can import it cycle-free.
  */
 
+import { to_json_schema } from '#schema'
 import type {
   AssistantContentPart,
   Message,
@@ -112,6 +113,26 @@ export function resolve_image(provider: string, part: ImagePart): ResolvedImage 
   const source = image_source(provider, part)
   if (source.kind === 'url') return source
   return { kind: 'base64', data: source.data, media_type: base64_media_type(provider, source.declared, source.data) }
+}
+
+/**
+ * The JSON schema a native adapter that declares `structured_output` hands
+ * its provider, or undefined when the call should keep to the prompt and the
+ * repair loop. A call with tools gets none, since forcing a JSON reply beside
+ * tool calls breaks tool dispatch on most providers, the same gate the ai_sdk
+ * transport applies. A schema that can't be emitted gets none too: a vendor
+ * without Standard JSON Schema, or a zod type JSON Schema can't express,
+ * still validates its replies through the prompt and the repair loop, so a
+ * failed emission must not fail the call. The emission is the one the prompt
+ * shows the model, with every object that lists its properties closed.
+ */
+export function constrained_schema(req: TurnRequest): Record<string, unknown> | undefined {
+  if (req.schema === undefined || req.tools.length > 0) return undefined
+  try {
+    return to_json_schema(req.schema, { strip_meta: true })
+  } catch {
+    return undefined
+  }
 }
 
 /**

@@ -1251,10 +1251,10 @@ const JSON_ONLY = 'Return ONLY the JSON value, with no markdown or commentary.'
  * The instruction that asks for a JSON reply, with the schema that the reply has to fit.
  *
  * The instruction is the only place where most transports show the model the
- * schema. Only an `ai_sdk` adapter with the `structured_output` capability
- * hands the schema to the provider, and only on a call without tools, so
- * everywhere else a bare request would leave the model guessing the field
- * names while the repair loop taught them one failed reply at a time.
+ * schema. Only an adapter with the `structured_output` capability hands the
+ * schema to the provider, and only on a call without tools, so everywhere
+ * else a bare request would leave the model guessing the field names while
+ * the repair loop taught them one failed reply at a time.
  *
  * A schema that can't be emitted keeps the bare request. A vendor without
  * Standard JSON Schema throws, and so does zod for a type that JSON Schema

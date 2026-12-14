@@ -2,7 +2,8 @@
  * native_shared.ts's assistant-part helpers: the filter that keeps a
  * reasoning part only for the provider whose key it carries, and the
  * three-way split the chat-completions and Ollama mappers serialize from,
- * and the image resolver every native wire maps an image part through.
+ * the image resolver every native wire maps an image part through, and the
+ * gate that decides whether a native schema call hands its schema over.
  * The wire plumbing in the same module is covered through each adapter's own
  * tests, apart from `on_wire`, which every built-in native adapter reaches
  * through `invoke_http_turn` and which is tested here through a real engine,
@@ -11,11 +12,14 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import type { TrajectoryLogger } from '#core'
+import { to_json_schema, type ToolSchema } from '#schema'
 import { create_engine } from '../../create_engine.js'
 import { engine_config_error, provider_auth_error, provider_error } from '../../errors.js'
-import type { AssistantContentPart, CapturePayload, EngineConfig } from '../../types.js'
+import type { AssistantContentPart, CapturePayload, EngineConfig, Tool, TurnRequest } from '../../types.js'
 import {
+  constrained_schema,
   error_body_message,
   image_source,
   is_own_reasoning,
@@ -575,5 +579,39 @@ describe('image_source', () => {
       kind: 'url',
       url: 'https://example.com/a.png',
     })
+  })
+})
+
+describe('constrained_schema', () => {
+  const schema = z.object({ n: z.number(), tags: z.array(z.string()).optional() })
+  const tool: Tool = { name: 'noop', description: 'does nothing', input_schema: z.object({}), execute: () => 'ok' }
+  const req = (overrides: Partial<TurnRequest>): TurnRequest => ({
+    step_index: 0,
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [],
+    abort: new AbortController().signal,
+    stream: false,
+    model_id: 'm',
+    ...overrides,
+  })
+
+  it('returns the composed emission, closed and without $schema, for a schema call without tools', () => {
+    const out = constrained_schema(req({ schema }))
+    expect(out).toStrictEqual(to_json_schema(schema, { strip_meta: true }))
+    expect(out).toMatchObject({ type: 'object', additionalProperties: false, required: ['n'] })
+    expect(out).not.toHaveProperty('$schema')
+  })
+
+  it('returns nothing without a schema, or with tools', () => {
+    expect(constrained_schema(req({}))).toBeUndefined()
+    expect(constrained_schema(req({ schema, tools: [tool] }))).toBeUndefined()
+  })
+
+  it('returns nothing for a schema JSON Schema cannot express, or a vendor without Standard JSON Schema', () => {
+    expect(constrained_schema(req({ schema: z.object({ when: z.coerce.date() }) }))).toBeUndefined()
+    const validate_only = {
+      '~standard': { version: 1, vendor: 'validate-only', validate: (value: unknown) => ({ value }) },
+    } as unknown as ToolSchema
+    expect(constrained_schema(req({ schema: validate_only }))).toBeUndefined()
   })
 })

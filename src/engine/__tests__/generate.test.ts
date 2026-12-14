@@ -2450,3 +2450,81 @@ describe('generate: a refused image on the native transport', () => {
     expect(seen).toStrictEqual([failures[0]])
   })
 })
+
+describe('generate: a native schema call on Ollama', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  /** Stub fetch to answer with each reply in turn, as a whole Ollama JSON body, and keep each request body. */
+  function replies(...contents: string[]): Array<Record<string, unknown>> {
+    const bodies: Array<Record<string, unknown>> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(init.body as string) as Record<string, unknown>)
+        const content = contents[bodies.length - 1] ?? ''
+        return new Response(
+          JSON.stringify({ model: 'm', message: { role: 'assistant', content }, done: true, done_reason: 'stop', prompt_eval_count: 1, eval_count: 1 }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        )
+      }),
+    )
+    return bodies
+  }
+
+  // The registry is mocked here, so the real native adapter comes in as a custom provider.
+  function engine(): ReturnType<typeof create_engine> {
+    return create_engine({
+      providers: { local_ollama: { base_url: 'http://localhost:11434' } },
+      custom_providers: { local_ollama: create_ollama_native_adapter },
+      defaults: { provider: 'local_ollama', model: 'qwen3:4b' },
+    })
+  }
+
+  /** The system message a request sent, which carries the schema instruction. */
+  function system_of(body: Record<string, unknown> | undefined): unknown {
+    const messages = body?.['messages'] as Array<{ role: string; content: string }> | undefined
+    return messages?.find((m) => m.role === 'system')?.content
+  }
+
+  it('sends format beside the prompt instruction, and validates the reply', async () => {
+    const bodies = replies('{"n": 42}')
+    const result = await engine().generate({ prompt: 'x', schema: z.object({ n: z.number() }) })
+    expect(result.content).toEqual({ n: 42 })
+    expect(bodies[0]?.['format']).toStrictEqual({
+      type: 'object',
+      properties: { n: { type: 'number' } },
+      required: ['n'],
+      additionalProperties: false,
+    })
+    expect(system_of(bodies[0])).toBe(SHOWN_N_SCHEMA)
+  })
+
+  it('sends no format when tools ride the call', async () => {
+    const bodies = replies('{"n": 1}')
+    const noop: Tool = { name: 'noop', description: 'does nothing', input_schema: z.object({}), execute: () => 'ok' }
+    await engine().generate({ prompt: 'x', schema: z.object({ n: z.number() }), tools: [noop] })
+    expect(bodies[0]).not.toHaveProperty('format')
+  })
+
+  it('keeps a z.coerce.date() schema on the bare prompt and the repair loop, with no format', async () => {
+    const bodies = replies('not json', '{"when": "2026-10-20"}')
+    const result = await engine().generate({ prompt: 'x', schema: z.object({ when: z.coerce.date() }) })
+    expect(result.content.when).toBeInstanceOf(Date)
+    expect(bodies).toHaveLength(2)
+    for (const body of bodies) expect(body).not.toHaveProperty('format')
+    expect(system_of(bodies[0])).toBe(BARE_SCHEMA_REQUEST)
+  })
+
+  it('keeps a validate-only schema on the bare prompt, with no format', async () => {
+    const bodies = replies('{"n": 1}')
+    const validate_only = {
+      '~standard': { version: 1, vendor: 'validate-only', validate: (value: unknown) => ({ value }) },
+    } as unknown as ToolSchema<{ n: number }>
+    const result = await engine().generate({ prompt: 'x', schema: validate_only })
+    expect(result.content).toEqual({ n: 1 })
+    expect(bodies[0]).not.toHaveProperty('format')
+    expect(system_of(bodies[0])).toBe(BARE_SCHEMA_REQUEST)
+  })
+})
