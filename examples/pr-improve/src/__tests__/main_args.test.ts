@@ -12,7 +12,7 @@ describe('pr-improve provider selection', () => {
     const cfg = read_engine_env({ OPENROUTER_API_KEY: 'sk-or-test' }, args.provider)
     expect(cfg.provider).toBe('openrouter')
     expect(app_engine_config(cfg)).toStrictEqual({
-      providers: { openrouter: { api_key: 'sk-or-test', transport: 'native' } },
+      providers: { openrouter: { api_key: 'sk-or-test' } },
     })
   })
 

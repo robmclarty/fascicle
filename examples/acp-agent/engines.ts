@@ -41,14 +41,14 @@ export const API_KEYS = {
 } as const
 
 const PROVIDERS: Readonly<Record<string, (env: NodeJS.ProcessEnv) => ProviderConfigMap>> = {
-  openrouter: (env) => ({ openrouter: { api_key: api_key(env, API_KEYS.openrouter), transport: 'native' } }),
-  anthropic: (env) => ({ anthropic: { api_key: api_key(env, API_KEYS.anthropic), transport: 'native' } }),
+  openrouter: (env) => ({ openrouter: { api_key: api_key(env, API_KEYS.openrouter) } }),
+  anthropic: (env) => ({ anthropic: { api_key: api_key(env, API_KEYS.anthropic) } }),
   openai: (env) => ({ openai: { api_key: api_key(env, API_KEYS.openai), transport: 'native' } }),
   // Bedrock has no native transport, so it needs the ai, @ai-sdk/amazon-bedrock,
   // and @aws-sdk/credential-providers peers. The credential chain is what picks
   // up an existing `aws sso login` or a named profile.
   bedrock: (env) => ({ bedrock: { region: env['AWS_REGION'] ?? 'us-east-1', use_credential_chain: true } }),
-  ollama: () => ({ ollama: { base_url: 'http://localhost:11434', transport: 'native' } }),
+  ollama: () => ({ ollama: { base_url: 'http://localhost:11434' } }),
 }
 
 /**

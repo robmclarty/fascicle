@@ -1,7 +1,7 @@
 /**
  * ollama-chat: drive a local Ollama model through the engine layer.
  *
- * Builds an engine on the `ollama` provider's zero-peer native transport
+ * Builds an engine on the `ollama` provider's default native transport
  * (raw HTTP against the daemon's own /api/chat endpoint, nothing beyond
  * `fascicle` itself to install), then composes two model boundaries as a
  * sequence: draft -> refine. Proves the engine and composition layers work
@@ -24,7 +24,6 @@ const engine = create_engine({
   providers: {
     ollama: {
       base_url: process.env['OLLAMA_HOST'] ?? 'http://localhost:11434',
-      transport: 'native',
     },
   },
   defaults: {

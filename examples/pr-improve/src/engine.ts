@@ -117,15 +117,15 @@ export function read_engine_env(env: NodeJS.ProcessEnv = process.env, override_p
 }
 
 /**
- * The `create_engine` config for a resolved provider. OpenRouter rides the
- * native transport, so the default path needs no AI SDK peer installed.
+ * The `create_engine` config for a resolved provider. OpenRouter and Anthropic
+ * ride their default native transport, so no path needs an AI SDK peer.
  */
 export function app_engine_config(cfg: AppEngineConfig, opts: AppEngineOptions = {}): EngineConfig {
   if (cfg.provider === 'anthropic') {
     return { providers: { anthropic: { api_key: cfg.api_key } } }
   }
   if (cfg.provider === 'openrouter') {
-    return { providers: { openrouter: { api_key: cfg.api_key, transport: 'native' } } }
+    return { providers: { openrouter: { api_key: cfg.api_key } } }
   }
   return {
     providers: {

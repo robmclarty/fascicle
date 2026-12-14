@@ -1,14 +1,16 @@
 /**
  * live-smoke: the manual release gate against real provider wires.
  *
- * Runs one tool-loop flow, streamed and non-streamed, across three native
- * transports:
+ * Runs one tool-loop flow, streamed and non-streamed, across three
+ * providers, each on its default native transport unless an override below
+ * names `ai_sdk`:
  *
  *   - openrouter  native: hosted OpenAI-compatible chat/completions.
  *   - ollama      native: the daemon's own /api/chat NDJSON endpoint, NOT the
  *                           /v1 compat tail, because /api/chat carries the
  *                           `options`, `keep_alive`, and `think` knobs that
- *                           compat hides.
+ *                           compat hides. ai_sdk goes through ai-sdk-ollama,
+ *                           which posts to the same endpoint.
  *   - lmstudio    native: LM Studio's OpenAI-compatible server on the raw-HTTP
  *                           transport, with tolerant usage: a response that
  *                           omits its usage counts as zeroed totals rather
@@ -40,6 +42,7 @@
  *   SMOKE_OPENROUTER_TRANSPORT (native | ai_sdk; default: native)
  *   SMOKE_OLLAMA_BASE_URL      (default: http://localhost:11434)
  *   SMOKE_OLLAMA_MODEL         (default: qwen3.6:latest)
+ *   SMOKE_OLLAMA_TRANSPORT     (native | ai_sdk; default: native)
  *   SMOKE_LMSTUDIO_BASE_URL    (default: http://localhost:1234/v1)
  *   SMOKE_LMSTUDIO_MODEL       (default: qwen/qwen3-4b)
  *   SMOKE_LMSTUDIO_TRANSPORT   (native | ai_sdk; default: native)
@@ -69,9 +72,7 @@ const openrouter_model = process.env['SMOKE_OPENROUTER_MODEL'] ?? 'openai/gpt-4o
 const openrouter_transport = parse_transport(process.env['SMOKE_OPENROUTER_TRANSPORT'], 'native')
 const ollama_base_url = process.env['SMOKE_OLLAMA_BASE_URL'] ?? 'http://localhost:11434'
 const ollama_model = process.env['SMOKE_OLLAMA_MODEL'] ?? 'qwen3.6:latest'
-// Ollama's native leg is the /api/chat path by definition, so its transport is
-// fixed, unlike the openrouter/lmstudio legs which the ai_sdk flip can re-run.
-const ollama_transport: SmokeTransport = 'native'
+const ollama_transport = parse_transport(process.env['SMOKE_OLLAMA_TRANSPORT'], 'native')
 const lmstudio_base_url = process.env['SMOKE_LMSTUDIO_BASE_URL'] ?? 'http://localhost:1234/v1'
 const lmstudio_model = process.env['SMOKE_LMSTUDIO_MODEL'] ?? 'qwen/qwen3-4b'
 const lmstudio_transport = parse_transport(process.env['SMOKE_LMSTUDIO_TRANSPORT'], 'native')
@@ -127,7 +128,7 @@ const ALL_BACKENDS: readonly Backend[] = [
       ),
   },
   {
-    label: 'ollama (native /api/chat)',
+    label: `ollama (${ollama_transport})`,
     provider: 'ollama',
     model: ollama_model,
     probe: () => probe_http(`${ollama_base_url.replace(/\/+$/, '')}/api/tags`),

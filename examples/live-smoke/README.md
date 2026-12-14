@@ -51,6 +51,7 @@ fraction of a cent. These variables change what runs:
 | `SMOKE_OPENROUTER_TRANSPORT` | `native` (or `ai_sdk`) |
 | `SMOKE_OLLAMA_BASE_URL` | `http://localhost:11434` |
 | `SMOKE_OLLAMA_MODEL` | `qwen3.6:latest` |
+| `SMOKE_OLLAMA_TRANSPORT` | `native` (or `ai_sdk`) |
 | `SMOKE_LMSTUDIO_BASE_URL` | `http://localhost:1234/v1` |
 | `SMOKE_LMSTUDIO_MODEL` | `qwen/qwen3-4b` |
 | `SMOKE_LMSTUDIO_TRANSPORT` | `native` (or `ai_sdk`) |
@@ -74,10 +75,13 @@ live-smoke          the program: probe every backend, then run its cells
 ```bash
 pnpm exec tsx --env-file=.env examples/live-smoke/main.ts
 SMOKE_ONLY=ollama pnpm exec tsx examples/live-smoke/main.ts
+SMOKE_ONLY=ollama SMOKE_OLLAMA_TRANSPORT=ai_sdk pnpm exec tsx examples/live-smoke/main.ts
 ```
 
 The first form needs a `.env` file at the repo root, and Node stops if it's
-missing. The second runs only the local Ollama backend, which needs no key.
+missing. The second runs only the local Ollama backend, which needs no key, on
+its default native transport. The third runs the same backend through the AI
+SDK instead, which is how you check that the old path still works.
 
 ## What You'll See
 
