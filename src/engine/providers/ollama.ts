@@ -152,7 +152,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * resolved `transport`.
  */
 export const create_ollama_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'ollama') === 'native') {
+  if (resolve_transport(init, 'ollama', 'ai_sdk') === 'native') {
     return create_ollama_native_adapter(init)
   }
   return create_ollama_ai_sdk_adapter(init)

@@ -92,8 +92,8 @@ describe('openai transport selection and native wiring', () => {
   })
 
   it('reads an unset transport as ai_sdk', () => {
-    expect(resolve_transport({}, 'openai')).toBe('ai_sdk')
-    expect(resolve_transport({ transport: 'ai_sdk' }, 'openai')).toBe('ai_sdk')
+    expect(resolve_transport({}, 'openai', 'ai_sdk')).toBe('ai_sdk')
+    expect(resolve_transport({ transport: 'ai_sdk' }, 'openai', 'ai_sdk')).toBe('ai_sdk')
   })
 
   it('names the provider when the transport is unknown', () => {

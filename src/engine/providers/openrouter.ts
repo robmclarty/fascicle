@@ -94,7 +94,7 @@ const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1'
  * resolved `transport`.
  */
 export const create_openrouter_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'openrouter') === 'native') {
+  if (resolve_transport(init, 'openrouter', 'ai_sdk') === 'native') {
     return create_openrouter_native_adapter(init)
   }
   return create_openrouter_ai_sdk_adapter(init)

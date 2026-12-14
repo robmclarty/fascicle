@@ -7,6 +7,7 @@ import {
   missing_config_error,
   missing_peer_error,
   refuse_credentials_in_base_url,
+  resolve_transport,
   translate_effort_to_sdk_reasoning,
   type EffortTranslation,
 } from '../types.js'
@@ -31,6 +32,26 @@ describe('translate_effort_to_sdk_reasoning', () => {
       'none',
       'provider-default',
     ])
+  })
+})
+
+describe('resolve_transport', () => {
+  it('returns the fallback when transport is unset', () => {
+    expect(resolve_transport({}, 'ollama', 'ai_sdk')).toBe('ai_sdk')
+    expect(resolve_transport({}, 'ollama', 'native')).toBe('native')
+  })
+
+  it('returns an explicit transport whatever the fallback says', () => {
+    expect(resolve_transport({ transport: 'ai_sdk' }, 'ollama', 'native')).toBe('ai_sdk')
+    expect(resolve_transport({ transport: 'native' }, 'ollama', 'ai_sdk')).toBe('native')
+  })
+
+  it('throws a config error naming the provider for an unknown value', () => {
+    for (const fallback of ['ai_sdk', 'native'] as const) {
+      const attempt = (): unknown => resolve_transport({ transport: 'grpc' }, 'lmstudio', fallback)
+      expect(attempt).toThrow(engine_config_error)
+      expect(attempt).toThrow(`lmstudio provider: transport must be 'ai_sdk' or 'native', got "grpc"`)
+    }
   })
 })
 

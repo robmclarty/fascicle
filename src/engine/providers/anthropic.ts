@@ -100,7 +100,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * the raw-HTTP Messages API adapter, otherwise the AI SDK wrapper.
  */
 export const create_anthropic_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'anthropic') === 'native') {
+  if (resolve_transport(init, 'anthropic', 'ai_sdk') === 'native') {
     return create_anthropic_native_adapter(init)
   }
   return create_anthropic_ai_sdk_adapter(init)

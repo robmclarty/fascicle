@@ -35,17 +35,22 @@ import { engine_config_error } from '../errors.js'
 export type ProviderTransport = 'ai_sdk' | 'native'
 
 /**
- * Read the `transport` selector off a provider init. Defaults to 'ai_sdk';
- * anything but the two known backends throws at construction so a typo
- * fails loud instead of silently running the default.
+ * Read the `transport` selector off a provider init, returning `fallback`
+ * when it is unset.
+ *
+ * Each factory names its own fallback, since the default transport differs
+ * by provider. An explicit `transport` comes back untouched, and anything but
+ * the two known backends throws at construction so a typo fails loud instead
+ * of silently running the default.
  */
 export function resolve_transport(
   init: ProviderInit,
   provider: string,
+  fallback: ProviderTransport,
 ): ProviderTransport {
   const raw = init['transport']
-  if (raw === undefined || raw === 'ai_sdk') return 'ai_sdk'
-  if (raw === 'native') return 'native'
+  if (raw === undefined) return fallback
+  if (raw === 'ai_sdk' || raw === 'native') return raw
   throw new engine_config_error(
     `${provider} provider: transport must be 'ai_sdk' or 'native', got ${JSON.stringify(raw)}`,
     provider,

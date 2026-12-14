@@ -81,7 +81,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * resolved `transport`.
  */
 export const create_lmstudio_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'lmstudio') === 'native') {
+  if (resolve_transport(init, 'lmstudio', 'ai_sdk') === 'native') {
     return create_lmstudio_native_adapter(init)
   }
   return create_lmstudio_ai_sdk_adapter(init)

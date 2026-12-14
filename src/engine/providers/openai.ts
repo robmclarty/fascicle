@@ -83,7 +83,7 @@ const DEFAULT_BASE_URL = 'https://api.openai.com/v1'
  * resolved `transport`.
  */
 export const create_openai_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'openai') === 'native') {
+  if (resolve_transport(init, 'openai', 'ai_sdk') === 'native') {
     return create_openai_native_adapter(init)
   }
   return create_openai_ai_sdk_adapter(init)
