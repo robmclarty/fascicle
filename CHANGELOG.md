@@ -8,6 +8,10 @@
 - **Native OpenAI, OpenRouter, and LM Studio read an image part.** The shared OpenAI-compatible core sends a user image part as an `image_url` content part instead of throwing `provider_capability_error`, and all three native adapters now declare `image_input`. Bytes, bare base64, and a data URL go out as a data URL, with the media type read from the image's first bytes when the part names none, and an `http(s)` URL goes out as it is for the provider to fetch.
 - **Native Ollama reads an image part.** A user image part goes in the message's `images` array as base64 with no data-URL prefix, which the daemon refuses, and the adapter now declares `image_input`. Bytes, bare base64, and a data URL all work, and since this wire takes no media type nothing is sniffed. An `http(s)` image URL still throws `provider_capability_error`, now saying to fetch the image and pass its bytes instead of pointing at `transport: 'ai_sdk'`, because fetching it would be a network call the caller didn't ask the engine to make. A captured turn's image replays on all three native wires.
 
+### Fixed
+
+- **A native model that refuses an image fails at once with `provider_capability_error`.** The ai_sdk transport already read a refusal such as Ollama's `image input is not supported`, which comes back as a 500, as a capability no retry can change. The native transport retried the 500 until its attempts ran out, and surfaced a 400 as a plain `provider_error`. Native now runs the same check before any other classification, after one attempt, with the server's error as the cause and the message the response body carries. A custom native adapter's `classify_error` still classifies everything else.
+
 ## v0.21.0 — 2026-12-13
 
 ### Added

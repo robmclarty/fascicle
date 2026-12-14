@@ -5,6 +5,7 @@ import {
   aggregate_cost,
   build_initial_messages,
   classify_ai_sdk_error,
+  classify_native_error,
   classify_provider_error,
   last_provider_reported,
   split_leading_system_messages,
@@ -239,6 +240,65 @@ describe('classify_provider_error', () => {
   it('passes through an unclassifiable error object', () => {
     const err = { statusCode: 400, message: 'bad request' }
     expect(classify_provider_error(err)).toBe(err)
+  })
+})
+
+describe('classify_native_error', () => {
+  it('makes a native 500 that refuses an image a capability error, quoting the body', () => {
+    const err = Object.assign(new Error('ollama API error 500: image input is not supported'), {
+      status: 500,
+      body: '{"error":"image input is not supported"}',
+    })
+    const out = classify_native_error('ollama')(err)
+    expect(out).toBeInstanceOf(provider_capability_error)
+    expect(out).toMatchObject({
+      provider: 'ollama',
+      capability: 'image_input',
+      message:
+        "provider 'ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part",
+    })
+    expect((out as provider_capability_error).cause).toBe(err)
+  })
+
+  it('falls back to the error message when the body carries none', () => {
+    const err = Object.assign(new Error('lmstudio API error 400: This model does not support images'), {
+      status: 400,
+      body: 'not json',
+    })
+    expect(classify_native_error('lmstudio')(err)).toMatchObject({
+      message:
+        "provider 'lmstudio' does not support 'image_input': the model refused the image (lmstudio API error 400: This model does not support images): send it to a model that takes images, or drop the image part",
+    })
+  })
+
+  it('classifies everything else with classify_provider_error by default', () => {
+    const down = { status: 503 }
+    expect(classify_native_error('ollama')(down)).toStrictEqual({ kind: 'provider_5xx', status: 503, cause: down })
+    const typed = new provider_error('openrouter API error 400: bad field', { status: 400 })
+    expect(classify_native_error('openrouter')(typed)).toBe(typed)
+    expect(classify_native_error('ollama')('text')).toBe('text')
+    expect(classify_native_error('ollama')(null)).toBe(null)
+  })
+
+  it("keeps a bespoke classifier for whatever isn't a refused image", () => {
+    const seen: unknown[] = []
+    const bespoke = (err: unknown): unknown => {
+      seen.push(err)
+      return { kind: 'network' }
+    }
+    const classify = classify_native_error('custom', bespoke)
+    const odd = { weird: true }
+    expect(classify(odd)).toStrictEqual({ kind: 'network' })
+    const refused = Object.assign(new Error('image input is not supported'), { status: 500 })
+    expect(classify(refused)).toBeInstanceOf(provider_capability_error)
+    const classified = { kind: 'provider_5xx', message: 'image input is not supported' }
+    expect(classify(classified)).toStrictEqual({ kind: 'network' })
+    expect(seen).toStrictEqual([odd, classified])
+  })
+
+  it('leaves a capability error the engine threw as it is', () => {
+    const own = new provider_capability_error('ollama', 'image_input', 'does not support images here')
+    expect(classify_native_error('ollama')(own)).toBe(own)
   })
 })
 

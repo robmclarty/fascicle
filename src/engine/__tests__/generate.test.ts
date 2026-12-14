@@ -44,6 +44,8 @@ import { create_lmstudio_adapter } from '../providers/lmstudio.js'
 import { create_ollama_adapter } from '../providers/ollama.js'
 import { create_openai_adapter } from '../providers/openai.js'
 import { create_openrouter_adapter } from '../providers/openrouter.js'
+import { create_ollama_native_adapter } from '../providers/ollama_native.js'
+import { create_openai_compatible_adapter } from '../providers/openai_compatible_native.js'
 import {
   aborted_error,
   engine_config_error,
@@ -2321,5 +2323,130 @@ describe('a tool loop that goes on past what it fed back only appends', () => {
         `1 call didn't run, because max_tool_calls_per_step allows 1 per turn: ` +
         `echo({"value":"2"}). Make it again, no more than 1 per turn.`,
     })
+  })
+})
+
+describe('generate: a refused image on the native transport', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const RETRYING = {
+    max_attempts: 3,
+    initial_delay_ms: 0,
+    max_delay_ms: 0,
+    retry_on: ['provider_5xx', 'network'] as Array<'provider_5xx' | 'network'>,
+  }
+  const IMAGE_PROMPT = [
+    { role: 'user' as const, content: [{ type: 'text' as const, text: 'what is this?' }, { type: 'image' as const, image: 'aGk=', media_type: 'image/png' }] },
+  ]
+
+  /** Stub fetch to answer every request with `status` and `body`, and count the requests. */
+  function answer(status: number, body: unknown): ReturnType<typeof vi.fn> {
+    const fetch_mock = vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetch_mock)
+    return fetch_mock
+  }
+
+  // This file mocks the built-in registry, so the real native adapters come
+  // in as custom providers, under names the registry doesn't hold.
+  function ollama_native_engine(): ReturnType<typeof create_engine> {
+    return create_engine({
+      providers: { local_ollama: { base_url: 'http://localhost:11434' } },
+      custom_providers: { local_ollama: create_ollama_native_adapter },
+    })
+  }
+
+  it('turns an Ollama 500 into provider_capability_error after one attempt, with the server error as its cause', async () => {
+    const fetch_mock = answer(500, { error: 'image input is not supported' })
+    const err: unknown = await ollama_native_engine()
+      .generate({ provider: 'local_ollama', model: 'llama3', prompt: IMAGE_PROMPT, retry: RETRYING })
+      .catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(provider_capability_error)
+    expect(err).toMatchObject({
+      provider: 'local_ollama',
+      capability: 'image_input',
+      message:
+        "provider 'local_ollama' does not support 'image_input': the model refused the image (image input is not supported): send it to a model that takes images, or drop the image part",
+    })
+    expect(fetch_mock).toHaveBeenCalledTimes(1)
+    const cause = (err as provider_capability_error).cause
+    expect(cause).toBeInstanceOf(Error)
+    expect(cause).toMatchObject({ status: 500, body: '{"error":"image input is not supported"}' })
+    expect(cause).not.toBeInstanceOf(provider_error)
+  })
+
+  it('turns an OpenAI-compatible 400 provider_error into provider_capability_error after one attempt', async () => {
+    const fetch_mock = answer(400, { error: { message: 'This model does not support image inputs.' } })
+    const engine = create_engine({
+      providers: { compat: {} },
+      custom_providers: {
+        compat: () =>
+          create_openai_compatible_adapter({
+            name: 'compat',
+            base_url: 'https://compat.example/v1',
+            auth: { kind: 'bearer', api_key: 'k' },
+            token_limit_field: 'max_tokens',
+            stream_include_usage: true,
+            tolerant_usage: false,
+            reports_cost: false,
+          }),
+      },
+    })
+    const err: unknown = await engine
+      .generate({ provider: 'compat', model: 'text-only', prompt: IMAGE_PROMPT, retry: RETRYING })
+      .catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(provider_capability_error)
+    expect(err).toMatchObject({ provider: 'compat', capability: 'image_input' })
+    expect((err as Error).message).toContain('the model refused the image (This model does not support image inputs.)')
+    expect(fetch_mock).toHaveBeenCalledTimes(1)
+    const cause = (err as provider_capability_error).cause
+    expect(cause).toBeInstanceOf(provider_error)
+    expect(cause).toMatchObject({ status: 400 })
+  })
+
+  it('still retries a native 500 that says nothing about images', async () => {
+    const fetch_mock = answer(500, { error: 'model runner has unexpectedly stopped' })
+    const err: unknown = await ollama_native_engine()
+      .generate({ provider: 'local_ollama', model: 'llama3', prompt: IMAGE_PROMPT, retry: RETRYING })
+      .catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(provider_error)
+    expect(fetch_mock).toHaveBeenCalledTimes(3)
+  })
+
+  it("runs a custom native adapter's classify_error for anything but a refused image", async () => {
+    const seen: unknown[] = []
+    let attempts = 0
+    const failures = [
+      Object.assign(new Error('odd'), { odd: true }),
+      Object.assign(new Error('does not support images'), { status: 400 }),
+    ]
+    const engine = create_engine({
+      providers: { custom: {} },
+      custom_providers: {
+        custom: () => ({
+          kind: 'native',
+          name: 'custom',
+          supports: () => true,
+          classify_error: (err: unknown) => {
+            seen.push(err)
+            return Object.assign(new Error('retry me'), { kind: 'network' })
+          },
+          invoke_turn: async () => {
+            const failure = failures[attempts]
+            attempts += 1
+            if (failure === undefined) throw new Error('script exhausted')
+            throw failure
+          },
+        }),
+      },
+    })
+    const err: unknown = await engine
+      .generate({ provider: 'custom', model: 'm', prompt: IMAGE_PROMPT, retry: RETRYING })
+      .catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(provider_capability_error)
+    expect(err).toMatchObject({ provider: 'custom', capability: 'image_input' })
+    expect(attempts).toBe(2)
+    expect(seen).toStrictEqual([failures[0]])
   })
 })

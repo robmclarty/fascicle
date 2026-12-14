@@ -384,14 +384,20 @@ const REFUSED_IMAGE = /image input is not supported|does not support images?\b/i
 
 /**
  * The capability error for a response that says the model can't take the
- * image it was sent, or `undefined` for any other failure.
+ * image it was sent, or `undefined` for any other failure. It quotes the
+ * message the response body carries, read off the AI SDK's `responseBody` or
+ * a native adapter's `body`, and falls back to the error's own message. A
+ * capability error the engine already threw passes by, so a refusal is never
+ * wrapped twice.
  *
  * Ollama answers this with a 500, which would otherwise retry as a
  * `provider_5xx` until the attempts run out, though no retry can change what
  * the model takes.
  */
 function refused_image(provider: string, err: object): provider_capability_error | undefined {
-  const message = provider_message(err)
+  if (err instanceof provider_capability_error) return undefined
+  const body = response_body(err)
+  const message = (body === undefined ? undefined : error_body_message(body)) ?? provider_message(err)
   if (message === undefined || !REFUSED_IMAGE.test(message)) return undefined
   const refusal = new provider_capability_error(
     provider,
@@ -424,6 +430,24 @@ export function classify_ai_sdk_error(provider: string): (err: unknown) => unkno
   }
 }
 
+/**
+ * Build the classifier for one native provider: a response that says the
+ * model can't take the image it was sent becomes a
+ * `provider_capability_error`, whatever its status, as it does on ai_sdk.
+ * Everything else goes to `classify`, which is the adapter's own
+ * `classify_error` when it has one and classify_provider_error otherwise, so
+ * a bespoke classifier keeps working beside the refusal check.
+ */
+export function classify_native_error(
+  provider: string,
+  classify: (err: unknown) => unknown = classify_provider_error,
+): (err: unknown) => unknown {
+  return (err: unknown): unknown => {
+    if (err === null || typeof err !== 'object' || has_retry_kind(err)) return classify(err)
+    return refused_image(provider, err) ?? classify(err)
+  }
+}
+
 type AiSdkInvokeConfig = {
   readonly provider: string
   readonly invoke_turn: AiSdkTurn
@@ -434,6 +458,7 @@ type AiSdkInvokeConfig = {
 }
 
 type NativeInvokeConfig = {
+  readonly provider: string
   readonly adapter: NativeProviderAdapter
   readonly model_id: string
   readonly retry_policy: RetryPolicy
@@ -663,7 +688,7 @@ function build_ai_sdk_invoke(cfg: AiSdkInvokeConfig): InvokeOnce {
  * treat both transports identically.
  */
 function build_native_invoke(cfg: NativeInvokeConfig): InvokeOnce {
-  const classify = cfg.adapter.classify_error ?? classify_provider_error
+  const classify = classify_native_error(cfg.provider, cfg.adapter.classify_error)
   const streams = cfg.adapter.supports('streaming')
   return async (args: InvokeOnceArgs): Promise<TurnResult> => {
     const stamp = create_first_chunk_stamp()
@@ -1577,6 +1602,7 @@ export async function generate<T = string>(
     // effort level on TurnRequest and owns its own mapping, so
     // provider_options stays the plain defaults + per-call merge.
     invoke_once = build_native_invoke({
+      provider: target.provider,
       adapter,
       model_id: target.model_id,
       retry_policy: turn.retry_policy,
