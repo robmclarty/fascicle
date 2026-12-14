@@ -39,10 +39,10 @@ import {
 } from '../errors.js'
 import {
   consume_framed_stream,
-  image_input_error,
   invoke_http_turn,
   network_failure,
   protocol_error,
+  resolve_image,
 } from './native_shared.js'
 import { create_sse_decoder } from './sse_native.js'
 import {
@@ -89,8 +89,13 @@ const DEFAULT_MAX_TOKENS = 4096
  */
 type OpaqueBlock = { readonly type: string; readonly [key: string]: unknown }
 
+type AnthropicImageSource =
+  | { type: 'base64'; media_type: string; data: string }
+  | { type: 'url'; url: string }
+
 type AnthropicContentBlock =
   | { type: 'text'; text: string; citations?: unknown }
+  | { type: 'image'; source: AnthropicImageSource }
   | { type: 'tool_use'; id: string; name: string; input: unknown }
   | { type: 'tool_result'; tool_use_id: string; content: string; is_error?: true }
   | { type: 'thinking'; thinking: string; signature: string }
@@ -113,20 +118,26 @@ function text_blocks(text: string): AnthropicContentBlock[] {
 }
 
 /**
- * Map user message content to Messages-API text blocks, dropping empty text
- * (the API rejects empty blocks). Image parts throw a capability error: they
- * are not mapped on this transport.
+ * Map an image part to an image block: base64 data with its media type, or a
+ * URL the API fetches itself.
+ */
+function image_block(part: Extract<UserContentPart, { type: 'image' }>): AnthropicContentBlock {
+  const image = resolve_image('anthropic', part)
+  const source: AnthropicImageSource =
+    image.kind === 'url'
+      ? { type: 'url', url: image.url }
+      : { type: 'base64', media_type: image.media_type, data: image.data }
+  return { type: 'image', source }
+}
+
+/**
+ * Map user message content to Messages-API blocks in part order, dropping
+ * empty text (the API rejects empty blocks) and mapping each image part to
+ * an image block.
  */
 function to_user_blocks(content: string | UserContentPart[]): AnthropicContentBlock[] {
   if (typeof content === 'string') return text_blocks(content)
-  const blocks: AnthropicContentBlock[] = []
-  for (const part of content) {
-    if (part.type === 'image') {
-      throw image_input_error('anthropic')
-    }
-    blocks.push(...text_blocks(part.text))
-  }
-  return blocks
+  return content.flatMap((part) => (part.type === 'image' ? [image_block(part)] : text_blocks(part.text)))
 }
 
 /**
@@ -872,14 +883,14 @@ async function consume_sse_response(response: Response, req: TurnRequest): Promi
 }
 
 // 'structured_output' is intentionally absent: schema requests ride the
-// prompt + parse + repair loop instead of constrained decoding. Image parts
-// are unmapped on this transport.
+// prompt + parse + repair loop instead of constrained decoding.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
   'streaming',
   'reasoning',
+  'image_input',
 ])
 
 /**

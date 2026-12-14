@@ -376,19 +376,45 @@ describe('to_anthropic_messages', () => {
     })
   })
 
-  it('throws provider_capability_error with exact provider/capability/detail on image parts', () => {
+  it('maps image parts to base64 and url sources in part order beside text', () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
+    const png_base64 = Buffer.from(png).toString('base64')
     const messages: Message[] = [
       {
         role: 'user',
-        content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }],
+        content: [
+          { type: 'text', text: 'what is in these?' },
+          { type: 'image', image: png },
+          { type: 'image', image: png_base64 },
+          { type: 'image', image: `data:image/webp;base64,${png_base64}` },
+          { type: 'image', image: 'https://example.com/cat.jpg' },
+          { type: 'image', image: 'aGk=', media_type: 'image/gif' },
+        ],
       },
     ]
-    const err = capture(() => to_anthropic_messages(messages))
-    expect(err).toBeInstanceOf(provider_capability_error)
-    expect((err as provider_capability_error).provider).toBe('anthropic')
-    expect((err as provider_capability_error).capability).toBe('image_input')
+    expect(to_anthropic_messages(messages).messages).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'what is in these?' },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png_base64 } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png_base64 } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/webp', data: png_base64 } },
+          { type: 'image', source: { type: 'url', url: 'https://example.com/cat.jpg' } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/gif', data: 'aGk=' } },
+        ],
+      },
+    ])
+  })
+
+  it('throws engine_config_error naming media_type for an image it cannot sniff', () => {
+    const err = capture(() =>
+      to_anthropic_messages([{ role: 'user', content: [{ type: 'image', image: 'aGk=' }] }]),
+    )
+    expect(err).toBeInstanceOf(engine_config_error)
+    expect((err as engine_config_error).provider).toBe('anthropic')
     expect((err as Error).message).toBe(
-      "provider 'anthropic' does not support 'image_input': image parts are not mapped on the native transport; use transport: 'ai_sdk'",
+      'anthropic: an image part has no media_type and its bytes are not PNG, JPEG, GIF, or WebP: set media_type on the image part',
     )
   })
 })
@@ -921,16 +947,41 @@ describe('create_anthropic_native_adapter', () => {
     expect(() => create_anthropic_native_adapter({ api_key: '' })).toThrow(engine_config_error)
   })
 
-  it('claims text, tools, schema, streaming, and reasoning; not structured_output or image_input', () => {
+  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
     const adapter = create_anthropic_native_adapter({ api_key: 'sk-test' })
     expect(adapter.kind).toBe('native')
     expect(adapter.name).toBe('anthropic')
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    for (const cap of ['structured_output', 'image_input'] as const) {
-      expect(adapter.supports(cap)).toBe(false)
-    }
+    expect(adapter.supports('structured_output')).toBe(false)
+  })
+
+  it('sends an image part through the engine as a base64 image block', async () => {
+    const mock = stub_fetch(json_response(TEXT_FIXTURE))
+    const engine = create_engine({
+      providers: { anthropic: { api_key: 'sk-test', transport: 'native' } },
+    })
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])
+    await engine.generate({
+      provider: 'anthropic',
+      model: 'claude-sonnet-5',
+      prompt: [{ role: 'user', content: [{ type: 'text', text: 'describe' }, { type: 'image', image: jpeg }] }],
+    })
+    const call = mock.mock.calls[0] as [string, RequestInit]
+    const body = JSON.parse(call[1].body as string) as { messages: unknown }
+    expect(body.messages).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'describe' },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: 'image/jpeg', data: Buffer.from(jpeg).toString('base64') },
+          },
+        ],
+      },
+    ])
   })
 
   it('POSTs the mapped body with auth and version headers to the default URL', async () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Native Anthropic reads an image part.** A user image part reaches the Messages API as an image block instead of throwing `provider_capability_error`, and the adapter now declares `image_input`. Bytes, bare base64 (the shape MCP sampling and a captured turn's replay hand over), and a data URL go out as a `base64` source, and an `http(s)` URL goes out as a `url` source that Anthropic fetches itself. When the part names no `media_type`, the engine reads it from the image's first bytes (PNG, JPEG, GIF, or WebP), and any other format throws `engine_config_error` asking for `media_type`. Fascicle does no resizing or re-encoding.
+
 ## v0.21.0 — 2026-12-13
 
 ### Added

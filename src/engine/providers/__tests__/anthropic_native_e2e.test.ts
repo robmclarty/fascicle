@@ -15,7 +15,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { create_engine } from '../../create_engine.js'
-import { provider_capability_error, provider_error, tool_approval_denied_error } from '../../errors.js'
+import {
+  engine_config_error,
+  provider_capability_error,
+  provider_error,
+  tool_approval_denied_error,
+} from '../../errors.js'
 import type { GenerateResult, Message, RetryPolicy, StreamChunk, Tool } from '../../types.js'
 
 const MODEL = 'claude-sonnet-5'
@@ -501,11 +506,14 @@ describe('native anthropic e2e thinking round trip', () => {
 })
 
 describe('native anthropic e2e request mapping errors', () => {
-  it.each<[string, Message[], string]>([
+  it.each<[string, Message[], (caught: unknown) => void]>([
     [
-      'an image part',
-      [{ role: 'user', content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }] }],
-      'image_input',
+      'an image part whose format it cannot read',
+      [{ role: 'user', content: [{ type: 'image', image: 'aGk=' }] }],
+      (caught) => {
+        expect(caught).toBeInstanceOf(engine_config_error)
+        expect((caught as Error).message).toContain('set media_type on the image part')
+      },
     ],
     [
       'a mid-conversation system message',
@@ -515,9 +523,12 @@ describe('native anthropic e2e request mapping errors', () => {
         { role: 'system', content: 'late rule' },
         { role: 'user', content: 'again' },
       ],
-      'mid_conversation_system_messages',
+      (caught) => {
+        expect(caught).toBeInstanceOf(provider_capability_error)
+        expect((caught as provider_capability_error).capability).toBe('mid_conversation_system_messages')
+      },
     ],
-  ])('surfaces the typed capability error for %s without a request or a retry', async (_label, prompt, capability) => {
+  ])('surfaces the typed error for %s without a request or a retry', async (_label, prompt, expect_error) => {
     const mock = stub_fetch_queue([])
     const events: Array<Record<string, unknown>> = []
     const caught = await make_engine()
@@ -537,8 +548,7 @@ describe('native anthropic e2e request mapping errors', () => {
       })
       .catch((e: unknown) => e)
 
-    expect(caught).toBeInstanceOf(provider_capability_error)
-    expect((caught as provider_capability_error).capability).toBe(capability)
+    expect_error(caught)
     expect(mock).not.toHaveBeenCalled()
     expect(events.filter((e) => e['kind'] === 'turn_retry')).toEqual([])
   })

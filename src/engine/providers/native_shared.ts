@@ -20,13 +20,95 @@ import type {
   TurnResult,
   UserContentPart,
 } from '../types.js'
-import { provider_auth_error, provider_capability_error, provider_error } from '../errors.js'
+import {
+  engine_config_error,
+  provider_auth_error,
+  provider_capability_error,
+  provider_error,
+} from '../errors.js'
+
+type ImagePart = Extract<UserContentPart, { type: 'image' }>
 
 /**
- * The error for an image part on a native transport, none of which maps one.
- * It sends every provider to `transport: 'ai_sdk'`, where every adapter
- * with a native sibling declares `image_input` and forwards the part. That
- * includes `ollama` and `lmstudio`, whose local vision models read it there.
+ * An image part in the two forms a native wire sends: its bytes as base64
+ * beside a media type, or a URL the provider fetches itself.
+ */
+export type ResolvedImage =
+  | { readonly kind: 'base64'; readonly data: string; readonly media_type: string }
+  | { readonly kind: 'url'; readonly url: string }
+
+const HTTP_URL = /^https?:\/\//i
+
+const DATA_URL = /^data:([^;,]*)((?:;[^;,]*)*),(.*)$/s
+
+/**
+ * The image format named by the first bytes of `bytes`, or undefined for a
+ * format other than PNG, JPEG, GIF, or WebP. These four are what every
+ * provider with a vision model takes, so the engine reads no further.
+ */
+function sniff_media_type(bytes: Uint8Array): string | undefined {
+  const starts = (offset: number, ...prefix: number[]): boolean =>
+    prefix.every((byte, i) => bytes[offset + i] === byte)
+  if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png'
+  if (starts(0, 0xff, 0xd8, 0xff)) return 'image/jpeg'
+  if (starts(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif'
+  if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp'
+  return undefined
+}
+
+/**
+ * The media type for base64 image data: the one the part names, or else the
+ * one its decoded bytes name. Sixteen base64 characters decode to the twelve
+ * bytes the longest magic number (WebP's) needs. Data with neither is a
+ * config error naming the field to set, since the provider can't read an
+ * image whose format it isn't told.
+ */
+function base64_media_type(provider: string, declared: string | undefined, data: string): string {
+  if (declared !== undefined && declared.length > 0) return declared
+  const sniffed = sniff_media_type(Buffer.from(data.slice(0, 16), 'base64'))
+  if (sniffed !== undefined) return sniffed
+  throw new engine_config_error(
+    `${provider}: an image part has no media_type and its bytes are not PNG, JPEG, GIF, or WebP: set media_type on the image part`,
+    provider,
+  )
+}
+
+/**
+ * An image part in the form a native wire sends. Bytes become base64. A
+ * data URL gives its base64 data and its media type, which `media_type` on
+ * the part overrides, and an `http(s)` URL stays a URL. Any other string is
+ * base64 already, which is what MCP sampling and a captured turn's replay
+ * hand over. A missing media type is read from the decoded bytes.
+ */
+export function resolve_image(provider: string, part: ImagePart): ResolvedImage {
+  const { image } = part
+  if (typeof image !== 'string') {
+    const data = Buffer.from(image).toString('base64')
+    return { kind: 'base64', data, media_type: base64_media_type(provider, part.media_type, data) }
+  }
+  if (HTTP_URL.test(image)) return { kind: 'url', url: image }
+  const data_url = DATA_URL.exec(image)
+  if (data_url === null) {
+    return { kind: 'base64', data: image, media_type: base64_media_type(provider, part.media_type, image) }
+  }
+  const [, declared = '', params = '', data = ''] = data_url
+  if (!params.split(';').includes('base64')) {
+    throw new engine_config_error(
+      `${provider}: an image data URL must carry base64 data (data:<media type>;base64,<data>): encode the image as base64 or pass its bytes`,
+      provider,
+    )
+  }
+  return {
+    kind: 'base64',
+    data,
+    media_type: base64_media_type(provider, part.media_type ?? (declared.length > 0 ? declared : undefined), data),
+  }
+}
+
+/**
+ * The error for an image part on a native transport that doesn't map one
+ * yet. It sends the provider to `transport: 'ai_sdk'`, where every adapter
+ * with a native sibling declares `image_input` and forwards the part.
  */
 export function image_input_error(provider: string): provider_capability_error {
   return new provider_capability_error(

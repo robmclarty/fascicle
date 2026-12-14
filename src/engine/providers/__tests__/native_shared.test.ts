@@ -1,7 +1,8 @@
 /**
  * native_shared.ts's assistant-part helpers: the filter that keeps a
  * reasoning part only for the provider whose key it carries, and the
- * three-way split the chat-completions and Ollama mappers serialize from.
+ * three-way split the chat-completions and Ollama mappers serialize from,
+ * and the image resolver every native wire maps an image part through.
  * The wire plumbing in the same module is covered through each adapter's own
  * tests, apart from `on_wire`, which every built-in native adapter reaches
  * through `invoke_http_turn` and which is tested here through a real engine,
@@ -12,7 +13,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TrajectoryLogger } from '#core'
 import { create_engine } from '../../create_engine.js'
-import { provider_auth_error, provider_error } from '../../errors.js'
+import { engine_config_error, provider_auth_error, provider_error } from '../../errors.js'
 import type { AssistantContentPart, CapturePayload, EngineConfig } from '../../types.js'
 import {
   error_body_message,
@@ -20,6 +21,7 @@ import {
   network_detail,
   non_retryable_status_error,
   protocol_error,
+  resolve_image,
   split_assistant_parts,
   unreachable_message,
 } from '../native_shared.js'
@@ -434,5 +436,111 @@ describe('on_wire, through a real engine with capture: wire', () => {
     expect(of_kind(events, 'capture_redaction_failed')).toStrictEqual([
       { kind: 'capture_redaction_failed', step_index: 0, span_id: 'engine.generate.step', payload_kind: 'wire' },
     ])
+  })
+})
+
+describe('resolve_image', () => {
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0]
+  const GIF = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]
+  const WEBP = [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50]
+  const b64 = (bytes: number[]): string => Buffer.from(bytes).toString('base64')
+
+  it.each([
+    ['PNG', PNG, 'image/png'],
+    ['JPEG', JPEG, 'image/jpeg'],
+    ['GIF', GIF, 'image/gif'],
+    ['WebP', WEBP, 'image/webp'],
+  ])('sniffs %s bytes into base64 with its media type', (_label, bytes, media_type) => {
+    expect(resolve_image('anthropic', { type: 'image', image: new Uint8Array(bytes) })).toStrictEqual({
+      kind: 'base64',
+      data: b64(bytes),
+      media_type,
+    })
+  })
+
+  it('reads bare base64 as base64, sniffing its decoded bytes (the MCP sampling shape)', () => {
+    expect(resolve_image('anthropic', { type: 'image', image: b64(JPEG) })).toStrictEqual({
+      kind: 'base64',
+      data: b64(JPEG),
+      media_type: 'image/jpeg',
+    })
+  })
+
+  it('keeps a declared media_type over what the bytes say', () => {
+    expect(
+      resolve_image('anthropic', { type: 'image', image: new Uint8Array(PNG), media_type: 'image/jpeg' }),
+    ).toStrictEqual({ kind: 'base64', data: b64(PNG), media_type: 'image/jpeg' })
+  })
+
+  it('sniffs past an empty declared media_type', () => {
+    expect(resolve_image('anthropic', { type: 'image', image: b64(GIF), media_type: '' })).toStrictEqual({
+      kind: 'base64',
+      data: b64(GIF),
+      media_type: 'image/gif',
+    })
+  })
+
+  it('splits a data URL into its base64 data and media type', () => {
+    expect(resolve_image('anthropic', { type: 'image', image: `data:image/webp;base64,${b64(PNG)}` })).toStrictEqual({
+      kind: 'base64',
+      data: b64(PNG),
+      media_type: 'image/webp',
+    })
+  })
+
+  it('lets the part media_type override a data URL and sniffs a data URL with none', () => {
+    expect(
+      resolve_image('anthropic', { type: 'image', image: `data:image/webp;base64,${b64(PNG)}`, media_type: 'image/png' }),
+    ).toStrictEqual({ kind: 'base64', data: b64(PNG), media_type: 'image/png' })
+    expect(resolve_image('anthropic', { type: 'image', image: `data:;base64,${b64(JPEG)}` })).toStrictEqual({
+      kind: 'base64',
+      data: b64(JPEG),
+      media_type: 'image/jpeg',
+    })
+  })
+
+  it('accepts other parameters before base64 in a data URL', () => {
+    expect(
+      resolve_image('anthropic', { type: 'image', image: `data:image/png;name=a.png;base64,${b64(PNG)}` }),
+    ).toStrictEqual({ kind: 'base64', data: b64(PNG), media_type: 'image/png' })
+  })
+
+  it('throws engine_config_error for a data URL that carries no base64', () => {
+    const run = (): unknown => resolve_image('ollama', { type: 'image', image: 'data:image/svg+xml,<svg/>' })
+    expect(run).toThrow(engine_config_error)
+    expect(run).toThrow(
+      'ollama: an image data URL must carry base64 data (data:<media type>;base64,<data>): encode the image as base64 or pass its bytes',
+    )
+  })
+
+  it.each(['https://example.com/a.png', 'http://example.com/a.png', 'HTTPS://EXAMPLE.COM/A.PNG'])(
+    'leaves %s as a url',
+    (url) => {
+      expect(resolve_image('anthropic', { type: 'image', image: url })).toStrictEqual({ kind: 'url', url })
+    },
+  )
+
+  it('throws engine_config_error naming media_type when the bytes are no format it knows', () => {
+    let caught: unknown
+    try {
+      resolve_image('lmstudio', { type: 'image', image: new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x41, 0x56, 0x49]) })
+    } catch (e: unknown) {
+      caught = e
+    }
+    expect(caught).toBeInstanceOf(engine_config_error)
+    expect((caught as engine_config_error).provider).toBe('lmstudio')
+    expect((caught as Error).message).toBe(
+      'lmstudio: an image part has no media_type and its bytes are not PNG, JPEG, GIF, or WebP: set media_type on the image part',
+    )
+  })
+
+  it.each([
+    ['a partial PNG signature', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0b]],
+    ['a RIFF without WEBP', [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x51]],
+    ['two JPEG bytes', [0xff, 0xd8]],
+    ['GIF without its version', [0x47, 0x49, 0x46, 0x37]],
+  ])('refuses %s', (_label, bytes) => {
+    expect(() => resolve_image('anthropic', { type: 'image', image: new Uint8Array(bytes) })).toThrow(engine_config_error)
   })
 })
