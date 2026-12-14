@@ -107,6 +107,7 @@ const create_lmstudio_native_adapter = (init: ProviderInit): NativeProviderAdapt
     tolerant_usage: true,
     reports_cost: false,
     clamp_effort: true,
+    structured_output: true,
     tool_call_repair_attempts: LOCAL_TOOL_CALL_REPAIR_ATTEMPTS,
     ...read_init_fetch(init),
   }

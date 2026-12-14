@@ -8,6 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { to_json_schema, type ToolSchema } from '#schema'
 import type { Message, StreamChunk, Tool, TurnRequest } from '../../types.js'
 import {
   build_chat_completions_body,
@@ -323,6 +324,49 @@ describe('to_chat_tools', () => {
 })
 
 describe('build_chat_completions_body', () => {
+  describe('response_format on a schema call', () => {
+    const schema = z.object({ city: z.string(), days: z.number().optional() })
+    const constrained = make_dialect({ structured_output: true })
+
+    it('sends json_schema with strict false when the dialect constrains decoding and the call has no tools', () => {
+      expect(build_chat_completions_body(make_req({ schema }), constrained)['response_format']).toStrictEqual({
+        type: 'json_schema',
+        json_schema: { name: 'response', schema: to_json_schema(schema, { strip_meta: true }), strict: false },
+      })
+    })
+
+    it('sends none with tools, without a schema, or on a dialect that leaves the flag unset', () => {
+      expect(build_chat_completions_body(make_req({ schema, tools: [weather_tool] }), constrained)).not.toHaveProperty('response_format')
+      expect(build_chat_completions_body(make_req({}), constrained)).not.toHaveProperty('response_format')
+      expect(build_chat_completions_body(make_req({ schema }), make_dialect())).not.toHaveProperty('response_format')
+    })
+
+    it('lets a passthrough response_format replace the derived one, an undefined one included', () => {
+      const replaced = build_chat_completions_body(
+        make_req({ schema, provider_options: { openai: { response_format: { type: 'json_object' } } } }),
+        constrained,
+      )
+      expect(replaced['response_format']).toStrictEqual({ type: 'json_object' })
+      const dropped = build_chat_completions_body(
+        make_req({ schema, provider_options: { openai: { response_format: undefined } } }),
+        constrained,
+      )
+      expect(JSON.parse(JSON.stringify(dropped))).not.toHaveProperty('response_format')
+    })
+
+    it('sends none for a schema JSON Schema cannot express, or a validate-only vendor', () => {
+      expect(
+        build_chat_completions_body(make_req({ schema: z.object({ when: z.coerce.date() }) }), constrained),
+      ).not.toHaveProperty('response_format')
+      const validate_only = {
+        '~standard': { version: 1, vendor: 'validate-only', validate: (value: unknown) => ({ value }) },
+      } as unknown as ToolSchema
+      expect(build_chat_completions_body(make_req({ schema: validate_only }), constrained)).not.toHaveProperty(
+        'response_format',
+      )
+    })
+  })
+
   it('builds the minimal body, prepending TurnRequest.system as a system message', () => {
     const body = build_chat_completions_body(
       make_req({ system: 'be terse', temperature: 0.2, top_p: 0.9 }),
@@ -729,12 +773,14 @@ describe('create_openai_compatible_adapter', () => {
     expect(adapter.name).toBe('lmstudio')
   })
 
-  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
+  it('claims text, tools, schema, streaming, reasoning, and image_input; structured_output only by the dialect flag', () => {
     const adapter = create_openai_compatible_adapter(make_dialect())
     for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
     expect(adapter.supports('structured_output')).toBe(false)
+    expect(create_openai_compatible_adapter(make_dialect({ structured_output: false })).supports('structured_output')).toBe(false)
+    expect(create_openai_compatible_adapter(make_dialect({ structured_output: true })).supports('structured_output')).toBe(true)
   })
 
   it('POSTs the mapped body with Bearer auth and extra headers to chat/completions', async () => {

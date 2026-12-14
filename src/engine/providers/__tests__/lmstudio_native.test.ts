@@ -11,6 +11,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import type { ProviderInit, TurnRequest } from '../../types.js'
 import { create_lmstudio_adapter } from '../lmstudio.js'
 import type { NativeProviderAdapter } from '../types.js'
@@ -160,6 +161,27 @@ describe('transport dispatch', () => {
 })
 
 describe('lmstudio native dialect wiring', () => {
+  it('declares structured_output and sends response_format on a schema call without tools', async () => {
+    expect(native_adapter().supports('structured_output')).toBe(true)
+    const { body } = await sent_body({}, { schema: z.object({ n: z.number() }) })
+    expect(body['response_format']).toStrictEqual({
+      type: 'json_schema',
+      json_schema: {
+        name: 'response',
+        schema: { type: 'object', properties: { n: { type: 'number' } }, required: ['n'], additionalProperties: false },
+        strict: false,
+      },
+    })
+  })
+
+  it('lets provider_options.lmstudio.response_format replace the derived one', async () => {
+    const { body } = await sent_body(
+      {},
+      { schema: z.object({ n: z.number() }), provider_options: { lmstudio: { response_format: { type: 'json_object' } } } },
+    )
+    expect(body['response_format']).toStrictEqual({ type: 'json_object' })
+  })
+
   it('declares image_input and sends an image part as an image_url data URL', async () => {
     expect(native_adapter().supports('image_input')).toBe(true)
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])

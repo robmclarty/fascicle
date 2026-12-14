@@ -128,6 +128,7 @@ const create_openrouter_native_adapter = (init: ProviderInit): NativeProviderAda
     effort_shape: 'nested',
     reasoning: 'reasoning_details',
     prompt_cache: 'opt_in',
+    structured_output: true,
     // Stryker disable next-line ConditionalExpression,EqualityOperator: the core
     // spreads extra_headers into its own headers, so an empty object and no key
     // send the same request.

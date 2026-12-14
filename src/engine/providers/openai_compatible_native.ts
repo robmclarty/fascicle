@@ -13,8 +13,10 @@
  * classification + abort, so failures are thrown in shapes the shared
  * classify_provider_error already understands (`status` + `responseHeaders`
  * for HTTP transients, `kind: 'network'` for transport failures), never
- * retried here. Schema requests ride the engine's prompt + parse + repair
- * loop, so `TurnRequest.schema` is intentionally unread. Streaming hand-rolls
+ * retried here. A dialect that sets `structured_output` sends a schema call
+ * without tools as `response_format`, beside the prompt instruction and the
+ * engine's parse + repair loop, and any other keeps the schema on the prompt
+ * alone. Streaming hand-rolls
  * the SSE parse (`data:` lines, the literal `[DONE]` terminator, index-keyed
  * tool_call delta accumulation); the aggregator rebuilds the non-stream
  * payload shape and feeds it through the same parse_chat_completion, so
@@ -37,6 +39,7 @@ import type {
 } from '../types.js'
 import { provider_error } from '../errors.js'
 import {
+  constrained_schema,
   consume_framed_stream,
   invoke_http_turn,
   network_failure,
@@ -91,6 +94,13 @@ export type OpenAICompatibleDialect = {
   readonly clamp_effort?: boolean
   readonly reasoning?: 'reasoning_details'
   readonly prompt_cache?: NativeProviderAdapter['prompt_cache']
+  /**
+   * Whether the server constrains decoding to a JSON schema in
+   * `response_format`. When true the adapter declares `structured_output`
+   * and a schema call without tools sends the field; a compat server whose
+   * dialect leaves it unset keeps every schema on the prompt.
+   */
+  readonly structured_output?: boolean
   readonly tool_call_repair_attempts?: number
   readonly fetch?: typeof fetch
 }
@@ -301,7 +311,8 @@ function apply_effort(
 /**
  * Build the Chat Completions request body for one turn: mapped messages and
  * tools, the token-limit field named per dialect, sampling params, effort in
- * the dialect's shape, and the dialect's `provider_options.<name>` wire
+ * the dialect's shape, `response_format` on a schema call when the dialect
+ * constrains decoding, and the dialect's `provider_options.<name>` wire
  * passthrough merged last.
  */
 export function build_chat_completions_body(
@@ -323,6 +334,12 @@ export function build_chat_completions_body(
   if (req.temperature !== undefined) body['temperature'] = req.temperature
   if (req.top_p !== undefined) body['top_p'] = req.top_p
   apply_effort(body, req.effort, dialect)
+  const schema = dialect.structured_output === true ? constrained_schema(req) : undefined
+  if (schema !== undefined) {
+    // strict stays off: strict mode wants every property required, which many
+    // schemas don't produce. The prompt still carries the schema instruction.
+    body['response_format'] = { type: 'json_schema', json_schema: { name: 'response', schema, strict: false } }
+  }
   if (req.stream) {
     body['stream'] = true
     // Usage arrives on the final pre-DONE chunk only when asked for; local
@@ -840,8 +857,8 @@ async function consume_sse_response(
   })
 }
 
-// 'structured_output' is intentionally absent (schema rides the prompt +
-// parse + repair loop).
+// 'structured_output' joins these only for a dialect that sets it, the same
+// flag that puts response_format on the body.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
@@ -900,6 +917,7 @@ export const create_openai_compatible_adapter = (
         },
       )
     },
-    supports: (capability) => SUPPORTED.has(capability),
+    supports: (capability) =>
+      SUPPORTED.has(capability) || (capability === 'structured_output' && dialect.structured_output === true),
   }
 }

@@ -109,6 +109,7 @@ const create_openai_native_adapter = (init: ProviderInit): NativeProviderAdapter
     tolerant_usage: false,
     reports_cost: false,
     prompt_cache: 'automatic',
+    structured_output: true,
     ...(organization !== undefined
       ? { extra_headers: { 'OpenAI-Organization': organization } }
       : {}),

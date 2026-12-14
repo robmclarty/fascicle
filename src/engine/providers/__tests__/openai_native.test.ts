@@ -149,6 +149,10 @@ describe('transport dispatch', () => {
 })
 
 describe('openai native dialect wiring', () => {
+  it('declares structured_output, so a schema call without tools sends response_format', () => {
+    expect(native_adapter().supports('structured_output')).toBe(true)
+  })
+
   it('POSTs to the openai chat/completions endpoint with Bearer auth', async () => {
     const { url, headers } = await sent_body({}, {})
     expect(url).toBe('https://api.openai.com/v1/chat/completions')
