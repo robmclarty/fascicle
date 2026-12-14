@@ -24,8 +24,8 @@ vi.mock('@openrouter/ai-sdk-provider', () => ({
 }))
 
 describe('create_openrouter_adapter config assembly', () => {
-  it('is an ai_sdk adapter named openrouter', () => {
-    const adapter = create_openrouter_adapter({ api_key: 'k' })
+  it("is an ai_sdk adapter named openrouter under transport: 'ai_sdk'", () => {
+    const adapter = create_openrouter_adapter({ api_key: 'k', transport: 'ai_sdk' })
     expect(adapter.kind).toBe('ai_sdk')
     expect(adapter.name).toBe('openrouter')
   })
@@ -49,6 +49,7 @@ describe('create_openrouter_adapter config assembly', () => {
   it('forwards apiKey, baseURL, and referer/title headers to the SDK', async () => {
     const adapter = create_openrouter_adapter({
       api_key: 'secret',
+      transport: 'ai_sdk',
       base_url: 'https://or.example/api',
       http_referer: 'https://app.example',
       x_title: 'My App',
@@ -66,7 +67,7 @@ describe('create_openrouter_adapter config assembly', () => {
 
   it('omits baseURL and headers when no optional config is given', async () => {
     captured.config = undefined
-    const adapter = create_openrouter_adapter({ api_key: 'secret' })
+    const adapter = create_openrouter_adapter({ api_key: 'secret', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('m')
     expect(captured.config).toEqual({ apiKey: 'secret' })
@@ -78,7 +79,7 @@ describe('create_openrouter_adapter config assembly', () => {
 
   it('sets only the referer header when x_title is absent', async () => {
     captured.config = undefined
-    const adapter = create_openrouter_adapter({ api_key: 'secret', http_referer: 'https://app.example' })
+    const adapter = create_openrouter_adapter({ api_key: 'secret', transport: 'ai_sdk', http_referer: 'https://app.example' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('m')
     expect(captured.config?.['headers']).toEqual({ 'HTTP-Referer': 'https://app.example' })
@@ -88,6 +89,7 @@ describe('create_openrouter_adapter config assembly', () => {
     captured.config = undefined
     const adapter = create_openrouter_adapter({
       api_key: 'secret',
+      transport: 'ai_sdk',
       base_url: 123,
       http_referer: true,
       x_title: {},
@@ -101,14 +103,17 @@ describe('create_openrouter_adapter config assembly', () => {
 describe('create_openrouter_adapter with a configured fetch', () => {
   it('forwards the fetch to the SDK', async () => {
     const own: typeof fetch = async () => new Response('{}')
-    const adapter = create_openrouter_adapter({ api_key: 'k', fetch: own })
+    const adapter = create_openrouter_adapter({ api_key: 'k', transport: 'ai_sdk', fetch: own })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('openai/gpt-5')
     expect(captured.config?.['fetch']).toBe(own)
   })
 
   it('leaves fetch out when it is absent or not a function', async () => {
-    for (const init of [{ api_key: 'k' }, { api_key: 'k', fetch: 'nope' }]) {
+    for (const init of [
+      { api_key: 'k', transport: 'ai_sdk' },
+      { api_key: 'k', transport: 'ai_sdk', fetch: 'nope' },
+    ]) {
       const adapter = create_openrouter_adapter(init as unknown as ProviderInit)
       if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
       // oxlint-disable-next-line no-await-in-loop

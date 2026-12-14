@@ -2283,12 +2283,12 @@ describe('generate: the caching each built-in adapter declares', () => {
     ['openai ai_sdk', 'automatic', create_openai_adapter, { api_key: 'k' }],
     ['google', 'automatic', create_google_adapter, { api_key: 'k' }],
     ['openrouter native', 'opt_in', create_openrouter_adapter, { api_key: 'k', transport: 'native' }],
-    ['openrouter ai_sdk', undefined, create_openrouter_adapter, { api_key: 'k' }],
+    ['openrouter ai_sdk', undefined, create_openrouter_adapter, { api_key: 'k', transport: 'ai_sdk' }],
     ['bedrock', 'opt_in', create_bedrock_adapter, { region: 'us-east-1', api_key: 'k' }],
     ['ollama native', undefined, create_ollama_adapter, { base_url: 'http://x', transport: 'native' }],
-    ['ollama ai_sdk', undefined, create_ollama_adapter, { base_url: 'http://x' }],
+    ['ollama ai_sdk', undefined, create_ollama_adapter, { base_url: 'http://x', transport: 'ai_sdk' }],
     ['lmstudio native', undefined, create_lmstudio_adapter, { base_url: 'http://x', transport: 'native' }],
-    ['lmstudio ai_sdk', undefined, create_lmstudio_adapter, { base_url: 'http://x' }],
+    ['lmstudio ai_sdk', undefined, create_lmstudio_adapter, { base_url: 'http://x', transport: 'ai_sdk' }],
   ])('%s declares %s', (_label, declared, factory, init) => {
     const adapter = factory(init)
     if (declared === undefined) expect('prompt_cache' in adapter).toBe(false)

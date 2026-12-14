@@ -112,8 +112,17 @@ afterEach(() => {
 })
 
 describe('transport dispatch', () => {
-  it('defaults to the ai_sdk adapter', () => {
-    expect(create_openrouter_adapter({ api_key: 'sk-test' }).kind).toBe('ai_sdk')
+  it('defaults to the native adapter, which posts to chat/completions', async () => {
+    const adapter = create_openrouter_adapter({ api_key: 'sk-test' })
+    expect(adapter.kind).toBe('native')
+    expect(adapter.name).toBe('openrouter')
+    const mock = stub_fetch(sse_response(TEXT_STREAM))
+    const result = await create_engine({ providers: { openrouter: { api_key: 'sk-test' } } }).generate({
+      model: 'anthropic/claude-sonnet-5.5',
+      prompt: 'hi',
+    })
+    expect(result.content).toBe('hi')
+    expect((mock.mock.calls[0] as [string, RequestInit])[0]).toBe('https://openrouter.ai/api/v1/chat/completions')
   })
 
   it("returns the ai_sdk adapter for transport: 'ai_sdk'", () => {
@@ -669,5 +678,52 @@ describe('openrouter native with a configured fetch', () => {
     const adapter = native_adapter({ fetch: 'nope' })
     await adapter.invoke_turn(make_req())
     expect(global_mock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('openrouter cache parity: default native against explicit ai_sdk', () => {
+  // The real @openrouter/ai-sdk-provider wants total_tokens on the usage frame.
+  const parity_stream: StreamFrame[] = [
+    { choices: [{ index: 0, delta: { role: 'assistant', content: 'hi' } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
+    { choices: [], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } },
+    '[DONE]',
+  ]
+
+  /** One cached call on the named transport, returning the body sent and the option_ignored events. */
+  async function cache_call(
+    transport: 'ai_sdk' | undefined,
+    cache: 'off' | '5m',
+  ): Promise<{ body: Record<string, unknown>; ignored: TrajectoryEvent[] }> {
+    const mock = stub_fetch(sse_response(parity_stream))
+    const { trajectory, records } = record_trajectory()
+    const result = await create_engine({
+      providers: { openrouter: { api_key: 'sk-test', ...(transport === undefined ? {} : { transport }) } },
+    }).generate({ model: 'anthropic/claude-sonnet-5.5', prompt: 'hi', cache, trajectory })
+    expect(result.content).toBe('hi')
+    const body = JSON.parse((mock.mock.calls[0] as [string, RequestInit])[1].body as string) as Record<
+      string,
+      unknown
+    >
+    return { body, ignored: records.filter((r) => r.kind === 'option_ignored' && r['option'] === 'cache') }
+  }
+
+  it("sends cache_control for an explicit '5m' on the default, where ai_sdk ignores it", async () => {
+    const native = await cache_call(undefined, '5m')
+    expect(native.body['cache_control']).toStrictEqual({ type: 'ephemeral' })
+    expect(native.ignored).toStrictEqual([])
+
+    const sdk = await cache_call('ai_sdk', '5m')
+    expect(sdk.body).not.toHaveProperty('cache_control')
+    expect(sdk.ignored).toHaveLength(1)
+  })
+
+  it("keeps the old wire on the default with cache: 'off'", async () => {
+    const native = await cache_call(undefined, 'off')
+    const sdk = await cache_call('ai_sdk', 'off')
+    expect(native.body).not.toHaveProperty('cache_control')
+    expect(sdk.body).not.toHaveProperty('cache_control')
+    expect(native.ignored).toStrictEqual([])
+    expect(sdk.ignored).toStrictEqual([])
   })
 })

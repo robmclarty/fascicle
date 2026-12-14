@@ -1,9 +1,10 @@
 /**
  * OpenRouter provider adapter.
  *
- * Dispatches on `transport`: the default 'ai_sdk' backend wraps
- * @openrouter/ai-sdk-provider as an optional peer; 'native' builds the
- * openrouter dialect of the shared OpenAI-compatible core, with Bearer auth
+ * Dispatches on `transport`: the default 'native' backend builds the
+ * openrouter dialect of the shared OpenAI-compatible core and needs no peer,
+ * while 'ai_sdk' wraps @openrouter/ai-sdk-provider as an optional peer.
+ * Native sends Bearer auth
  * plus the optional `HTTP-Referer`/`X-Title` attribution headers,
  * `max_tokens` as the token-limit field, and strict usage (a hosted
  * aggregator omitting usage is a broken response, not a local-runtime
@@ -94,7 +95,7 @@ const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1'
  * resolved `transport`.
  */
 export const create_openrouter_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'openrouter', 'ai_sdk') === 'native') {
+  if (resolve_transport(init, 'openrouter', 'native') === 'native') {
     return create_openrouter_native_adapter(init)
   }
   return create_openrouter_ai_sdk_adapter(init)

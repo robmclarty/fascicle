@@ -86,7 +86,16 @@ describe('create_openrouter_adapter', () => {
     expect(() => create_openrouter_adapter({ api_key: '' })).toThrow(engine_config_error)
   })
 
-  it('supports reasoning, tools, schema, streaming, images', () => {
+  it('supports reasoning, tools, schema, streaming, images on both transports', () => {
+    for (const transport of ['ai_sdk', 'native'] as const) {
+      const adapter = create_openrouter_adapter({ api_key: 'secret', transport })
+      for (const cap of ['text', 'tools', 'schema', 'streaming', 'image_input', 'reasoning'] as const) {
+        expect(adapter.supports(cap)).toBe(true)
+      }
+    }
+  })
+
+  it('declares every capability on the default transport too', () => {
     const adapter = create_openrouter_adapter({ api_key: 'secret' })
     for (const cap of ['text', 'tools', 'schema', 'streaming', 'image_input', 'reasoning'] as const) {
       expect(adapter.supports(cap)).toBe(true)
@@ -94,7 +103,7 @@ describe('create_openrouter_adapter', () => {
   })
 
   it('build_model returns a value when the @openrouter/ai-sdk-provider peer resolves', async () => {
-    const adapter = create_openrouter_adapter({ api_key: 'secret' })
+    const adapter = create_openrouter_adapter({ api_key: 'secret', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = await adapter.build_model('anthropic/claude-sonnet-4.5')
     expect(model).toBeDefined()
