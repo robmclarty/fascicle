@@ -69,10 +69,10 @@ describe('create_lmstudio_adapter', () => {
     expect(adapter.supports('reasoning')).toBe(false)
   })
 
-  it('declares image_input on the ai_sdk transport and not on native', () => {
+  it('declares image_input on both transports', () => {
     const base_url = 'http://localhost:1234/v1'
     expect(create_lmstudio_adapter({ base_url, transport: 'ai_sdk' }).supports('image_input')).toBe(true)
-    expect(create_lmstudio_adapter({ base_url, transport: 'native' }).supports('image_input')).toBe(false)
+    expect(create_lmstudio_adapter({ base_url, transport: 'native' }).supports('image_input')).toBe(true)
   })
 
   it('declares a salvage budget of 3 on both transports', () => {

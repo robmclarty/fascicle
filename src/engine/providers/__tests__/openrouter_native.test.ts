@@ -149,6 +149,36 @@ describe('transport dispatch', () => {
 })
 
 describe('openrouter native dialect wiring', () => {
+  it('declares image_input and sends an image part as an image_url data URL', async () => {
+    expect(native_adapter().supports('image_input')).toBe(true)
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])
+    const { body } = await sent_body(
+      {},
+      {
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'describe' },
+              { type: 'image', image: jpeg },
+              { type: 'image', image: 'https://example.com/cat.png' },
+            ],
+          },
+        ],
+      },
+    )
+    expect(body['messages']).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'describe' },
+          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${Buffer.from(jpeg).toString('base64')}` } },
+          { type: 'image_url', image_url: { url: 'https://example.com/cat.png' } },
+        ],
+      },
+    ])
+  })
+
   it('POSTs to the openrouter chat/completions endpoint with Bearer auth', async () => {
     const { url, headers } = await sent_body({}, {})
     expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')

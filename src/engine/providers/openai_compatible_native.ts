@@ -38,13 +38,13 @@ import type {
 import { provider_error } from '../errors.js'
 import {
   consume_framed_stream,
-  image_input_error,
   invoke_http_turn,
   network_failure,
   map_messages_by_role,
   parse_tool_call_arguments,
   protocol_error,
   read_chat_message,
+  resolve_image,
   split_assistant_parts,
 } from './native_shared.js'
 import { create_sse_decoder } from './sse_native.js'
@@ -119,9 +119,13 @@ type ChatToolCall = {
   function: { name: string; arguments: string }
 }
 
+type ChatUserPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
 export type ChatMessage =
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string | Array<{ type: 'text'; text: string }> }
+  | { role: 'user'; content: string | ChatUserPart[] }
   | {
       role: 'assistant'
       content: string | null
@@ -156,21 +160,28 @@ function reasoning_detail_text(entry: Record<string, unknown>): string {
 }
 
 /**
- * Map user message content to this wire's shape (a string, or an array of
- * text parts). Image parts throw a capability error: they are not mapped on
- * the native transport.
+ * Map an image part to an `image_url` part. The wire takes a URL either way,
+ * so base64 data goes out as a data URL and an `http(s)` URL as it is.
  */
-function to_user_content(
-  content: string | UserContentPart[],
-  provider: string,
-): string | Array<{ type: 'text'; text: string }> {
+function image_url_part(part: Extract<UserContentPart, { type: 'image' }>, provider: string): ChatUserPart {
+  const image = resolve_image(provider, part)
+  const url = image.kind === 'url' ? image.url : `data:${image.media_type};base64,${image.data}`
+  return { type: 'image_url', image_url: { url } }
+}
+
+/**
+ * Map user message content to this wire's shape: a string, or an array of
+ * text and `image_url` parts in part order, with blank text dropped.
+ */
+function to_user_content(content: string | UserContentPart[], provider: string): string | ChatUserPart[] {
   if (typeof content === 'string') return content
-  const parts: Array<{ type: 'text'; text: string }> = []
+  const parts: ChatUserPart[] = []
   for (const part of content) {
     if (part.type === 'image') {
-      throw image_input_error(provider)
+      parts.push(image_url_part(part, provider))
+    } else if (part.text.trim().length > 0) {
+      parts.push({ type: 'text', text: part.text })
     }
-    if (part.text.trim().length > 0) parts.push({ type: 'text', text: part.text })
   }
   return parts.length > 0 ? parts : ''
 }
@@ -830,13 +841,14 @@ async function consume_sse_response(
 }
 
 // 'structured_output' is intentionally absent (schema rides the prompt +
-// parse + repair loop); image parts are unmapped on this transport.
+// parse + repair loop).
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
   'streaming',
   'reasoning',
+  'image_input',
 ])
 
 /**

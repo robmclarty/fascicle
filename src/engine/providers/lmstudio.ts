@@ -7,9 +7,9 @@
  * the token-limit field, and tolerant usage, since a local server that omits
  * or approximates token counts is a fact of local-first running, not a broken
  * response. LM Studio exposes an OpenAI-compatible local server; base_url is
- * required on both transports. The ai_sdk branch declares `image_input`,
- * because @ai-sdk/openai-compatible sends an image part as an `image_url`
- * content part; the native branch maps no image part and declares none.
+ * required on both transports. Both branches declare `image_input`, because
+ * each sends an image part as an `image_url` content part: through
+ * @ai-sdk/openai-compatible on ai_sdk, and through the shared core on native.
  * Reasoning effort differs by transport: the
  * ai_sdk branch drops it and records `effort_ignored`, while the native
  * branch sends it as the flat `reasoning_effort` field through the shared

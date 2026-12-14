@@ -24,7 +24,6 @@ import { classify_provider_error } from '../../generate.js'
 import {
   engine_config_error,
   provider_auth_error,
-  provider_capability_error,
   provider_error,
 } from '../../errors.js'
 
@@ -195,14 +194,41 @@ describe('to_chat_messages', () => {
     ])
   })
 
-  it('throws provider_capability_error on image parts', () => {
+  it('maps bytes, bare base64, a data URL, and an http(s) URL to image_url parts in part order', () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
+    const png_base64 = Buffer.from(png).toString('base64')
     const messages: Message[] = [
       {
         role: 'user',
-        content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }],
+        content: [
+          { type: 'text', text: 'compare' },
+          { type: 'image', image: png },
+          { type: 'image', image: png_base64 },
+          { type: 'image', image: `data:image/webp;base64,${png_base64}` },
+          { type: 'image', image: 'https://example.com/cat.jpg' },
+          { type: 'text', text: '  ' },
+        ],
       },
     ]
-    expect(() => to_chat_messages(messages, 'lmstudio')).toThrow(provider_capability_error)
+    expect(to_chat_messages(messages, 'lmstudio')).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'compare' },
+          { type: 'image_url', image_url: { url: `data:image/png;base64,${png_base64}` } },
+          { type: 'image_url', image_url: { url: `data:image/png;base64,${png_base64}` } },
+          { type: 'image_url', image_url: { url: `data:image/webp;base64,${png_base64}` } },
+          { type: 'image_url', image_url: { url: 'https://example.com/cat.jpg' } },
+        ],
+      },
+    ])
+  })
+
+  it('throws engine_config_error naming the provider for an image it cannot sniff', () => {
+    const run = (): unknown =>
+      to_chat_messages([{ role: 'user', content: [{ type: 'image', image: 'aGk=' }] }], 'openrouter')
+    expect(run).toThrow(engine_config_error)
+    expect(run).toThrow('openrouter: an image part has no media_type')
   })
 
   it('round-trips an assistant tool-call turn and its tool results', () => {
@@ -703,14 +729,12 @@ describe('create_openai_compatible_adapter', () => {
     expect(adapter.name).toBe('lmstudio')
   })
 
-  it('claims text, tools, schema, streaming, and reasoning; not structured_output or image_input', () => {
+  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
     const adapter = create_openai_compatible_adapter(make_dialect())
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    for (const cap of ['structured_output', 'image_input'] as const) {
-      expect(adapter.supports(cap)).toBe(false)
-    }
+    expect(adapter.supports('structured_output')).toBe(false)
   })
 
   it('POSTs the mapped body with Bearer auth and extra headers to chat/completions', async () => {
@@ -1349,31 +1373,11 @@ function sse_byte_at_a_time(frames: ReadonlyArray<StreamFrame>): Response {
 }
 
 describe('to_chat_messages (mutation hardening)', () => {
-  const image_error = (provider: string): unknown => {
-    try {
-      to_chat_messages(
-        [{ role: 'user', content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }] }],
-        provider,
-      )
-    } catch (err) {
-      return err
-    }
-    return undefined
-  }
-
-  // lmstudio is in the list on purpose: its ai_sdk adapter declares
-  // image_input, so the hint points at a transport that carries the image.
-  it.each(['openai', 'openrouter', 'lmstudio'])(
-    'names the image_input capability and the ai_sdk transport in the error %s throws',
-    (provider) => {
-      const caught = image_error(provider)
-      expect(caught).toBeInstanceOf(provider_capability_error)
-      expect((caught as provider_capability_error).capability).toBe('image_input')
-      expect((caught as Error).message).toBe(
-        `provider '${provider}' does not support 'image_input': image parts are not mapped on the native transport; use transport: 'ai_sdk'`,
-      )
-    },
-  )
+  it.each(['openai', 'openrouter', 'lmstudio'])('sends an image part on %s as a data URL', (provider) => {
+    expect(
+      to_chat_messages([{ role: 'user', content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }] }], provider),
+    ).toStrictEqual([{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,aGk=' } }] }])
+  })
 
   it('maps a non-empty plain assistant string verbatim, adding no tool_calls key', () => {
     expect(to_chat_messages([{ role: 'assistant', content: 'all done' }], 'openai')).toEqual([
