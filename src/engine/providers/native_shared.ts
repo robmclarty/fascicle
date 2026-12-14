@@ -20,22 +20,25 @@ import type {
   TurnResult,
   UserContentPart,
 } from '../types.js'
-import {
-  engine_config_error,
-  provider_auth_error,
-  provider_capability_error,
-  provider_error,
-} from '../errors.js'
+import { engine_config_error, provider_auth_error, provider_error } from '../errors.js'
 
 type ImagePart = Extract<UserContentPart, { type: 'image' }>
+
+type ImageUrl = { readonly kind: 'url'; readonly url: string }
+
+/**
+ * An image part as image_source reads it: base64 beside the media type the
+ * caller declared, if any, or a URL the provider fetches itself.
+ */
+type ImageSource =
+  | { readonly kind: 'base64'; readonly data: string; readonly declared: string | undefined }
+  | ImageUrl
 
 /**
  * An image part in the two forms a native wire sends: its bytes as base64
  * beside a media type, or a URL the provider fetches itself.
  */
-export type ResolvedImage =
-  | { readonly kind: 'base64'; readonly data: string; readonly media_type: string }
-  | { readonly kind: 'url'; readonly url: string }
+export type ResolvedImage = { readonly kind: 'base64'; readonly data: string; readonly media_type: string } | ImageUrl
 
 const HTTP_URL = /^https?:\/\//i
 
@@ -74,48 +77,41 @@ function base64_media_type(provider: string, declared: string | undefined, data:
 }
 
 /**
- * An image part in the form a native wire sends. Bytes become base64. A
- * data URL gives its base64 data and its media type, which `media_type` on
- * the part overrides, and an `http(s)` URL stays a URL. Any other string is
- * base64 already, which is what MCP sampling and a captured turn's replay
- * hand over. A missing media type is read from the decoded bytes.
+ * An image part's data before its media type is settled: base64 beside the
+ * media type its part or data URL declares, if any, or a URL. Bytes become
+ * base64. A data URL gives its base64 data and its media type, which
+ * `media_type` on the part overrides, and an `http(s)` URL stays a URL. Any
+ * other string is base64 already, which is what MCP sampling and a captured
+ * turn's replay hand over. Ollama reads this form, since its wire takes no
+ * media type.
  */
-export function resolve_image(provider: string, part: ImagePart): ResolvedImage {
+export function image_source(provider: string, part: ImagePart): ImageSource {
   const { image } = part
   if (typeof image !== 'string') {
-    const data = Buffer.from(image).toString('base64')
-    return { kind: 'base64', data, media_type: base64_media_type(provider, part.media_type, data) }
+    return { kind: 'base64', data: Buffer.from(image).toString('base64'), declared: part.media_type }
   }
   if (HTTP_URL.test(image)) return { kind: 'url', url: image }
   const data_url = DATA_URL.exec(image)
-  if (data_url === null) {
-    return { kind: 'base64', data: image, media_type: base64_media_type(provider, part.media_type, image) }
-  }
-  const [, declared = '', params = '', data = ''] = data_url
+  if (data_url === null) return { kind: 'base64', data: image, declared: part.media_type }
+  const [, from_url = '', params = '', data = ''] = data_url
   if (!params.split(';').includes('base64')) {
     throw new engine_config_error(
       `${provider}: an image data URL must carry base64 data (data:<media type>;base64,<data>): encode the image as base64 or pass its bytes`,
       provider,
     )
   }
-  return {
-    kind: 'base64',
-    data,
-    media_type: base64_media_type(provider, part.media_type ?? (declared.length > 0 ? declared : undefined), data),
-  }
+  return { kind: 'base64', data, declared: part.media_type ?? (from_url.length > 0 ? from_url : undefined) }
 }
 
 /**
- * The error for an image part on a native transport that doesn't map one
- * yet. It sends the provider to `transport: 'ai_sdk'`, where every adapter
- * with a native sibling declares `image_input` and forwards the part.
+ * An image part in the form a wire that names the media type sends: its
+ * base64 data beside the media type it declares, or else the one its decoded
+ * bytes name, or its URL as it is.
  */
-export function image_input_error(provider: string): provider_capability_error {
-  return new provider_capability_error(
-    provider,
-    'image_input',
-    "image parts are not mapped on the native transport; use transport: 'ai_sdk'",
-  )
+export function resolve_image(provider: string, part: ImagePart): ResolvedImage {
+  const source = image_source(provider, part)
+  if (source.kind === 'url') return source
+  return { kind: 'base64', data: source.data, media_type: base64_media_type(provider, source.declared, source.data) }
 }
 
 /**

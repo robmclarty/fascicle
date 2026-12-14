@@ -284,14 +284,12 @@ describe('transport dispatch', () => {
     )
   })
 
-  it('claims text, tools, schema, streaming, and reasoning; not structured_output or image_input', () => {
+  it('claims text, tools, schema, streaming, reasoning, and image_input; not structured_output', () => {
     const adapter = create_ollama_native_adapter({ base_url: BASE_URL })
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning'] as const) {
+    for (const cap of ['text', 'tools', 'schema', 'streaming', 'reasoning', 'image_input'] as const) {
       expect(adapter.supports(cap)).toBe(true)
     }
-    for (const cap of ['structured_output', 'image_input'] as const) {
-      expect(adapter.supports(cap)).toBe(false)
-    }
+    expect(adapter.supports('structured_output')).toBe(false)
   })
 })
 
@@ -321,11 +319,35 @@ describe('to_ollama_messages', () => {
     expect(to_ollama_messages(messages)).toEqual([{ role: 'user', content: 'first\nsecond' }])
   })
 
-  it('throws provider_capability_error on image parts', () => {
+  it('puts bytes, bare base64, and a data URL in images as base64 with no data-URL prefix', () => {
+    const bytes = new Uint8Array([1, 2, 3, 4])
     const messages: Message[] = [
-      { role: 'user', content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }] },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'what are these?' },
+          { type: 'image', image: bytes },
+          { type: 'image', image: 'aGk=' },
+          { type: 'image', image: 'data:image/png;base64,aGVsbG8=' },
+          { type: 'text', text: 'thanks' },
+        ],
+      },
     ]
-    expect(() => to_ollama_messages(messages)).toThrow(provider_capability_error)
+    expect(to_ollama_messages(messages)).toStrictEqual([
+      { role: 'user', content: 'what are these?\nthanks', images: ['AQIDBA==', 'aGk=', 'aGVsbG8='] },
+    ])
+  })
+
+  it('sends an image-only user message with empty content', () => {
+    expect(to_ollama_messages([{ role: 'user', content: [{ type: 'image', image: 'aGk=' }] }])).toStrictEqual([
+      { role: 'user', content: '', images: ['aGk='] },
+    ])
+  })
+
+  it('throws engine_config_error for a data URL that carries no base64', () => {
+    expect(() =>
+      to_ollama_messages([{ role: 'user', content: [{ type: 'image', image: 'data:image/png,raw' }] }]),
+    ).toThrow(engine_config_error)
   })
 
   it('maps assistant tool_call parts to object-valued arguments with no id on the wire', () => {
@@ -1084,22 +1106,24 @@ function per_byte_stream_response(text: string): Response {
 }
 
 describe('to_ollama_messages (mutation hardening)', () => {
-  it('names the provider, capability, and detail in the image_input error', () => {
-    let caught: unknown
-    try {
-      to_ollama_messages([
-        { role: 'user', content: [{ type: 'image', image: 'aGk=', media_type: 'image/png' }] },
-      ])
-    } catch (e) {
-      caught = e
-    }
-    expect(caught).toBeInstanceOf(provider_capability_error)
-    expect((caught as provider_capability_error).provider).toBe('ollama')
-    expect((caught as provider_capability_error).capability).toBe('image_input')
-    expect((caught as Error).message).toBe(
-      "provider 'ollama' does not support 'image_input': image parts are not mapped on the native transport; use transport: 'ai_sdk'",
-    )
-  })
+  it.each(['https://example.com/cat.png', 'http://example.com/cat.png'])(
+    'refuses the image URL %s with an image_input error that says to pass bytes',
+    (url) => {
+      let caught: unknown
+      try {
+        to_ollama_messages([{ role: 'user', content: [{ type: 'image', image: url }] }])
+      } catch (e) {
+        caught = e
+      }
+      expect(caught).toBeInstanceOf(provider_capability_error)
+      expect((caught as provider_capability_error).provider).toBe('ollama')
+      expect((caught as provider_capability_error).capability).toBe('image_input')
+      expect((caught as Error).message).toBe(
+        "provider 'ollama' does not support 'image_input': an http(s) image URL is not fetched on the native transport: fetch the image and pass its bytes instead",
+      )
+      expect((caught as Error).message).not.toContain('ai_sdk')
+    },
+  )
 
   it('maps a plain assistant string verbatim, adding no tool_calls key', () => {
     expect(to_ollama_messages([{ role: 'assistant', content: 'plain reply' }])).toEqual([

@@ -118,10 +118,10 @@ describe('create_ollama_adapter', () => {
     expect(adapter.supports('reasoning')).toBe(true)
   })
 
-  it('declares image_input on the ai_sdk transport and not on native', () => {
+  it('declares image_input on both transports', () => {
     const base_url = 'http://localhost:11434'
     expect(create_ollama_adapter({ base_url, transport: 'ai_sdk' }).supports('image_input')).toBe(true)
-    expect(create_ollama_adapter({ base_url, transport: 'native' }).supports('image_input')).toBe(false)
+    expect(create_ollama_adapter({ base_url, transport: 'native' }).supports('image_input')).toBe(true)
   })
 
   it('declares a salvage budget of 3 on both transports', () => {

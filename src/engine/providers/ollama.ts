@@ -9,9 +9,9 @@
  * transports. Both branches map effort onto thinking. The ai_sdk branch also
  * maps `provider_options.ollama.think` onto the SDK's reasoning option, since
  * the peer drops that key, and records the other Ollama keys it cannot carry.
- * The ai_sdk branch declares `image_input`, because ai-sdk-ollama sends a user
- * message's image parts as the daemon's `images` field; the native branch
- * maps no image part and declares none.
+ * Both branches declare `image_input`, because each sends a user message's
+ * image parts as the daemon's `images` field. The native branch refuses an
+ * `http(s)` image URL, which it would have to fetch.
  */
 
 import type { EffortLevel, ProviderInit } from '../types.js'

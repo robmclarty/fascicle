@@ -41,16 +41,16 @@ import type {
   UsageTotals,
   UserContentPart,
 } from '../types.js'
-import { provider_error } from '../errors.js'
+import { provider_capability_error, provider_error } from '../errors.js'
 import {
   consume_framed_stream,
-  image_input_error,
   create_line_splitter,
   invoke_http_turn,
   network_failure,
   map_messages_by_role,
   parse_tool_call_arguments,
   protocol_error,
+  image_source,
   read_chat_message,
   split_assistant_parts,
 } from './native_shared.js'
@@ -70,27 +70,51 @@ type OllamaToolCall = {
 
 export type OllamaChatMessage =
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string }
+  | { role: 'user'; content: string; images?: string[] }
   | { role: 'assistant'; content: string; tool_calls?: OllamaToolCall[] }
   | { role: 'tool'; content: string; tool_name: string }
 
 /**
- * Map user message content to a plain string, the shape this wire expects
- * (no part-array support). Image parts throw a capability error: they are
- * not mapped on the native transport.
+ * The error for an `http(s)` image URL. This wire takes only base64, and
+ * fetching the URL would be a network call the caller didn't ask the engine
+ * to make, so the caller fetches it and passes the bytes.
  */
-function to_user_content(content: string | UserContentPart[]): string {
-  if (typeof content === 'string') return content
-  const parts: string[] = []
+function image_url_error(): provider_capability_error {
+  return new provider_capability_error(
+    'ollama',
+    'image_input',
+    'an http(s) image URL is not fetched on the native transport: fetch the image and pass its bytes instead',
+  )
+}
+
+/**
+ * The base64 data of an image part, with no data-URL prefix, since the
+ * daemon fails on one. An `http(s)` URL throws image_url_error.
+ */
+function image_base64(part: Extract<UserContentPart, { type: 'image' }>): string {
+  const source = image_source('ollama', part)
+  if (source.kind === 'url') throw image_url_error()
+  return source.data
+}
+
+/**
+ * Map user content to a user message: text parts join into a plain string
+ * with newlines between them, since this wire takes no part array, and image
+ * parts go in `images` as base64, in part order.
+ */
+function to_user_message(content: string | UserContentPart[]): OllamaChatMessage {
+  if (typeof content === 'string') return { role: 'user', content }
+  const texts: string[] = []
+  const images: string[] = []
   for (const part of content) {
     if (part.type === 'image') {
-      throw image_input_error('ollama')
+      images.push(image_base64(part))
+    } else if (part.text.trim().length > 0) {
+      texts.push(part.text)
     }
-    if (part.text.trim().length > 0) parts.push(part.text)
   }
-  // Message content is a plain string on this wire (no part array), so
-  // multi-part user content flattens with newlines between parts.
-  return parts.join('\n')
+  const message: OllamaChatMessage = { role: 'user', content: texts.join('\n') }
+  return images.length > 0 ? { ...message, images } : message
 }
 
 /**
@@ -124,7 +148,7 @@ function to_assistant_message(content: string | AssistantContentPart[]): OllamaC
 export function to_ollama_messages(messages: ReadonlyArray<Message>): OllamaChatMessage[] {
   return map_messages_by_role<OllamaChatMessage>(messages, {
     system: (content) => ({ role: 'system', content }),
-    user: (content) => ({ role: 'user', content: to_user_content(content) }),
+    user: to_user_message,
     assistant: to_assistant_message,
     tool: (message) => ({ role: 'tool', tool_name: message.name, content: message.content }),
   })
@@ -442,14 +466,15 @@ async function consume_ndjson_response(response: Response, req: TurnRequest): Pr
 // 'structured_output' is intentionally absent: schema rides the prompt +
 // parse + repair loop, parity with native Anthropic, though the daemon's
 // `format` field stays reachable via provider_options.ollama.format.
-// Image parts are unmapped on this transport. Reasoning is supported because
-// effort derives think, and the daemon's thinking streams as reasoning chunks.
+// Reasoning is supported because effort derives think, and the daemon's
+// thinking streams as reasoning chunks.
 const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
   'text',
   'tools',
   'schema',
   'streaming',
   'reasoning',
+  'image_input',
 ])
 
 /**

@@ -17,6 +17,7 @@ import { engine_config_error, provider_auth_error, provider_error } from '../../
 import type { AssistantContentPart, CapturePayload, EngineConfig } from '../../types.js'
 import {
   error_body_message,
+  image_source,
   is_own_reasoning,
   network_detail,
   non_retryable_status_error,
@@ -542,5 +543,37 @@ describe('resolve_image', () => {
     ['GIF without its version', [0x47, 0x49, 0x46, 0x37]],
   ])('refuses %s', (_label, bytes) => {
     expect(() => resolve_image('anthropic', { type: 'image', image: new Uint8Array(bytes) })).toThrow(engine_config_error)
+  })
+})
+
+describe('image_source', () => {
+  it('reads bytes, bare base64, and a data URL as base64 without sniffing a media type', () => {
+    expect(image_source('ollama', { type: 'image', image: new Uint8Array([1, 2, 3, 4]) })).toStrictEqual({
+      kind: 'base64',
+      data: 'AQIDBA==',
+      declared: undefined,
+    })
+    expect(image_source('ollama', { type: 'image', image: 'aGk=' })).toStrictEqual({
+      kind: 'base64',
+      data: 'aGk=',
+      declared: undefined,
+    })
+    expect(image_source('ollama', { type: 'image', image: 'data:image/png;base64,aGk=' })).toStrictEqual({
+      kind: 'base64',
+      data: 'aGk=',
+      declared: 'image/png',
+    })
+  })
+
+  it('carries a declared media_type, and leaves a URL a URL', () => {
+    expect(image_source('ollama', { type: 'image', image: 'aGk=', media_type: 'image/gif' })).toStrictEqual({
+      kind: 'base64',
+      data: 'aGk=',
+      declared: 'image/gif',
+    })
+    expect(image_source('ollama', { type: 'image', image: 'https://example.com/a.png' })).toStrictEqual({
+      kind: 'url',
+      url: 'https://example.com/a.png',
+    })
   })
 })

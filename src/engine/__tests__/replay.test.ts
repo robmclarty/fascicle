@@ -4,7 +4,7 @@
  * running a tool.
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { TrajectoryEvent, TrajectoryLogger } from '#core'
 import { to_json_schema } from '#schema'
@@ -476,5 +476,94 @@ describe('replay_turn', () => {
     const sent = events.filter((e) => e.kind === 'request_sent')
     expect(sent).toHaveLength(1)
     expect('request' in (sent[0] ?? {})).toBe(false)
+  })
+})
+
+describe('replay_turn with a captured image on the native wires', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+  const PNG_BASE64 = Buffer.from(PNG).toString('base64')
+
+  /** Capture one call whose prompt carries the PNG's bytes, and return its turn. */
+  async function captured_image_turn(): Promise<CapturedTurn> {
+    const { engine } = make_loop_engine(['a square'])
+    const { trajectory, events } = recorder()
+    await engine.generate({
+      prompt: [{ role: 'user', content: [{ type: 'text', text: 'what is this?' }, { type: 'image', image: PNG }] }],
+      capture: 'turns',
+      trajectory,
+    })
+    const [turn] = captured_turns(events)
+    if (turn === undefined) throw new Error('no turn captured')
+    return turn
+  }
+
+  /** Replay `turn` on one native provider with fetch stubbed, and return the body it POSTed. */
+  async function replayed_body(provider: string, init: Record<string, unknown>, reply: unknown): Promise<Record<string, unknown>> {
+    const fetch_mock = vi.fn(async () => new Response(JSON.stringify(reply), { status: 200, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetch_mock)
+    const engine = create_engine({ providers: { [provider]: { ...init, transport: 'native' } } })
+    await replay_turn(engine, await captured_image_turn(), { provider, model: 'm' })
+    const call = fetch_mock.mock.calls[0] as unknown as [string, RequestInit]
+    return JSON.parse(call[1].body as string) as Record<string, unknown>
+  }
+
+  it('captures the image as its base64 text', async () => {
+    const turn = await captured_image_turn()
+    expect(as_json(turn.messages)).toStrictEqual([
+      { role: 'user', content: [{ type: 'text', text: 'what is this?' }, { type: 'image', image: PNG_BASE64 }] },
+    ])
+  })
+
+  it('sends it to native Anthropic as a base64 source with the sniffed media type', async () => {
+    const body = await replayed_body('anthropic', { api_key: 'sk-test' }, {
+      id: 'msg_1',
+      type: 'message',
+      role: 'assistant',
+      content: [{ type: 'text', text: 'a square' }],
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 1, output_tokens: 1 },
+    })
+    expect(body['messages']).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'what is this?' },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: PNG_BASE64 } },
+        ],
+      },
+    ])
+  })
+
+  it('sends it to a native OpenAI-compatible wire as an image_url data URL', async () => {
+    const body = await replayed_body('openrouter', { api_key: 'sk-test' }, {
+      id: 'c1',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'a square' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    })
+    expect(body['messages']).toStrictEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'what is this?' },
+          { type: 'image_url', image_url: { url: `data:image/png;base64,${PNG_BASE64}` } },
+        ],
+      },
+    ])
+  })
+
+  it('sends it to native Ollama in images with no data-URL prefix', async () => {
+    const body = await replayed_body('ollama', { base_url: 'http://localhost:11434' }, {
+      model: 'm',
+      message: { role: 'assistant', content: 'a square' },
+      done: true,
+      done_reason: 'stop',
+      prompt_eval_count: 1,
+      eval_count: 1,
+    })
+    expect(body['messages']).toStrictEqual([{ role: 'user', content: 'what is this?', images: [PNG_BASE64] }])
   })
 })
