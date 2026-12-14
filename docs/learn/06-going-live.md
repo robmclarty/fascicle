@@ -82,11 +82,11 @@ export function engine_from_env(make_stub: () => Engine, env = process.env): Cho
   }
   if (provider === 'openrouter') {
     const api_key = need(env, 'OPENROUTER_API_KEY')
-    return { engine: create_engine({ providers: { openrouter: { api_key, transport: 'native' } } }), model: model ?? 'anthropic/claude-haiku-5.5' }
+    return { engine: create_engine({ providers: { openrouter: { api_key } } }), model: model ?? 'anthropic/claude-haiku-5.5' }
   }
   if (provider === 'anthropic') {
     const api_key = need(env, 'ANTHROPIC_API_KEY')
-    return { engine: create_engine({ providers: { anthropic: { api_key, transport: 'native' } } }), model: model ?? 'claude-haiku-5-5' }
+    return { engine: create_engine({ providers: { anthropic: { api_key } } }), model: model ?? 'claude-haiku-5-5' }
   }
   if (provider === 'openai') {
     const api_key = need(env, 'OPENAI_API_KEY')
@@ -94,7 +94,7 @@ export function engine_from_env(make_stub: () => Engine, env = process.env): Cho
   }
   if (provider === 'ollama') {
     const base_url = env['OLLAMA_BASE_URL'] ?? 'http://localhost:11434'
-    return { engine: create_engine({ providers: { ollama: { base_url, transport: 'native' } } }), model: model ?? 'qwen3:4b-instruct-2507-q4_K_M' }
+    return { engine: create_engine({ providers: { ollama: { base_url } } }), model: model ?? 'qwen3:4b-instruct-2507-q4_K_M' }
   }
   if (provider === 'claude_cli') {
     return { engine: create_engine({ providers: { claude_cli: { auth_mode: 'oauth', setting_sources: [] } } }), model: model ?? 'claude-haiku-5-5' }
@@ -115,8 +115,10 @@ A few things in there are worth slowing down for.
 
 - **`create_engine({ providers: { ... } })`** builds an engine. An engine can
   hold several providers, but each one that this file builds holds just one, so
-  every call goes there. `transport: 'native'` means Fascicle speaks to the
-  provider over plain HTTP, with no extra packages to install.
+  every call goes there. OpenRouter, Anthropic, and Ollama run on their native
+  transport by default, which means Fascicle speaks to the provider over plain
+  HTTP, with no extra packages to install. OpenAI's default goes through
+  Vercel's AI SDK instead, so its line asks for `transport: 'native'` by name.
 - **`claude_cli` is Claude Code.** It runs `claude -p` for each call, on the
   session that Claude Code is already logged in to. `auth_mode: 'oauth'` keeps
   the calls on your plan even when your shell sets an `ANTHROPIC_API_KEY`.

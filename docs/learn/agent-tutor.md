@@ -109,10 +109,10 @@ on local imports.
 
 **6. Going live.** *Goal:* a real provider, and switching providers with a
 setting. *Introduces:* `create_engine` in one file, `.env` with
-`--env-file`, model ids passed verbatim, and `transport: 'native'`. *Check:* they
-switch providers with `FASCICLE_PROVIDER` without opening `flow.ts`. *Stumbles:*
-a forgotten `--env-file`, a mistyped model id, and Ollama not running. Ask
-before every live run.
+`--env-file`, model ids passed verbatim, and each provider's default
+transport. *Check:* they switch providers with `FASCICLE_PROVIDER` without
+opening `flow.ts`. *Stumbles:* a forgotten `--env-file`, a mistyped model id,
+and Ollama not running. Ask before every live run.
 
 **7. Watch it run.** *Goal:* see a flow's shape and a run's history.
 *Introduces:* descriptions on model steps and chain bindings,

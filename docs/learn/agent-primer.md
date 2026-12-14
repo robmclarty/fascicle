@@ -131,7 +131,7 @@ describe.json(flow)                          // the tree as data
 Model steps and engines:
 
 ```ts
-const engine = create_engine({ providers: { openrouter: { api_key, transport: 'native' } } })
+const engine = create_engine({ providers: { openrouter: { api_key } } })
 
 const extract = model_step({
   engine, model: 'anthropic/claude-haiku-5.5',
@@ -151,10 +151,11 @@ model_step({ ...config, capture: 'turns' })   // each turn's request and reply g
 captured_turns(events)                        // each captured turn's whole request, rebuilt
 ```
 
-Five providers need no extra package on `transport: 'native'`. They're
+Five providers need no extra package on their native transport. They're
 `openrouter`, `anthropic`, and `openai`, each with an `api_key`, and `ollama`
 and `lmstudio`, each with a `base_url`, usually `http://localhost:11434` and
-`http://localhost:1234/v1`.
+`http://localhost:1234/v1`. All of them but `openai` run on native by default,
+and `openai` takes `transport: 'native'` to get there.
 
 ## Rules That Bite
 
@@ -334,7 +335,7 @@ export function engine_from_env(make_stub: () => Engine, env = process.env): { e
     const api_key = env['OPENROUTER_API_KEY']
     if (!api_key) throw new Error('OPENROUTER_API_KEY is not set: add it to .env, or export it in your shell')
     return {
-      engine: create_engine({ providers: { openrouter: { api_key, transport: 'native' } } }),
+      engine: create_engine({ providers: { openrouter: { api_key } } }),
       model: env['FASCICLE_MODEL'] ?? 'anthropic/claude-haiku-5.5',
     }
   }
