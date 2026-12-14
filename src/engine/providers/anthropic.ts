@@ -1,9 +1,9 @@
 /**
  * Anthropic provider adapter.
  *
- * Dispatches on `transport`: the default 'ai_sdk' backend wraps
- * @ai-sdk/anthropic as an optional peer; 'native' returns the raw-HTTP
- * adapter from anthropic_native.ts. On the AI SDK, effort goes through the
+ * Dispatches on `transport`: the default 'native' returns the raw-HTTP
+ * adapter from anthropic_native.ts and needs no peer, while 'ai_sdk' wraps
+ * @ai-sdk/anthropic as an optional peer. On the AI SDK, effort goes through the
  * SDK's own `reasoning` option, which @ai-sdk/anthropic maps per model:
  * adaptive thinking with `effort` from Claude 4.6 on, a budget before that.
  * A cache setting goes through the call-level `cacheControl`, which the
@@ -100,7 +100,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * the raw-HTTP Messages API adapter, otherwise the AI SDK wrapper.
  */
 export const create_anthropic_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'anthropic', 'ai_sdk') === 'native') {
+  if (resolve_transport(init, 'anthropic', 'native') === 'native') {
     return create_anthropic_native_adapter(init)
   }
   return create_anthropic_ai_sdk_adapter(init)

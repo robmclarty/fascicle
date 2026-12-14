@@ -24,8 +24,8 @@ vi.mock('@ai-sdk/anthropic', () => ({
 }))
 
 describe('create_anthropic_adapter config assembly', () => {
-  it('is an ai_sdk adapter named anthropic', () => {
-    const adapter = create_anthropic_adapter({ api_key: 'k' })
+  it("is an ai_sdk adapter named anthropic under transport: 'ai_sdk'", () => {
+    const adapter = create_anthropic_adapter({ api_key: 'k', transport: 'ai_sdk' })
     expect(adapter.kind).toBe('ai_sdk')
     expect(adapter.name).toBe('anthropic')
   })
@@ -49,6 +49,7 @@ describe('create_anthropic_adapter config assembly', () => {
   it('forwards apiKey and baseURL to the SDK', async () => {
     captured.config = undefined
     const adapter = create_anthropic_adapter({
+      transport: 'ai_sdk',
       api_key: 'secret',
       base_url: 'https://anthropic.example/v1',
     })
@@ -64,7 +65,7 @@ describe('create_anthropic_adapter config assembly', () => {
 
   it('omits baseURL when no base_url is given', async () => {
     captured.config = undefined
-    const adapter = create_anthropic_adapter({ api_key: 'secret' })
+    const adapter = create_anthropic_adapter({ api_key: 'secret', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('m')
     expect(captured.config).toEqual({ apiKey: 'secret' })
@@ -76,6 +77,7 @@ describe('create_anthropic_adapter config assembly', () => {
   it('ignores a non-string base_url', async () => {
     captured.config = undefined
     const adapter = create_anthropic_adapter({
+      transport: 'ai_sdk',
       api_key: 'secret',
       base_url: 123,
     } as unknown as ProviderInit)
@@ -89,14 +91,17 @@ describe('create_anthropic_adapter config assembly', () => {
 describe('create_anthropic_adapter with a configured fetch', () => {
   it('forwards the fetch to the SDK', async () => {
     const own: typeof fetch = async () => new Response('{}')
-    const adapter = create_anthropic_adapter({ api_key: 'k', fetch: own })
+    const adapter = create_anthropic_adapter({ api_key: 'k', transport: 'ai_sdk', fetch: own })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('claude-sonnet-5-5')
     expect(captured.config?.['fetch']).toBe(own)
   })
 
   it('leaves fetch out when it is absent or not a function', async () => {
-    for (const init of [{ api_key: 'k' }, { api_key: 'k', fetch: 'nope' }]) {
+    for (const init of [
+      { api_key: 'k', transport: 'ai_sdk' },
+      { api_key: 'k', transport: 'ai_sdk', fetch: 'nope' },
+    ]) {
       const adapter = create_anthropic_adapter(init as unknown as ProviderInit)
       if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
       // oxlint-disable-next-line no-await-in-loop

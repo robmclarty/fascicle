@@ -30,6 +30,20 @@ import {
 } from '../../errors.js'
 import { web_search_json, web_search_sse_response } from './fixtures/anthropic_web_search.js'
 
+// Records whether anything in this file loads an AI SDK peer, which a native
+// call never should, the default transport included.
+const loaded = vi.hoisted(() => ({ peers: [] as string[] }))
+
+vi.mock('@ai-sdk/anthropic', () => {
+  loaded.peers.push('@ai-sdk/anthropic')
+  return {}
+})
+
+vi.mock('ai', () => {
+  loaded.peers.push('ai')
+  return {}
+})
+
 const weather_tool: Tool = {
   name: 'get_weather',
   description: 'Look up current weather for a city',
@@ -2816,5 +2830,20 @@ describe('anthropic native with a configured fetch', () => {
     const adapter = create_anthropic_native_adapter({ api_key: 'sk-test', fetch: 'nope' } as unknown as ProviderInit)
     await adapter.invoke_turn(make_req())
     expect(global_mock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the default anthropic transport', () => {
+  it('is native, posts to the Messages API, and loads no peer', async () => {
+    const mock = stub_fetch(stream_response(TEXT_STREAM_EVENTS))
+    const result = await create_engine({ providers: { anthropic: { api_key: 'sk-test' } } }).generate({
+      model: 'claude-sonnet-5',
+      prompt: 'hi',
+    })
+    expect(result.content).toBe('Hello there')
+    const [url, init] = mock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://api.anthropic.com/v1/messages')
+    expect((init.headers as Record<string, string>)['x-api-key']).toBe('sk-test')
+    expect(loaded.peers).toStrictEqual([])
   })
 })

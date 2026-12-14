@@ -175,7 +175,7 @@ afterEach(() => {
 })
 
 describe('anthropic reasoning wire contract', () => {
-  const adapter = as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test' }))
+  const adapter = as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test', transport: 'ai_sdk' }))
 
   it.each([undefined, 'none'] as const)('sends no thinking field for %s', async (effort) => {
     const body = await wire_body(adapter, 'claude-sonnet-5-5', effort, anthropic_response)

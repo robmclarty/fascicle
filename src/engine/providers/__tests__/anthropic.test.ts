@@ -14,7 +14,7 @@ import type { GenerateOptions, StreamChunk, Tool } from '../../types.js'
 // The level goes to the AI SDK's own `reasoning`
 // option, which @ai-sdk/anthropic maps per model, and no provider options are built.
 describe('anthropic ai_sdk effort translation', () => {
-  const adapter = create_anthropic_adapter({ api_key: 'sk-test' })
+  const adapter = create_anthropic_adapter({ api_key: 'sk-test', transport: 'ai_sdk' })
   if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
 
   it.each(['low', 'medium', 'high', 'xhigh', 'max'] as const)(
@@ -96,15 +96,17 @@ describe('create_anthropic_adapter', () => {
     expect(() => create_anthropic_adapter({ api_key: '' })).toThrow(engine_config_error)
   })
 
-  it('supports reasoning, tools, schema, streaming, images', () => {
-    const adapter = create_anthropic_adapter({ api_key: 'secret' })
-    for (const cap of ['text', 'tools', 'schema', 'streaming', 'image_input', 'reasoning'] as const) {
-      expect(adapter.supports(cap)).toBe(true)
+  it('supports reasoning, tools, schema, streaming, images on both transports', () => {
+    for (const init of [{ api_key: 'secret' }, { api_key: 'secret', transport: 'ai_sdk' }]) {
+      const adapter = create_anthropic_adapter(init)
+      for (const cap of ['text', 'tools', 'schema', 'streaming', 'image_input', 'reasoning'] as const) {
+        expect(adapter.supports(cap)).toBe(true)
+      }
     }
   })
 
   it('build_model returns a value when the @ai-sdk/anthropic peer resolves', async () => {
-    const adapter = create_anthropic_adapter({ api_key: 'secret' })
+    const adapter = create_anthropic_adapter({ api_key: 'secret', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = await adapter.build_model('claude-opus-4-7')
     expect(model).toBeDefined()
@@ -112,8 +114,10 @@ describe('create_anthropic_adapter', () => {
 })
 
 describe('transport dispatch', () => {
-  it('defaults to the ai_sdk adapter', () => {
-    expect(create_anthropic_adapter({ api_key: 'secret' }).kind).toBe('ai_sdk')
+  it('defaults to the native adapter', () => {
+    const adapter = create_anthropic_adapter({ api_key: 'secret' })
+    expect(adapter.kind).toBe('native')
+    expect(adapter.name).toBe('anthropic')
   })
 
   it("returns the ai_sdk adapter for transport: 'ai_sdk'", () => {
@@ -188,7 +192,7 @@ describe('translate_anthropic_cache', () => {
   })
 
   it("is the ai_sdk adapter's hook, beside its 'with_tools' declaration", () => {
-    const adapter = create_anthropic_adapter({ api_key: 'sk-test' })
+    const adapter = create_anthropic_adapter({ api_key: 'sk-test', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     expect(adapter.prompt_cache).toBe('with_tools')
     expect(adapter.translate_cache).toBe(translate_anthropic_cache)
@@ -245,9 +249,9 @@ describe('prompt caching on the ai_sdk transport, on the wire', () => {
     const events: TrajectoryEvent[] = []
     const engine =
       custom === undefined
-        ? create_engine({ providers: { anthropic: { api_key: 'sk-test' } } })
+        ? create_engine({ providers: { anthropic: { api_key: 'sk-test', transport: 'ai_sdk' } } })
         : create_engine({
-            providers: { claude_custom: { api_key: 'sk-test' } },
+            providers: { claude_custom: { api_key: 'sk-test', transport: 'ai_sdk' } },
             custom_providers: {
               claude_custom: (init) => {
                 const adapter = create_anthropic_adapter(init)

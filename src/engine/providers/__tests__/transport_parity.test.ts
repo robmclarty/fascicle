@@ -481,7 +481,7 @@ declare_parity_suite(() => ({
   label: 'anthropic (messages)',
   model_id: ANTHROPIC_MODEL,
   native: as_native(create_anthropic_adapter({ api_key: 'sk-test', transport: 'native' })),
-  ai_sdk: as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test' })),
+  ai_sdk: as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test', transport: 'ai_sdk' })),
   reported_key: 'anthropic',
   text: {
     json: json_factory(ANTHROPIC_TEXT_JSON),
@@ -608,7 +608,7 @@ describe('transport parity: a fed-back tool error', () => {
       true,
       FED_BACK,
     )
-    await run_ai_sdk_turn(as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test' })), ANTHROPIC_MODEL, FED_BACK)
+    await run_ai_sdk_turn(as_ai_sdk(create_anthropic_adapter({ api_key: 'sk-test', transport: 'ai_sdk' })), ANTHROPIC_MODEL, FED_BACK)
     expect(bodies).toHaveLength(2)
 
     expect(tool_results(bodies[0]), 'native').toStrictEqual([
@@ -658,7 +658,7 @@ describe('ai_sdk anthropic: a stream cut off before the step finished', () => {
   }
 
   const engine = (): ReturnType<typeof create_engine> =>
-    create_engine({ providers: { anthropic: { api_key: 'sk-test' } } })
+    create_engine({ providers: { anthropic: { api_key: 'sk-test', transport: 'ai_sdk' } } })
 
   it('retries the whole turn when nothing consumes the chunks, and fails as stream interrupted when something does', async () => {
     const quiet = stub_queue([sse_factory(anthropic_sse(CUT)), sse_factory(anthropic_sse(ANTHROPIC_TEXT_SSE))])
