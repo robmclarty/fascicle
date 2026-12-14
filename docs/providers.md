@@ -149,8 +149,8 @@ Fascicle uses the AI SDK strictly as a single-turn provider layer, so every AI S
 | openrouter          | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
 | openrouter (native) | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | bedrock             | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
-| ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
-| ollama (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ❌        |
+| ollama              | ✅   | ✅    | ✅     | ✅        | ✅          | ✅        |
+| ollama (native)     | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | lmstudio            | ✅   | ✅    | ✅     | ✅        | ✅          | ❌        |
 | lmstudio (native)   | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
 | claude_cli          | ✅   | ✅    | ✅     | ✅        | ❌          | ✅        |
@@ -161,7 +161,7 @@ Call `supports(capability)` on any adapter and you get this table back. Four thi
 
 **On `ollama` and `lmstudio`, the claim covers the transport and not the model.** The model you loaded decides whether it can read the image. A model without vision answers with an error of its own, and the engine turns that into a `provider_capability_error` after one attempt (see [Refused Images](#refused-images)).
 
-**The OpenAI-compatible core always forwards effort.** That core serves `openai`, `openrouter`, and `lmstudio` on native, so those three report `reasoning` on native even where their `ai_sdk` row does not. A model that does not reason, a local one included, drops the field on the server. `ollama` native ignores effort entirely.
+**The OpenAI-compatible core forwards a defined effort level.** That core serves `openai`, `openrouter`, and `lmstudio` on native, so those three report `reasoning` on native even where their `ai_sdk` row does not. A model that does not reason, a local one included, drops the field on the server. `ollama` also claims `reasoning` on both transports now that each one maps effort onto the daemon's `think` field.
 
 **The table leaves out `structured_output`.** That capability means the provider constrains decoding to your schema. Every provider satisfies `schema`, through the engine's prompt, parse, and repair loop when the provider cannot constrain the decode. No native transport claims `structured_output`, so a schema request there always rides the repair loop.
 
@@ -178,7 +178,7 @@ Use this table when you are choosing a provider and want to see what each one ne
 | `google` | yes | yes | yes | no | `'automatic'` | no |
 | `openrouter` | `ai_sdk` only | `ai_sdk` only | yes | no | `'opt_in'` on `native`, none on `ai_sdk` | `native` only |
 | `bedrock` | yes | yes | yes | no | `'opt_in'` | no |
-| `ollama` | `ai_sdk` only | `ai_sdk` only (the model decides) | no | yes, budget 3 | none | no |
+| `ollama` | `ai_sdk` only | `ai_sdk` only (the model decides) | yes | yes, budget 3 | none | no |
 | `lmstudio` | `ai_sdk` only | `ai_sdk` only (the model decides) | native only | yes, budget 3 | none | no |
 | `claude_cli` | none | no | yes | not applicable | the CLI caches itself | yes |
 
@@ -198,32 +198,32 @@ The provider name and the server's own words change, and the rest stays. The err
 
 ## Effort Translation
 
-`effort: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'` is your provider-neutral knob for reasoning depth. The table shows `low`/`medium`/`high`; `xhigh` and `max` extend the same axis (see the note below). The engine translates it per provider:
+`effort: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'` is your provider-neutral knob for reasoning depth. Leaving it unset keeps the provider's own default, while an explicit `'none'` asks for thinking off. The table shows what each `ai_sdk` adapter sends for unset, `'none'`, and `low`/`medium`/`high`; `xhigh` and `max` extend the same axis (see the note below).
 
-| Provider     | `low`     | `medium`  | `high`    | When unsupported                     |
-| ------------ | --------- | --------- | --------- | ------------------------------------ |
-| anthropic    | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | the peer maps the level per model |
-| openai       | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | non-reasoning models silently drop it |
-| google       | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | the peer maps the level per model |
-| openrouter   | `reasoning.effort: low` | `reasoning.effort: medium` | `reasoning.effort: high` | upstream model drops it             |
-| bedrock      | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | non-reasoning models drop it |
-| ollama       | dropped   | dropped   | dropped   | records `effort_ignored` on trajectory |
-| lmstudio     | dropped   | dropped   | dropped   | records `effort_ignored` on trajectory |
-| claude_cli   | `CLAUDE_CODE_EFFORT_LEVEL=low` | `CLAUDE_CODE_EFFORT_LEVEL=medium` | `CLAUDE_CODE_EFFORT_LEVEL=high` | `'none'` sets no env var |
+| Provider     | unset | `'none'` | `low`     | `medium`  | `high`    | When unsupported                     |
+| ------------ | ----- | -------- | --------- | --------- | --------- | ------------------------------------ |
+| anthropic    | no reasoning | no reasoning | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | the peer maps the level per model |
+| openai       | no reasoning | `reasoningEffort: 'none'` | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | non-reasoning models silently drop a level; a model that cannot turn reasoning off can refuse `'none'` |
+| google       | no reasoning | `thinkingConfig.thinkingBudget: 0` | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | the peer maps the level per model; a model that cannot turn reasoning off can refuse `'none'` |
+| openrouter   | no reasoning | `reasoning.effort: none` | `reasoning.effort: low` | `reasoning.effort: medium` | `reasoning.effort: high` | the upstream model drops a level or refuses `'none'` |
+| bedrock      | no reasoning | `reasoningConfig.type: disabled` | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | non-reasoning models drop a level; a model that cannot turn reasoning off can refuse `'none'` |
+| ollama       | no reasoning | `reasoning: 'none'` (the peer sends `think: false`) | `reasoning: 'low'` | `reasoning: 'medium'` | `reasoning: 'high'` | the model decides whether it thinks |
+| lmstudio     | dropped | dropped | dropped | dropped | dropped | records `effort_ignored` for a defined level other than `'none'` |
+| claude_cli   | no env var | no env var | `CLAUDE_CODE_EFFORT_LEVEL=low` | `CLAUDE_CODE_EFFORT_LEVEL=medium` | `CLAUDE_CODE_EFFORT_LEVEL=high` | the CLI has no off level |
 
-On the `ai_sdk` transport, `anthropic`, `openai`, `google`, and `bedrock` hand the level to the AI SDK's own `reasoning` call option and build none of it into their provider options. Each peer then maps the level per model from a table that it keeps. `@ai-sdk/anthropic` and Bedrock's peer send adaptive thinking with an effort to Claude 4.6 and later, and a thinking budget to older Claude models. `@ai-sdk/google` sends a `thinkingLevel` to Gemini 3 and a `thinkingBudget` to Gemini 2.5, and `@ai-sdk/openai` passes the level on as `reasoningEffort`. Fascicle keeps no table of its own for these four, so a new model works as soon as its peer knows it. Your own `provider_options` still merge over the translation, and the peers let them win: `@ai-sdk/anthropic`, for one, maps the level only when you've set no `effort` of your own, and it keeps a `thinking` that you set.
+For `low` through `max` on the `ai_sdk` transport, `anthropic`, `openai`, `google`, and `bedrock` hand the level to the AI SDK's own `reasoning` call option and build none of it into their provider options. Each peer then maps the level per model from a table that it keeps. `@ai-sdk/anthropic` and Bedrock's peer send adaptive thinking with an effort to Claude 4.6 and later, and a thinking budget to older Claude models. `@ai-sdk/google` sends a `thinkingLevel` to Gemini 3 and a `thinkingBudget` to Gemini 2.5, and `@ai-sdk/openai` passes the level on as `reasoningEffort`. Fascicle keeps no table of its own for these four, so a new model works as soon as its peer knows it. Your own `provider_options` still merge over the translation, and the peers let them win: `@ai-sdk/anthropic`, for one, maps the level only when you've set no `effort` of your own, and it keeps a `thinking` that you set.
 
-`xhigh` and `max` extend the same axis. `openrouter` forwards them verbatim, and so does `claude_cli` (the env var takes `xhigh` / `max` as-is). On the four providers that the AI SDK maps, the peer decides what a level becomes. A model that lacks a level gets the nearest one or none, and the SDK's warning about it doesn't reach the trajectory. `@ai-sdk/openai` passes both through. The Anthropic and Bedrock peers, and Google's for Gemini 3, have no mapping for `max` (as of `@ai-sdk/anthropic` 4.0.39), so a Claude call at `max` runs at the model's default effort. Pass `provider_options.anthropic.effort: 'max'` to be sure of it.
+`xhigh` and `max` extend the same axis. `openrouter` forwards them verbatim, and so does `claude_cli` (the env var takes `xhigh` / `max` as-is). On the four providers that the AI SDK maps, the peer decides what a level becomes. A model that lacks a level gets the nearest one or none, and the SDK's warning about it doesn't reach the trajectory. `@ai-sdk/openai` passes both through. The Anthropic and Bedrock peers, and Google's for Gemini 3, have no mapping for `max` (as of `@ai-sdk/anthropic` 4.0.39), so a Claude call at `max` runs at the model's default effort. Pass `provider_options.anthropic.effort: 'max'` to be sure of it. Ollama clamps `max` to `xhigh` on `ai_sdk`, because its peer would otherwise fall back to the model default; native clamps both `xhigh` and `max` to `high`.
 
 The table above is the `ai_sdk` mapping. On `transport: 'native'`:
 
-- **`openrouter`** sends OpenRouter's nested `reasoning: { effort }`, the same field that its `ai_sdk` row sends, with every level passed through, `xhigh` and `max` included.
-- **`openai`** sends the flat `reasoning_effort` string with the level as it is, `xhigh` and `max` included, since OpenAI's Chat Completions reference lists every level from `none` through `max` for that field. Not every model takes every level, and OpenAI's reasoning guide says which ones each model takes, so check it before you reach for `xhigh` or `max`. A model that doesn't reason ignores the field server-side.
-- **`lmstudio`** sends the same flat field, with `xhigh` and `max` clamped to `high`, since a local server takes only `low`, `medium`, and `high`. So `lmstudio` native forwards effort where its `ai_sdk` row drops it.
-- **`anthropic`** turns `low` through `max` into adaptive thinking, `thinking: { type: 'adaptive', display: 'summarized' }`, plus `output_config: { effort }` with the level as it is, since the two scales match one for one. It reads no model id to do it. Every Claude model from 4.6 on takes adaptive thinking, and from 4.7 on they refuse the old `thinking: { type: 'enabled', budget_tokens }` with a 400. A model older than 4.6 refuses `adaptive`, so its caller sets `effort: 'none'` and passes a budget as `provider_options.anthropic.thinking`, or takes the `ai_sdk` transport, whose peer still sends that model a budget.
-- **`ollama`** ignores effort entirely, and unlike its `ai_sdk` row it records no `effort_ignored` event, so nothing in the trajectory shows that the level was dropped. Thinking on that wire is opt-in through `provider_options.ollama.think`.
+- **`openrouter`** sends OpenRouter's nested `reasoning: { effort }`, the same field that its `ai_sdk` row sends, with every level passed through, `xhigh` and `max` included. Unset sends no `reasoning`, and `'none'` sends `reasoning: { effort: 'none' }`.
+- **`openai`** sends the flat `reasoning_effort` string with the level as it is, `xhigh` and `max` included, since OpenAI's Chat Completions reference lists every level from `none` through `max` for that field. Unset omits the field, and `'none'` sends `reasoning_effort: 'none'`. Not every model takes every level, and OpenAI's reasoning guide says which ones each model takes, so check it before you reach for `xhigh` or `max`. A model that doesn't reason ignores a level server-side, and one that cannot turn reasoning off can refuse `'none'` with a 400.
+- **`lmstudio`** sends the same flat field, with `xhigh` and `max` clamped to `high`, since a local server takes only `low`, `medium`, and `high`. So `lmstudio` native forwards effort where its `ai_sdk` row drops it. Unset and `'none'` both omit the field, since this dialect has no off level.
+- **`anthropic`** turns `low` through `max` into adaptive thinking, `thinking: { type: 'adaptive', display: 'summarized' }`, plus `output_config: { effort }` with the level as it is, since the two scales match one for one. It reads no model id to do it. Unset and `'none'` both send neither field, so sampling parameters apply in either case. Every Claude model from 4.6 on takes adaptive thinking, and from 4.7 on they refuse the old `thinking: { type: 'enabled', budget_tokens }` with a 400. A model older than 4.6 refuses `adaptive`, so its caller sets `effort: 'none'` and passes a budget as `provider_options.anthropic.thinking`, or takes the `ai_sdk` transport, whose peer still sends that model a budget. The same passthrough can send `thinking: { type: 'disabled' }` where the model accepts it.
+- **`ollama`** sends `think: false` for `'none'`, the level itself for `low` through `high`, and `'high'` for `xhigh` and `max`. Unset omits `think`, and an explicit `provider_options.ollama.think` replaces whatever effort derived. What the model thinks streams to `on_chunk` as `reasoning` chunks, and no later request sends it back.
 
-`effort: 'none'` forwards nothing. The four providers that the AI SDK maps leave the `reasoning` option out, which is the SDK's provider default, and the OpenAI-compatible native core omits its effort field. `anthropic` native sends neither `thinking` nor `output_config`, so the model keeps its own default: the Claude 5 models think adaptively anyway, and older ones don't think at all. It asks for the thinking summary only when effort is set, because asking takes a `thinking` field, which would turn thinking on for 4.6 through 4.8.
+An unset effort sends no effort field anywhere and keeps the provider's default. An explicit `'none'` instead asks for off, which can move a call that used to leave the model at its default. OpenAI, Gemini, Bedrock, and OpenRouter can answer with a 400 when the model cannot turn reasoning off. Native Anthropic and LM Studio send the same body for `'none'` as for unset because they have no portable off switch to send. On native Anthropic, sampling parameters apply for both, and `provider_options.anthropic.thinking` remains the way to send `disabled` or a budget by hand. The adapter asks for a thinking summary only when effort is set, because asking takes a `thinking` field, which would turn thinking on for Claude 4.6 through 4.8.
 
 ## Reasoning in a Tool Loop
 
@@ -278,7 +278,7 @@ await engine.generate({
 
 A call with tools caches for five minutes by default on both transports, and `cache: 'off'` turns that off (see [Prompt Caching](#prompt-caching)).
 
-Effort goes to the AI SDK's `reasoning` option, and `@ai-sdk/anthropic` maps it per model: adaptive thinking at that effort for Claude 4.6 and later, and a thinking budget for older models. `none` sends neither, and the model keeps its own default. [Effort Translation](#effort-translation) covers `xhigh` and `max`, and [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop) covers how to see a current model's thinking text.
+Effort goes to the AI SDK's `reasoning` option, and `@ai-sdk/anthropic` maps it per model: adaptive thinking at that effort for Claude 4.6 and later, and a thinking budget for older models. Unset and `'none'` both leave the reasoning option out, and the model keeps its own default. [Effort Translation](#effort-translation) covers `xhigh` and `max`, and [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop) covers how to see a current model's thinking text.
 
 Current Claude models refuse a non-default `temperature`, `top_p`, or `top_k`. Claude 4.7 and every later model return a 400 for one, on either transport, and Fascicle reads no model id, so it can't drop them for you. Leave `temperature` and `top_p` unset for those models, and keep `top_k` out of `provider_options.anthropic`.
 
@@ -304,7 +304,7 @@ Everything call-facing carries over, with the same provider name, the same prici
 
 - **No image input.** `image_input` is unsupported on the native transport in v1.
 - **Schema always rides the repair loop.** The native adapter doesn't claim `structured_output`, so your `schema` requests are satisfied by the engine's prompt + parse + repair path, which is provider-neutral and usually sufficient.
-- **Effort is adaptive thinking.** `low` through `max` become `thinking: { type: 'adaptive', display: 'summarized' }` and `output_config: { effort }`, and sampling parameters apply only with effort `none`. A model older than Claude 4.6 takes a budget through `provider_options.anthropic.thinking` instead (see [Effort Translation](#effort-translation)).
+- **Effort is adaptive thinking.** `low` through `max` become `thinking: { type: 'adaptive', display: 'summarized' }` and `output_config: { effort }`. Unset and `'none'` send neither field, and sampling parameters apply in either case. A model older than Claude 4.6 takes a budget through `provider_options.anthropic.thinking` instead (see [Effort Translation](#effort-translation)).
 - **Thinking blocks go back as they came.** Each `thinking` and `redacted_thinking` block becomes a reasoning part, with its signature or its data under the keys that `@ai-sdk/anthropic` uses (`signature` and `redactedData` under `anthropic`), so a transcript moves between Anthropic's two transports. Inside a tool loop each block goes back with the next request, unmodified and in its place.
 - **Blocks it doesn't read go back as they came.** A server tool's call and result (`server_tool_use`, `web_search_tool_result`, and the like), and any block type the adapter doesn't know, become an `opaque` part that holds the block whole under `provider_options.anthropic.block`, and the next request sends the block back unchanged and in its place. A streamed opaque block starts from its `content_block_start` payload, takes its `input` from the deltas that spell it out, and dispatches no chunk. Every other transport skips an opaque part. Today you reach server tools only by setting `tools` through `provider_options.anthropic`, so what this buys is a transcript that keeps the server tool's state. For a search that runs in your own process instead, on every provider that the tool loop drives, see [web.md](./web.md).
 - **Citations stay with their text.** A text block's `citations` ride its text part as `provider_options.anthropic.citations`, read from a whole response or built up from a stream's `citations_delta` events, and go back on the block. A multi-turn web search needs that, since each citation's `encrypted_index` has to come back.
@@ -335,7 +335,7 @@ const engine = create_engine({
 });
 ```
 
-Effort goes to the AI SDK's `reasoning` option, which `@ai-sdk/openai` passes on as `reasoningEffort` with every level as it is, and non-reasoning models drop it silently. Inside a tool loop, earlier turns go back as references to the responses that OpenAI stored, so read [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop) if your organization doesn't store them.
+For `low` through `max`, effort goes to the AI SDK's `reasoning` option, which `@ai-sdk/openai` passes on as `reasoningEffort`, and non-reasoning models drop it silently. Unset sends no reasoning field. Explicit `'none'` instead derives `reasoningEffort: 'none'` beneath your `provider_options`, and a model that cannot turn reasoning off can refuse it with a 400. Inside a tool loop, earlier turns go back as references to the responses that OpenAI stored, so read [Reasoning in a Tool Loop](#reasoning-in-a-tool-loop) if your organization doesn't store them.
 
 Pass a concrete model id like `gpt-6.1-sol` or `gpt-6-luna`, and your `model` string reaches the API verbatim.
 
@@ -382,7 +382,7 @@ const engine = create_engine({
 });
 ```
 
-Effort goes to the AI SDK's `reasoning` option, which `@ai-sdk/google` maps per model, as a `thinkingLevel` for Gemini 3 and a `thinkingBudget` for Gemini 2.5. Google doesn't report cache-write tokens; the adapter strips `cache_write_tokens` when absent.
+For `low` through `max`, effort goes to the AI SDK's `reasoning` option, which `@ai-sdk/google` maps per model, as a `thinkingLevel` for Gemini 3 and a `thinkingBudget` for Gemini 2.5. Unset sends no reasoning field, and explicit `'none'` derives `thinkingConfig.thinkingBudget: 0` beneath your `provider_options`. A model that cannot turn reasoning off can refuse that request with a 400. Google doesn't report cache-write tokens; the adapter strips `cache_write_tokens` when absent.
 
 Pass a concrete model id like `gemini-2.5-pro` or `gemini-2.5-flash`, and your `model` string reaches the API verbatim.
 
@@ -411,7 +411,7 @@ await engine.generate({
 });
 ```
 
-Model ids use the `provider/model` slug OpenRouter expects (for example, `anthropic/claude-sonnet-5.5`), and you pass it as `model` with `provider: 'openrouter'`. Effort maps to the OpenRouter `reasoning.effort` field; whether the upstream honours it depends on the model.
+Model ids use the `provider/model` slug OpenRouter expects (for example, `anthropic/claude-sonnet-5.5`), and you pass it as `model` with `provider: 'openrouter'`. Effort maps to the OpenRouter `reasoning.effort` field, and whether the upstream honours a level depends on the model. Unset sends no `reasoning`, while explicit `'none'` sends `reasoning: { effort: 'none' }` on either transport. A model that cannot turn reasoning off can refuse it with a 400.
 
 Pass the full OpenRouter slug as `model` with `provider: 'openrouter'`, for example `{ provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct' }`.
 
@@ -492,7 +492,7 @@ Every turn streams, so the peer calls Bedrock's ConverseStream, and the IAM role
 
 `use_credential_chain` is a fallback rather than an override, so it's safe to set unconditionally. On a laptop it picks up your profile, and in Lambda the execution role's env-var credentials take precedence if you forward them. Setting both `use_credential_chain` and `credential_provider` is an `engine_config_error`, because they're two answers to the same question, not a fallback pair.
 
-Model ids are AWS Bedrock ids passed verbatim, such as on-demand ids like `anthropic.claude-3-5-sonnet-20241022-v2:0` or cross-region inference profiles like `us.anthropic.claude-sonnet-4-20250514-v1:0`. The trailing `:0` version suffix rides through untouched. Effort goes to the AI SDK's `reasoning` option, which the Bedrock peer turns into a `reasoningConfig` per model: adaptive thinking with an effort for Claude 4.6 and later, a thinking budget for older Claude models, and an effort for the other models that reason. Models without reasoning drop it.
+Model ids are AWS Bedrock ids passed verbatim, such as on-demand ids like `anthropic.claude-3-5-sonnet-20241022-v2:0` or cross-region inference profiles like `us.anthropic.claude-sonnet-4-20250514-v1:0`. The trailing `:0` version suffix rides through untouched. For `low` through `max`, effort goes to the AI SDK's `reasoning` option, which the Bedrock peer turns into a `reasoningConfig` per model: adaptive thinking with an effort for Claude 4.6 and later, a thinking budget for older Claude models, and an effort for the other models that reason. Models without reasoning drop a level. Unset sends no reasoning field, and explicit `'none'` derives `reasoningConfig.type: 'disabled'` beneath your `provider_options`. A model that cannot turn reasoning off can refuse it with a 400.
 
 Guardrails ride `provider_options.bedrock.guardrailConfig`, engine-wide via `defaults` or per call. The two-level merge keeps it beside any other `bedrock` key you pass, the peer adds the `reasoningConfig` that effort asks for, and the guardrail lands at the top level of the Converse request:
 
@@ -608,7 +608,9 @@ await engine.generate({
 });
 ```
 
-No API key; `base_url` is required (the adapter throws `engine_config_error` otherwise). No reasoning support, so `effort` is silently dropped and the trajectory records `effort_ignored`. Image parts are forwarded as the daemon's `images` field, so a vision model (one whose `ollama show` lists the `vision` capability) reads them. A model without vision is refused by the daemon with a 500 that says `image input is not supported`. The engine reads that message and throws `provider_capability_error` after one attempt, with no retries, because no retry can give the model eyes (see [Refused Images](#refused-images)). Cache tokens are stripped from usage, because local models don't report them. The daemon's own `eval_duration` reaches `provider_reported.ollama` from the provider's metadata, and `throughput()` takes it as each step's window.
+No API key; `base_url` is required (the adapter throws `engine_config_error` otherwise). Effort reaches the AI SDK's `reasoning` option: unset sends none, `'none'` makes the peer send `think: false`, and `max` goes as `xhigh` so the peer sends `think: 'high'`. Image parts are forwarded as the daemon's `images` field, so a vision model (one whose `ollama show` lists the `vision` capability) reads them. A model without vision is refused by the daemon with a 500 that says `image input is not supported`. The engine reads that message and throws `provider_capability_error` after one attempt, with no retries, because no retry can give the model eyes (see [Refused Images](#refused-images)). Cache tokens are stripped from usage, because local models don't report them. The daemon's own `eval_duration` reaches `provider_reported.ollama` from the provider's metadata, and `throughput()` takes it as each step's window.
+
+`provider_options.ollama.think` wins over neutral effort on this transport. `false` turns thinking off, `true` keeps the model's default, and a level string selects that level, with `'max'` clamped to `xhigh`. The peer reads no other key under `provider_options.ollama` at call time, so options such as `keep_alive` never reach the wire there. One `option_ignored` event names every key it dropped. Use the native transport for those raw `/api/chat` fields.
 
 Tool-call salvage is on by default here, with a budget of 3, because a local runtime is where a model writes its call into the text instead of returning it. [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability) changes the budget, and `0` turns it off.
 
@@ -629,7 +631,7 @@ const engine = create_engine({
 
 - **No auth, `base_url` still required.** Same local-runtime constraints as the `ai_sdk` transport.
 - **No image input.** `image_input` is unsupported on the native transport in v1, so a vision model wants `transport: 'ai_sdk'`.
-- **Effort is ignored entirely.** No effort-to-wire mapping exists; reasoning is opt-in purely through `provider_options.ollama.think`. What the model thinks streams to `on_chunk` as `reasoning` chunks, so it reaches the trajectory too, and it isn't sent back with the next request.
+- **Effort maps onto `think`.** Unset omits the field, `'none'` sends `think: false`, `low` through `high` send their level, and `xhigh` and `max` send `'high'`. An explicit `provider_options.ollama.think` wins over the derived value. What the model thinks streams to `on_chunk` as `reasoning` chunks, so it reaches the trajectory too, and it isn't sent back with the next request.
 - **Usage degrades gracefully.** `prompt_eval_count` / `eval_count` map to input/output tokens; when the runtime omits them the totals are zeroed rather than throwing.
 - **The daemon's own timings pass through.** The nanosecond duration fields that `/api/chat` reports (`total_duration`, `load_duration`, `prompt_eval_duration`, `eval_duration`) land verbatim on `provider_reported.ollama`, so `eval_count` over `eval_duration` gives you the daemon's own decode rate. [`throughput()`](./api-reference.md#timing-and-tokens-per-second) takes `eval_duration` as an Ollama step's window for the same reason.
 - **`provider_options.ollama` is raw `/api/chat` wire format.** Keys are Ollama's own native fields, shallow-merged last over the engine-computed body: `think`, `keep_alive`, `format`, and the nested `options` bag (`num_predict`, `temperature`, `top_p`, `num_ctx`, ...). These are **not** OpenAI-compatible keys: there's no `max_tokens` or `reasoning_effort` here (the engine writes the token limit into `options.num_predict`); pass a whole `options` object, since the shallow merge replaces it wholesale rather than deep-merging derived sampling params.
@@ -656,7 +658,7 @@ await engine.generate({
 });
 ```
 
-Same constraints as Ollama, so no API key, `base_url` required, no reasoning, and cache tokens stripped. Tool-call salvage is on by default here too, with the same budget of 3. Image parts are forwarded as `image_url` content parts, and the model that the server has loaded decides whether it can read them.
+Same constraints as Ollama, so no API key, `base_url` required, no reasoning on `ai_sdk`, and cache tokens stripped. Tool-call salvage is on by default here too, with the same budget of 3. Image parts are forwarded as `image_url` content parts, and the model that the server has loaded decides whether it can read them.
 
 ### `transport: 'native'`
 
@@ -671,7 +673,7 @@ const engine = create_engine({
 ```
 
 - **No image input**, and **schema always rides the repair loop** (no `structured_output`).
-- **Reasoning is forwarded, not dropped.** Unlike the `ai_sdk` transport, the native core maps `effort` to the flat `reasoning_effort`, as it does for `openai`, so it's sent on the wire, with `xhigh` and `max` clamped to `high`, and a model that doesn't reason simply ignores it server-side.
+- **Reasoning levels are forwarded, not dropped.** Unlike the `ai_sdk` transport, the native core maps a defined level to the flat `reasoning_effort`, as it does for `openai`, with `xhigh` and `max` clamped to `high`, and a model that doesn't reason simply ignores it server-side. Unset and `'none'` both omit the field.
 - **`provider_options.lmstudio` is raw OpenAI-compatible wire format.** Keys are Chat Completions fields (**snake_case**: `max_tokens`, `reasoning_effort`, `top_p`, `stop`, ...), shallow-merged last over the engine-computed body. As with `openai` native, these don't port from the camelCase `ai_sdk` spellings.
 
 ## `claude_cli`
@@ -840,7 +842,7 @@ An `ai_sdk` or `native` adapter that fronts a local runtime can declare `tool_ca
 
 Implement `build_model` (return the SDK's model object, loading the SDK lazily inside it), `translate_effort`, `normalize_usage` (the exported `default_normalize_usage` covers the standard v7 usage shape), and `supports`. A complete worked example lives in [configuration.md](./configuration.md#custom-providers).
 
-`translate_effort` returns an `EffortTranslation`. When your provider package reads the AI SDK's `reasoning` option, put the level in the translation's `reasoning` field and leave `provider_options` empty, as the built-in `anthropic`, `bedrock`, `google`, and `openai` adapters do, and the package maps it per model. When the package doesn't read the option, build the level into `provider_options` yourself, as `openrouter` does.
+`translate_effort(effort, provider_options?)` returns an `EffortTranslation`. The first argument is `undefined` when neither the call nor the engine defaults set an effort, so handle that case before mapping a level. The second holds the caller's options merged over the engine defaults, and most adapters can ignore it. When your provider package reads the AI SDK's `reasoning` option, put the level in the translation's `reasoning` field and leave `provider_options` empty, as the built-in `anthropic`, `bedrock`, `google`, and `openai` adapters do, and the package maps it per model. When the package doesn't read the option, build the level into `provider_options` yourself, as `openrouter` does.
 
 The transport calls `streamText` for every turn, whatever your adapter's `supports('streaming')` says, so the model your `build_model` returns has to implement `doStream`, as every AI SDK model does. On this kind, `supports('streaming')` decides only whether a caller may pass `on_chunk`.
 

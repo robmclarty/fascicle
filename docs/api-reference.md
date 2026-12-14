@@ -231,7 +231,7 @@ Full shape in [configuration.md](./configuration.md#generate-options).
 | `system` | system prompt |
 | `schema` | any Standard Schema (zod, ArkType, Valibot, ...); structured output with repair passes |
 | `tools` | agentic tool surface (`Tool[]`); `define_tool` types a tool's input, a tool may set `ends_turn: true` to end the loop on a successful call, and a tool that changes nothing may set `read_only: true` to keep its calls out of `max_tool_calls_per_step` |
-| `effort` | `'none' \| 'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max'`, translated per provider |
+| `effort` | unset keeps the provider's default, `'none'` asks for thinking off, and `'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max'` select a level, translated per provider |
 | `abort`, `trajectory`, `on_chunk` | cancellation, observation, streaming |
 | `retry` | per-call `RetryPolicy` |
 
@@ -468,12 +468,14 @@ const reviewer = define_agent({ md_path, schema, engine, build_prompt });
 
 `define_agent(config)` folds a markdown file (frontmatter `name` / `description`
 / `model` / `provider` / `effort` / `temperature` / `max_tokens` / `top_p`,
-body as the prompt) and an output schema into a `Step<i, o>`. Every knob is
-also accepted on the config; code wins over frontmatter, frontmatter over
-engine defaults. `name` is the display label and defaults to the frontmatter
-name; `config.id` is the step id, defaults to that same label, and has to be a
-valid identifier, so an agent labelled in prose needs one set explicitly.
-Types: `DefineAgentConfig`, `AgentBuiltPrompt`. See
+body as the prompt) and an output schema into a `Step<i, o>`. Every frontmatter
+knob is also accepted on the config; code wins over frontmatter, frontmatter over
+engine defaults. `provider_options` is a config-only option that goes to
+`engine.generate` as the per-call layer, merged over `defaults.provider_options`;
+a frontmatter line by that name is still ignored. `name` is the display label
+and defaults to the frontmatter name; `config.id` is the step id, defaults to
+that same label, and has to be a valid identifier, so an agent labelled in prose
+needs one set explicitly. Types: `DefineAgentConfig`, `AgentBuiltPrompt`. See
 [blueprint.md](./blueprint.md#prompts-markdown-not-string-literals).
 
 ## Providers

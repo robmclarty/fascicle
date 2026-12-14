@@ -95,7 +95,11 @@ const create_acme_adapter: ProviderFactory = (init) => {
       const { createAcme } = await import('@acme/ai-sdk-provider');
       return createAcme({ apiKey: init.api_key })(model_id);
     },
-    translate_effort: () => ({ provider_options: {}, effort_ignored: true }),
+    // effort is undefined when neither the call nor the engine defaults set it.
+    translate_effort: (effort) => ({
+      provider_options: {},
+      effort_ignored: effort !== undefined && effort !== 'none',
+    }),
     normalize_usage: default_normalize_usage,
     supports: (capability) =>
       capability === 'text' || capability === 'tools' || capability === 'streaming',
@@ -439,7 +443,7 @@ type GenerateOptions<t = string> = {
 
 A few highlights:
 
-- `effort: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'` is translated per-provider. See [providers.md](./providers.md) for the per-provider mapping. On the `ai_sdk` transport, a provider that doesn't support reasoning effort (for example, Ollama) drops it and records `effort_ignored` on the trajectory. Ollama's native transport drops it without recording anything.
+- `effort: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'` is translated per-provider. Leaving it unset keeps the provider's own default, while explicit `'none'` asks for thinking off where the provider has an off switch. OpenAI, Gemini, Bedrock, and OpenRouter can refuse `'none'` with a 400 on a model that cannot turn reasoning off. On the `ai_sdk` transport, LM Studio is the one adapter that still drops a defined level other than `'none'` and records `effort_ignored` on the trajectory. See [providers.md](./providers.md#effort-translation) for the mapping on both transports.
 - `cache: 'off' | '5m' | '1h'` asks the provider to cache the prompt for five minutes or an hour, so the next turn of a tool loop reads the conversation back instead of paying for it again. Left unset, Anthropic caches for five minutes on a call that has tools, on either transport, and every other adapter asks for no cache. `'off'` turns it off, and any other value throws `engine_config_error`. A provider that caches on its own, or an adapter that can't ask for a cache, records `option_ignored` with the reason. See [providers.md](./providers.md#prompt-caching).
 - `capture: 'off' | 'turns' | 'wire'` records what each turn sent the model and what came back, so you can read the request that the model answered instead of guessing at it. `'turns'` puts the request on each turn's `request_sent` event, the first turn whole and each later turn as the messages that it added, and puts the reply on `response_received` as its `content`. `'wire'` records all of that and the exact body that each attempt sends, as a `request_wire` event, which needs a native transport. On the `ai_sdk` transport the SDK builds the body, so `'wire'` records `option_ignored` there and captures as `'turns'`. Capture is off by default, because a request carries everything your users typed, so turn it on where the trajectory can hold that data. Any other value throws `engine_config_error`, and `claude_cli`, which builds its own requests, records `option_ignored`. Under `'turns'` a captured trajectory grows with the conversation, since each message is written once. Under `'wire'` it grows with the square of the conversation, since every body repeats the whole array, so save it for the turn that you're debugging. See [concepts.md](./concepts.md#what-gets-recorded) for the shapes.
 - `schema` is any [Standard Schema](https://standardschema.dev) that also carries a JSON Schema (zod, ArkType, Valibot, ...): the printed `ToolSchema<t>` is `StandardSchemaV1<unknown, t> & StandardJSONSchemaV1`. The engine shows the model that JSON Schema in its instruction to reply with JSON, so a field's `.describe()` text reaches the model, and a schema that JSON Schema can't express (one that holds a `Date`, say) gets the instruction without it and still validates the reply. On failure, the engine attempts `schema_repair_attempts` repair passes (default 1) before throwing `schema_validation_error`. If the call instead finishes on a non-`stop` reason (content filter, token limit, step cap) no valid value can exist, so it throws `incomplete_generation_error` without attempting repair.
