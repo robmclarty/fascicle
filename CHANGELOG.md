@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.22.0 — 2026-12-14
 
 ### Added
 
@@ -23,6 +23,10 @@
 ### Fixed
 
 - **A native model that refuses an image fails at once with `provider_capability_error`.** The ai_sdk transport already read a refusal such as Ollama's `image input is not supported`, which comes back as a 500, as a capability no retry can change. The native transport retried the 500 until its attempts ran out, and surfaced a 400 as a plain `provider_error`. Native now runs the same check before any other classification, after one attempt, with the server's error as the cause and the message the response body carries. A custom native adapter's `classify_error` still classifies everything else.
+
+### Internal
+
+- **The docs, the course, and the examples teach the new defaults.** The provider docs name each provider's default transport and how to move back to ai_sdk, and they gain a section on sending an image and notes on the native schema fields. The course lessons and the example apps drop the `transport` lines the defaults now cover, and a test pins the otel spans of a native call.
 
 ## v0.21.0 — 2026-12-13
 
