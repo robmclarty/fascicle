@@ -248,8 +248,9 @@ export type ProviderOptions = Readonly<Record<string, Readonly<Record<string, un
  * `providerOptions`, keyed by provider name like the call-level field. It is
  * the only way to reach per-part provider features such as Bedrock's guard
  * content (`{ bedrock: { guardContent: true } }`), which scopes a guardrail's
- * input check to the marked part. Only the ai_sdk transport reads it; native
- * transports and claude_cli ignore it.
+ * input check to the marked part. Only the ai_sdk transport reads it. claude_cli
+ * ignores it, and so does a native transport, which records `option_ignored`
+ * for `part_provider_options`.
  */
 export type UserContentPart =
   | { type: 'text'; text: string; provider_options?: ProviderOptions }
@@ -687,8 +688,8 @@ export type ProviderConfigMap = {
  * Opt-in OpenTelemetry for the `ai_sdk` transport (Layer 2). When `enabled`,
  * the transport constructs an `@ai-sdk/otel` integration strictly below the turn
  * seam and hands it to the SDK's telemetry, so streamText, which every turn
- * takes, emits turn-internal spans on the ai_sdk transport only. Native transports ignore it;
- * loop-level, transport-neutral tracing is the `fascicle/otel` bridge's job
+ * takes, emits turn-internal spans on the ai_sdk transport only. A native call ignores it
+ * and records `option_ignored` while it is enabled, since loop-level, transport-neutral tracing is the `fascicle/otel` bridge's job
  * (Layer 1). `tracer` is an `@opentelemetry/api` Tracer, typed `unknown` here so
  * the engine's public type surface stays free of the optional OTel peer.
  */
@@ -758,7 +759,8 @@ export type EngineDefaults = {
   /**
    * Opt-in OpenTelemetry for the `ai_sdk` transport (Layer 2). Enabling it
    * makes every ai_sdk-transport generate call emit turn-internal spans via
-   * `@ai-sdk/otel`; native transports ignore it. See AiSdkTelemetrySettings.
+   * `@ai-sdk/otel`. A native call ignores it and records `option_ignored`. See
+   * AiSdkTelemetrySettings.
    */
   readonly ai_sdk_telemetry?: AiSdkTelemetrySettings
 }

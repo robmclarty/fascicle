@@ -1035,6 +1035,44 @@ function resolve_turn_config<T>(
   return { effort, cache, capture: resolve_capture(opts, engine, call), retry_policy, turn_timeout_ms }
 }
 
+/**
+ * Record `option_ignored` for the two settings that only the ai_sdk transport
+ * reads, on a call that runs native: an enabled `defaults.ai_sdk_telemetry`,
+ * and `provider_options` hung on a user message part.
+ *
+ * Four providers run native unless told otherwise, so an app written for the
+ * SDK path can lose its spans or a per-part cache breakpoint without changing
+ * a line. An assistant part's `provider_options` is no setting: it holds what
+ * the provider wants back on the next request, and the native wires read it.
+ */
+function record_ai_sdk_only_options(
+  messages: ReadonlyArray<Message>,
+  engine: EngineInternals,
+  call: CallShape,
+): void {
+  const ignored = create_option_ignored_dedup(call.trajectory)
+  if (engine.default_ai_sdk_telemetry?.enabled === true) {
+    ignored.emit(
+      'ai_sdk_telemetry',
+      call.adapter.name,
+      "only the ai_sdk transport emits the AI SDK's spans: set transport: 'ai_sdk', or trace this call through fascicle/otel",
+    )
+  }
+  const on_a_part = messages.some(
+    (message) =>
+      message.role === 'user' &&
+      typeof message.content !== 'string' &&
+      message.content.some((part) => part.provider_options !== undefined),
+  )
+  if (on_a_part) {
+    ignored.emit(
+      'part_provider_options',
+      call.adapter.name,
+      "only the ai_sdk transport reads provider_options on a message part: set them on the call, or set transport: 'ai_sdk'",
+    )
+  }
+}
+
 type LoopLimits = {
   readonly max_steps: number
   readonly tool_error_policy: 'feed_back' | 'throw'
@@ -1625,6 +1663,7 @@ export async function generate<T = string>(
 
   const limits = resolve_loop_limits(opts, engine, adapter)
   const initial_messages = build_prompt_messages(opts)
+  if (adapter.kind === 'native') record_ai_sdk_only_options(initial_messages, engine, { adapter, tools: tools_list, trajectory })
 
   const generate_span = start_generate_span(trajectory, {
     model: target.model_id,

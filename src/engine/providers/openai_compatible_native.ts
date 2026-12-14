@@ -13,8 +13,8 @@
  * classification + abort, so failures are thrown in shapes the shared
  * classify_provider_error already understands (`status` + `responseHeaders`
  * for HTTP transients, `kind: 'network'` for transport failures), never
- * retried here. A dialect that sets `structured_output` sends a schema call
- * without tools as `response_format`, beside the prompt instruction and the
+ * retried here. A dialect that sets `structured_output` sends an object
+ * schema on a call without tools as `response_format`, beside the prompt instruction and the
  * engine's parse + repair loop, and any other keeps the schema on the prompt
  * alone. Streaming hand-rolls
  * the SSE parse (`data:` lines, the literal `[DONE]` terminator, index-keyed
@@ -97,7 +97,8 @@ export type OpenAICompatibleDialect = {
   /**
    * Whether the server constrains decoding to a JSON schema in
    * `response_format`. When true the adapter declares `structured_output`
-   * and a schema call without tools sends the field; a compat server whose
+   * and a call without tools sends the field for a schema whose root is an
+   * object, which is the only root the wire takes. A compat server whose
    * dialect leaves it unset keeps every schema on the prompt.
    */
   readonly structured_output?: boolean
@@ -309,6 +310,25 @@ function apply_effort(
 }
 
 /**
+ * The `response_format` a schema call sends when the dialect constrains
+ * decoding, or undefined when the call keeps to the prompt and the repair
+ * loop. The wire answers a schema whose root isn't an object with a 400,
+ * whether `strict` is on or off, so an array, enum, or union root sends none.
+ *
+ * `strict` stays off because strict mode wants every property required, which
+ * many schemas don't produce. The prompt still carries the schema instruction.
+ */
+function derived_response_format(
+  req: TurnRequest,
+  dialect: OpenAICompatibleDialect,
+): Record<string, unknown> | undefined {
+  if (dialect.structured_output !== true) return undefined
+  const schema = constrained_schema(req)
+  if (schema?.['type'] !== 'object') return undefined
+  return { type: 'json_schema', json_schema: { name: 'response', schema, strict: false } }
+}
+
+/**
  * Build the Chat Completions request body for one turn: mapped messages and
  * tools, the token-limit field named per dialect, sampling params, effort in
  * the dialect's shape, `response_format` on a schema call when the dialect
@@ -334,12 +354,8 @@ export function build_chat_completions_body(
   if (req.temperature !== undefined) body['temperature'] = req.temperature
   if (req.top_p !== undefined) body['top_p'] = req.top_p
   apply_effort(body, req.effort, dialect)
-  const schema = dialect.structured_output === true ? constrained_schema(req) : undefined
-  if (schema !== undefined) {
-    // strict stays off: strict mode wants every property required, which many
-    // schemas don't produce. The prompt still carries the schema instruction.
-    body['response_format'] = { type: 'json_schema', json_schema: { name: 'response', schema, strict: false } }
-  }
+  const response_format = derived_response_format(req, dialect)
+  if (response_format !== undefined) body['response_format'] = response_format
   if (req.stream) {
     body['stream'] = true
     // Usage arrives on the final pre-DONE chunk only when asked for; local

@@ -24,6 +24,8 @@ The trap is to read "simplest" as "smallest API" or "fewest files." That is the 
 Most tasks want an ordinary async function. Reach for Fascicle's engine when you want what sits under a single model call and nothing more: provider portability, schema enforcement, retries, and cost accounting. That is adoption tier 1, and it looks like a small port.
 
 ```ts
+import type { z } from 'zod';
+
 export type AskInput = { system: string; prompt: string };
 export type Ask = <T>(input: AskInput, schema: z.ZodType<T>) => Promise<T>;
 ```
@@ -36,7 +38,7 @@ Tier 1 is underrated. A straight line of one or two fixed model calls behind a p
 
 Promote a step into a Fascicle flow, meaning tier 2 or tier 3, when a real execution need shows up. The needs that qualify:
 
-- **Several composed steps.** The task is genuinely more than one call, and the order, the data threaded between the calls, or both matter.
+- **A topology worth seeing or resuming.** The task is more than one call, and the steps have to show in a trajectory, resume after a restart, or swap behind a shared type. A short, fixed sequence is none of these, and ordinary code reads it more clearly.
 - **Cancellation and budgets.** A caller has to abort a run, cap its cost, or stop it after a deadline, and every step has to honor that.
 - **Consistent usage and trajectories.** You want one place to read token counts, cost, and the span tree across every step, rather than a different shape at each call site.
 - **Replay and checkpointing.** A run has to survive a restart, resume after a gate, or replay a recorded turn without reaching a provider.
@@ -53,7 +55,7 @@ The honest list, and the one that keeps the rest credible:
 - **One function would do.** A single call, or a short deterministic pipeline, is plain code. A flow adds a dependency and a vocabulary for no gain.
 - **Two fixed calls in ordinary code.** A pair of `await` calls in a function is clearer than a two-node graph, and it does not force a union or a mutable closure through a data channel.
 - **Wrapping a single function only for a span.** A "flow" whose only contribution is a named span is composition theater. [blueprint.md](./blueprint.md#pick-the-right-tier-first) calls this out, and the fix is to collapse it to the function.
-- **Hypothetical consumers.** A port, an adapter, or a swappable stage that no second caller uses is an abstraction you pay for and never spend. Build it when the second caller arrives.
+- **Generalized abstractions for imaginary consumers.** A shared port, adapter, or plugin system justified only by callers you cannot name is an abstraction you pay for and never spend. A port that protects a real caller is not this, even when there is exactly one; the tier-1 port exists for exactly one consumer.
 - **A flow or DSL harder than the function.** When the orchestration reads worse than the code it wraps, you have inverted the trade. The reader now has to learn a graph to find out what one function did.
 - **Architectural legitimacy.** "We have a composition layer" is not a reason. A shape is legitimate when it carries the contract, not when it matches a diagram.
 
@@ -65,7 +67,7 @@ A **semantic seam** is a place where a model is the right tool, such as judging 
 
 An **authority seam** is a place where a decision has to be deterministic and reviewable, such as whether a write is allowed, whether a budget is spent, or whether a run may proceed. This is code, and it stays code.
 
-Fascicle carries execution and evidence across both. It does not become the permission model. Keep the authority seam in your own functions, pure and separately testable, and let the flow call into it. The tier-2 guard in [blueprint.md](./blueprint.md#pick-the-right-tier-first) is the shape to copy: the loop runs the phases, and a plain `gate` function decides. [`examples/change-triage/`](../examples/change-triage/) is the worked version of "a model proposes and code decides."
+Fascicle carries execution and evidence up to the authority seam, and it never decides authority itself. Keep the authority seam in your own functions, pure and separately testable, and let the flow call into it. The tier-2 guard in [blueprint.md](./blueprint.md#pick-the-right-tier-first) is the shape to copy: the loop runs the phases, and a plain `gate` function decides. [`examples/change-triage/`](../examples/change-triage/) is the worked version of "a model proposes and code decides."
 
 ## A Decision Procedure
 
@@ -96,12 +98,12 @@ Read each row as "this is the least tier that carries the need," not "this need 
 
 Ask one question of a working flow: if you replaced it with direct functions plus the small provider adapter, would the result be simpler and equally reliable on real runs?
 
-When the answer is yes, use the functions. The flow is carrying no execution concern that earns its vocabulary, and the direct version is cheaper to read, cheaper to test, and cheaper to change.
+Use the answer to steer new work and the next change to that subsystem. When the answer is yes, write the functions, and fold the flow back when you next touch it. The flow is carrying no execution concern that earns its vocabulary, and the direct version is cheaper to read, cheaper to test, and cheaper to change.
 
-Two things this test is not:
+What this test is not:
 
-- **It is not a reason to rewrite a working consumer.** A flow that runs in production and holds its contract does not need to be reverted for purity. Rewriting working code is its own risk, and "plain code is simpler" is not a bug report.
-- **It is not a vote against the port.** The small provider adapter stays in both versions, because provider portability and schema enforcement are real concerns even in plain code. The test is about the orchestration layer above the port, not the port itself.
+- **A reason to rewrite a working flow for purity.** A flow that runs in production and holds its contract does not need to be reverted on principle. Rewriting working code is its own risk, and "plain code is simpler" is not a bug report. Change it when you change the subsystem, not to make a point.
+- **A vote against the port.** The small provider adapter stays in both versions, because provider portability and schema enforcement are real concerns even in plain code. The test is about the orchestration layer above the port, not the port itself.
 
 ## A Port You Own
 

@@ -341,6 +341,16 @@ describe('build_chat_completions_body', () => {
       expect(build_chat_completions_body(make_req({ schema }), make_dialect())).not.toHaveProperty('response_format')
     })
 
+    it.each([
+      ['an array', z.array(z.string())],
+      ['an enum', z.enum(['yes', 'no'])],
+      ['a union of objects', z.union([z.object({ a: z.string() }), z.object({ b: z.number() })])],
+    ])('sends none for a schema whose root is %s, which the wire refuses with a 400', (_root, root_schema) => {
+      expect(build_chat_completions_body(make_req({ schema: root_schema }), constrained)).not.toHaveProperty(
+        'response_format',
+      )
+    })
+
     it('lets a passthrough response_format replace the derived one, an undefined one included', () => {
       const replaced = build_chat_completions_body(
         make_req({ schema, provider_options: { openai: { response_format: { type: 'json_object' } } } }),

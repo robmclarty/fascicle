@@ -520,7 +520,7 @@ The instruments follow the GenAI semantic conventions where the conventions cove
 
 ### Layer 2: `ai_sdk` Transport Telemetry (Turn-Internal)
 
-For turn-internal detail on the `ai_sdk` transport only, opt into `@ai-sdk/otel` via `defaults.ai_sdk_telemetry`. This instruments the single `streamText` call below the turn seam, so its spans read `ai.streamText`; native transports ignore it (their loop-level story is Layer 1).
+For turn-internal detail on the `ai_sdk` transport only, opt into `@ai-sdk/otel` via `defaults.ai_sdk_telemetry`. This instruments the single `streamText` call below the turn seam, so its spans read `ai.streamText`; native transports ignore it and record `option_ignored` on each call while it's enabled (their loop-level story is Layer 1).
 
 ```bash
 pnpm add @ai-sdk/otel

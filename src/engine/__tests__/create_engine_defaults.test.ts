@@ -714,6 +714,105 @@ describe('create_engine folds loop-knob defaults into generate', () => {
   })
 })
 
+describe('settings only the ai_sdk transport reads, on a native call', () => {
+  const TELEMETRY_REASON =
+    "only the ai_sdk transport emits the AI SDK's spans: set transport: 'ai_sdk', or trace this call through fascicle/otel"
+  const PART_REASON =
+    "only the ai_sdk transport reads provider_options on a message part: set them on the call, or set transport: 'ai_sdk'"
+  const MARKED = { anthropic: { cacheControl: { type: 'ephemeral' } } }
+
+  /** A logger that keeps every `option_ignored` event it is handed. */
+  function ignored_recorder(): { trajectory: TrajectoryLogger; ignored: () => unknown[] } {
+    const events: Array<Record<string, unknown>> = []
+    const trajectory: TrajectoryLogger = {
+      record: (event) => events.push(event),
+      start_span: () => 'span',
+      end_span: () => {},
+    }
+    return { trajectory, ignored: () => events.filter((event) => event['kind'] === 'option_ignored') }
+  }
+
+  function native_engine(
+    turns: ReadonlyArray<ScriptedTurn>,
+    telemetry?: { enabled: boolean },
+  ): ReturnType<typeof create_engine> {
+    return create_engine({
+      providers: { [PROVIDER]: {} },
+      custom_providers: { [PROVIDER]: make_native_factory({ requests: [] }, turns) },
+      defaults: { provider: PROVIDER, model: MODEL, ...(telemetry !== undefined ? { ai_sdk_telemetry: telemetry } : {}) },
+    })
+  }
+
+  it('records ai_sdk_telemetry once for a tool loop when the default is enabled', async () => {
+    const tool: Tool = { name: 'sum', description: 'add', input_schema: z.object({}), execute: () => 3 }
+    const engine = native_engine([tool_call_turn([{ id: 'c1', name: 'sum', input: {} }]), text_turn('done')], { enabled: true })
+    const { trajectory, ignored } = ignored_recorder()
+
+    await engine.generate({ prompt: 'go', tools: [tool], trajectory })
+
+    expect(ignored()).toStrictEqual([
+      { kind: 'option_ignored', option: 'ai_sdk_telemetry', provider: PROVIDER, reason: TELEMETRY_REASON, ts: expect.any(Number) },
+    ])
+  })
+
+  it('records nothing for a default that is off or unset', async () => {
+    for (const telemetry of [{ enabled: false }, undefined]) {
+      const { trajectory, ignored } = ignored_recorder()
+      await native_engine([text_turn('ok')], telemetry).generate({ prompt: 'go', trajectory })
+      expect(ignored()).toStrictEqual([])
+    }
+  })
+
+  it('records part_provider_options once for options on a user part, text or image', async () => {
+    const parts = [
+      { type: 'text' as const, text: 'what is this?', provider_options: MARKED },
+      { type: 'image' as const, image: 'aGk=', media_type: 'image/png', provider_options: MARKED },
+    ]
+    for (const part of parts) {
+      const { trajectory, ignored } = ignored_recorder()
+      await native_engine([text_turn('ok')]).generate({
+        prompt: [{ role: 'user', content: 'first' }, { role: 'user', content: [{ type: 'text', text: 'plain' }, part] }],
+        trajectory,
+      })
+      expect(ignored()).toStrictEqual([
+        { kind: 'option_ignored', option: 'part_provider_options', provider: PROVIDER, reason: PART_REASON, ts: expect.any(Number) },
+      ])
+    }
+  })
+
+  it('records nothing for bare user parts, or for what an assistant part carries back', async () => {
+    const { trajectory, ignored } = ignored_recorder()
+    await native_engine([text_turn('ok')]).generate({
+      prompt: [
+        { role: 'user', content: [{ type: 'text', text: 'plain' }] },
+        { role: 'assistant', content: [{ type: 'text', text: 'cited', provider_options: { anthropic: { citations: [] } } }] },
+        { role: 'user', content: 'and then?' },
+      ],
+      trajectory,
+    })
+    expect(ignored()).toStrictEqual([])
+  })
+
+  it('records neither on the ai_sdk transport, which reads both', async () => {
+    enqueue_generate_text(make_text_result('ok'))
+    const engine = create_engine({
+      providers: { fake_ai_sdk: {} },
+      custom_providers: { fake_ai_sdk: make_ai_sdk_factory() },
+      defaults: { ai_sdk_telemetry: { enabled: true } },
+    })
+    const { trajectory, ignored } = ignored_recorder()
+
+    await engine.generate({
+      model: 'm',
+      provider: 'fake_ai_sdk',
+      prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi', provider_options: MARKED }] }],
+      trajectory,
+    })
+
+    expect(ignored()).toStrictEqual([])
+  })
+})
+
 describe('engine.dispose', () => {
   it('memoizes: a second dispose does not re-tear-down the adapters', async () => {
     const log: NativeLog = { requests: [] }
