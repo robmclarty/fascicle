@@ -14,6 +14,7 @@
 ### Changed
 
 - **Ollama now runs on the native transport by default.** An `ollama` provider with no `transport` talks to the daemon's own `/api/chat` and no longer needs the `ai-sdk-ollama` peer. An app that relied on the old default and wants it back sets `transport: 'ai_sdk'`. On native, `provider_options.ollama` holds raw wire fields such as `keep_alive`, `num_ctx`, and `think`, so a key the SDK used to read under its own spelling now reaches the daemon as written. Part-level `provider_options` and the AI SDK's telemetry spans (`ai_sdk_telemetry`) apply only on ai_sdk, and the `fascicle/otel` bridge still traces every native call. An `http(s)` image URL is refused with a message saying to fetch it and pass the bytes, since native Ollama doesn't fetch on the caller's behalf.
+- **LM Studio now runs on the native transport by default.** An `lmstudio` provider with no `transport` talks to the server's OpenAI-compatible `/chat/completions` through Fascicle's own core and no longer needs the `@ai-sdk/openai-compatible` peer. An app that wants the old path sets `transport: 'ai_sdk'`. On native, `provider_options.lmstudio` holds raw wire fields in the server's snake_case, an effort level now reaches the server as `reasoning_effort` instead of being dropped with `effort_ignored`, and part-level `provider_options` and the AI SDK's telemetry spans apply only on ai_sdk. The image and `response_format` shapes LM Studio receives on native rest on the OpenAI docs until someone checks them by hand.
 
 ### Fixed
 

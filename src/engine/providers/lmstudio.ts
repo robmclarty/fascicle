@@ -1,9 +1,10 @@
 /**
  * LM Studio provider adapter.
  *
- * Dispatches on `transport`: the default 'ai_sdk' backend wraps
- * @ai-sdk/openai-compatible as an optional peer; 'native' builds the lmstudio
- * dialect of the shared OpenAI-compatible core, with no auth, `max_tokens` as
+ * Dispatches on `transport`: the default 'native' backend builds the lmstudio
+ * dialect of the shared OpenAI-compatible core and needs no peer, while
+ * 'ai_sdk' wraps @ai-sdk/openai-compatible as an optional peer. Native sends
+ * no auth, `max_tokens` as
  * the token-limit field, and tolerant usage, since a local server that omits
  * or approximates token counts is a fact of local-first running, not a broken
  * response. LM Studio exposes an OpenAI-compatible local server; base_url is
@@ -81,7 +82,7 @@ const SUPPORTED: ReadonlySet<ProviderCapability> = new Set([
  * resolved `transport`.
  */
 export const create_lmstudio_adapter = (init: ProviderInit): ProviderAdapter => {
-  if (resolve_transport(init, 'lmstudio', 'ai_sdk') === 'native') {
+  if (resolve_transport(init, 'lmstudio', 'native') === 'native') {
     return create_lmstudio_native_adapter(init)
   }
   return create_lmstudio_ai_sdk_adapter(init)

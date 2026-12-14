@@ -58,8 +58,8 @@ describe('create_lmstudio_adapter', () => {
     expect(() => create_lmstudio_adapter({})).toThrow(engine_config_error)
   })
 
-  it('supports text/tools/schema/streaming/structured_output/image_input but not reasoning', () => {
-    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1' })
+  it('supports text/tools/schema/streaming/structured_output/image_input but not reasoning on ai_sdk', () => {
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' })
     expect(adapter.supports('text')).toBe(true)
     expect(adapter.supports('tools')).toBe(true)
     expect(adapter.supports('schema')).toBe(true)
@@ -88,7 +88,7 @@ describe('create_lmstudio_adapter', () => {
   })
 
   it('build_model returns a value when the @ai-sdk/openai-compatible peer resolves', async () => {
-    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1' })
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = await adapter.build_model('local-model')
     expect(model).toBeDefined()

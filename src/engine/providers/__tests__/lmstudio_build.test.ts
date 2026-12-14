@@ -21,8 +21,8 @@ vi.mock('@ai-sdk/openai-compatible', () => ({
 }))
 
 describe('create_lmstudio_adapter config assembly', () => {
-  it('is an ai_sdk adapter named lmstudio', () => {
-    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1' })
+  it("is an ai_sdk adapter named lmstudio under transport: 'ai_sdk'", () => {
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' })
     expect(adapter.kind).toBe('ai_sdk')
     expect(adapter.name).toBe('lmstudio')
   })
@@ -42,7 +42,7 @@ describe('create_lmstudio_adapter config assembly', () => {
   })
 
   it('forwards the lmstudio name, base URL, and streaming-usage opt-in to the SDK', async () => {
-    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1' })
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     const model = await adapter.build_model('local-model')
     expect(model).toBeDefined()
@@ -58,14 +58,17 @@ describe('create_lmstudio_adapter config assembly', () => {
 describe('create_lmstudio_adapter with a configured fetch', () => {
   it('forwards the fetch to the SDK', async () => {
     const own: typeof fetch = async () => new Response('{}')
-    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', fetch: own })
+    const adapter = create_lmstudio_adapter({ base_url: 'http://localhost:1234/v1', transport: 'ai_sdk', fetch: own })
     if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
     await adapter.build_model('local')
     expect(captured.config?.['fetch']).toBe(own)
   })
 
   it('leaves fetch out when it is absent or not a function', async () => {
-    for (const init of [{ base_url: 'http://localhost:1234/v1' }, { base_url: 'http://localhost:1234/v1', fetch: 'nope' }]) {
+    for (const init of [
+      { base_url: 'http://localhost:1234/v1', transport: 'ai_sdk' },
+      { base_url: 'http://localhost:1234/v1', transport: 'ai_sdk', fetch: 'nope' },
+    ]) {
       const adapter = create_lmstudio_adapter(init as unknown as ProviderInit)
       if (adapter.kind !== 'ai_sdk') throw new Error('expected the ai_sdk adapter')
       // oxlint-disable-next-line no-await-in-loop

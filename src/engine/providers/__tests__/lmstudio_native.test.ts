@@ -20,6 +20,20 @@ import { create_engine } from '../../create_engine.js'
 
 const BASE_URL = 'http://localhost:1234/v1'
 
+// Records whether anything in this file loads an AI SDK peer, which a native
+// call never should, the default transport included.
+const loaded = vi.hoisted(() => ({ peers: [] as string[] }))
+
+vi.mock('@ai-sdk/openai-compatible', () => {
+  loaded.peers.push('@ai-sdk/openai-compatible')
+  return {}
+})
+
+vi.mock('ai', () => {
+  loaded.peers.push('ai')
+  return {}
+})
+
 function make_req(overrides: Partial<TurnRequest> = {}): TurnRequest {
   return {
     step_index: 0,
@@ -116,8 +130,18 @@ afterEach(() => {
 })
 
 describe('transport dispatch', () => {
-  it('defaults to the ai_sdk adapter', () => {
-    expect(create_lmstudio_adapter({ base_url: BASE_URL }).kind).toBe('ai_sdk')
+  it('defaults to the native adapter, which loads no peer', async () => {
+    const adapter = create_lmstudio_adapter({ base_url: BASE_URL })
+    expect(adapter.kind).toBe('native')
+    expect(adapter.name).toBe('lmstudio')
+    const mock = stub_fetch(sse_response(TEXT_STREAM))
+    const result = await create_engine({ providers: { lmstudio: { base_url: BASE_URL } } }).generate({
+      model: 'local-model',
+      prompt: 'hi',
+    })
+    expect(result.content).toBe('hi')
+    expect((mock.mock.calls[0] as [string, RequestInit])[0]).toBe(`${BASE_URL}/chat/completions`)
+    expect(loaded.peers).toStrictEqual([])
   })
 
   it("returns the ai_sdk adapter for transport: 'ai_sdk'", () => {
