@@ -197,6 +197,11 @@ The published surface as of v0.20.3, with the changes of v0.20.2 and v0.20.3 lis
 
 ## Near-Term
 
+The [reliability spec](./reliability.md) covers the five failures that the
+v0.22.0 review found. The regression tests now run in the regular suite.
+Before 1.0, review the [proposed stability levels](./compatibility.md) and
+the live provider results, and compare the benchmark with the previous tag.
+
 - **ACP hosts beyond Zed.** An ACP agent now offers the login that the ACP
   registry asks for, a thread that you open again comes back with its tool
   cards, and an unknown session answers the way the protocol says. The suite passes

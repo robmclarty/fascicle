@@ -10,14 +10,13 @@
  * all in-flight children (success, failure, or aborted) before rethrowing
  * `ctx.abort.reason`.
  *
- * When several children fail, a `suspended_error` is preferred over an
- * application error so a human-approval gate inside a branch stays resumable
- * rather than being masked by a sibling's failure. Otherwise the first error
- * in declared order propagates.
+ * A refusal of the current answer or a failure to read the approved result
+ * takes precedence over a sibling's suspension. A suspension takes precedence
+ * over an application error. Ties go to the first child in declared order.
  */
 
 import { description_meta } from './display_name.js'
-import { suspended_error } from './errors.js'
+import { resume_validation_error, gate_result_error, suspended_error } from './errors.js'
 import { dispatch_step, install_abort_fan_out, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { AnyStep, RunContext, Step, StepInput, StepOutput } from './types.js'
 
@@ -96,6 +95,7 @@ function pick_error(settled: ReadonlyArray<Settled>): ErrorChoice {
   let has_suspended = false
   for (const s of settled) {
     if (s.status !== 'err') continue
+    if (s.err instanceof resume_validation_error || s.err instanceof gate_result_error) return { thrown: true, err: s.err }
     if (!has_err) {
       first_err = s.err
       has_err = true

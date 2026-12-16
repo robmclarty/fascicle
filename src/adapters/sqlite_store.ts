@@ -38,7 +38,7 @@ export type SqliteStoreConfig = {
 /**
  * A scope of a `sqlite_store`, which can also `clear`.
  */
-export type SqliteScopedStore = Required<Omit<CheckpointStore, 'scope'>> & {
+export type SqliteScopedStore = Required<Omit<CheckpointStore, 'scope' | 'approval'>> & {
   readonly scope: (prefix: string) => SqliteScopedStore
   readonly clear: () => Promise<void>
 }

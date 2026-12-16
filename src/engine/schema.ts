@@ -3,11 +3,11 @@
  *
  * The tool-loop / generate orchestrator owns the repair loop itself (counting
  * attempts toward `max_steps`, re-dispatching through the provider). This
- * module exposes only the parse primitive and the canonical repair-prompt
- * shape.
+ * module decides whether an answer can be repaired and builds the prompt.
  */
 
 import { format_schema_issues, validate_schema, type AnySchema, type SchemaIssue } from '#schema'
+import type { ToolLoopResult } from './tool_loop.js'
 import type { Message } from './types.js'
 import { schema_validation_error } from './errors.js'
 
@@ -136,4 +136,18 @@ export function throw_schema_validation(
     issues,
     raw_text,
   )
+}
+
+/** A successful terminal tool permits validation once, even with budget left. */
+export function schema_action(
+  end: ToolLoopResult['end'],
+  repairs_left: number,
+  steps_left: number,
+): 'incomplete' | 'validate' | 'repair' {
+  const actions = {
+    incomplete: 'incomplete',
+    terminal: 'validate',
+    answer: repairs_left > 0 && steps_left > 0 ? 'repair' : 'validate',
+  } as const
+  return actions[end]
 }

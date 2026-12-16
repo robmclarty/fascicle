@@ -143,7 +143,19 @@ const outcome = await runs.resume('post-42', publish, { approve: { ok: true } })
 console.log(outcome.kind); // 'done'
 ```
 
-Every write to a run is a compare-and-set, which means it lands only if nobody else has changed the record since it was read. So two events that arrive together can't both drive the run, and a webhook that's delivered twice changes nothing. Four stores in `fascicle/adapters` can hold a durable run, and which one you want depends on where your events land:
+A lease lets a worker take over when the first one stalls. The run records which checkpoint values it kept, so a worker that wakes up late can't replace the draft someone approved. What happens if the worker posted a comment and died before it could save the receipt? The next one might post it again. The [durable example](./examples/durable-runs/main.ts) shows how to give the service the same operation key on both attempts.
+
+| What the run keeps | What happens on replay |
+| --- | --- |
+| Run record | A conditional write only replaces the version the worker read. |
+| Checkpoint | A hit saves the work. A crash before the save can repeat it. |
+| Approval | A durable `gate` serves the exact result it showed or fails. With `suspend` you reproduce the input. |
+| Event | The first accepted answer wins. A duplicate can drive a failed run again. |
+| External effect | Plan for at-least-once execution. Ask the receiving service to recognize the operation key. |
+
+Read the [upgrade instructions](./docs/durable-runs.md#upgrading-the-run-store) before you deploy a new driver over existing runs.
+
+Four stores in `fascicle/adapters` can hold a durable run, and which one you want depends on where your events land:
 
 | Store | Holds runs | Use it for |
 | --- | --- | --- |

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Upgrade the store before mixing deployments.** Stop old workers and follow the [format 3 migration](./docs/durable-runs.md#upgrading-the-run-store). A stalled drive can no longer replace a checkpoint after a takeover. A durable gate binds approval to the exact result and refuses an old approval that it can't verify.
+- **Cancellation and bad answers stop recovery.** A canceled primary no longer starts a backup. A refused resume or an unreadable approval propagates through fallback, retry and settling maps.
+- **The engine rejects invalid budgets.** [Execution limits](./docs/configuration.md) take whole numbers in range, including defaults. A successful terminal tool now prevents schema repair from starting a second turn. Other calls kept in the same batch still run.
+
 ## v0.22.0 — 2026-12-14
 
 ### Added

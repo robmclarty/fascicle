@@ -10,10 +10,10 @@
  * checkpoints behave the way they always do.
  *
  * Three things every event-driven app would otherwise write for itself, and
- * usually get wrong, are built in. A lease (a claim on the run's scope that
- * the driver renews while it drives) keeps two invocations from driving one
- * run at once, so a CI webhook and a deadline timer that land together can't
- * both run the same step. Every write to the run's record is conditional on
+ * usually get wrong, are built in. A lease gives one invocation the right
+ * to drive the run. The driver renews it while it works. A stalled worker
+ * can outlive its lease and finish a step that another worker has already
+ * started. Every write to the run's record is conditional on
  * the version the writer read, and a drive writes only over the revision it
  * last saw, so a drive that stalled past its lease can't write over the drive
  * that took the run from it, wherever it stalled. An event that finds the
@@ -28,7 +28,7 @@
  * checkpointed value.
  *
  * A run's scope holds its record under `record`, with the inbox inside it,
- * the flow's checkpoints in the `flow` scope, and the lease as the claim on
+ * immutable checkpoint values under fresh keys, and the lease as the claim on
  * `lease`. Deleting a run clears the whole scope. Keeping the inbox in the
  * record puts every check a delivery makes, and its write, on one version of
  * one key, which is what lets the store's compare-and-set decide every race.
@@ -41,18 +41,19 @@
  *
  * A record written before the inbox moved into it is `format: 1`, with its
  * waiting events in an `inbox` scope of their own and no nonce. The first
- * drive to find one saves it as `format: 2`, draws its nonce, and marks it
+ * drive to find one saves it as `format: 3`, draws its nonce, and marks it
  * `old_inbox`, and from then on a drive that stops at a gate looks in the
  * old scope for that gate's event before it looks in the record. That look
  * is one store read at every gate for as long as the run lives, because a
  * scope can't be listed and an event may wait there for a gate the run has
  * yet to reach. A driver from before this format reads a
- * `format: 2` record as no record at all, so a fleet runs one version of the
+ * newer record as no record at all, so a fleet runs one version of the
  * driver at a time.
  */
 
 import { createHash, randomUUID } from 'node:crypto'
 import { is_record } from '#schema'
+import { durable_values, empty_values, valid_values, type SavedValues } from './durable_values.js'
 import { describe } from './describe.js'
 import { has_chosen_id } from './node_label.js'
 import {
@@ -156,9 +157,9 @@ type Suspension = {
 type Inbox = Readonly<Record<string, { readonly data: unknown }>>
 
 type RunBase = {
-  // 2 is what this driver writes. 1 is a record from before the inbox moved
-  // into it, which a drive migrates before it does anything else.
-  readonly format: 1 | 2
+  // Format 3 pins approvals and publishes checkpoint references in the record.
+  readonly format: 1 | 2 | 3
+  readonly saved: SavedValues
   // Counts the drives' writes. A drive writes only over the revision it last
   // read or wrote, which is what fences off a drive that lost its lease. A
   // delivery changes the inbox and leaves the revision alone, which is how a
@@ -223,7 +224,6 @@ type Driver = {
 const RECORD = 'record'
 const LEASE = 'lease'
 const INBOX = 'inbox'
-const FLOW = 'flow'
 const DEFAULT_LEASE_MS = 60_000
 const STATUSES: ReadonlySet<unknown> = new Set(['running', 'suspended', 'done', 'failed'])
 
@@ -283,21 +283,36 @@ function without(inbox: Inbox, gate_id: string): Inbox {
   return Object.fromEntries(Object.entries(inbox).filter(([id]) => id !== gate_id))
 }
 
+/** Only a current record with a nonce can name saved values. */
+function saved_values(value: unknown, format: number, nonce: string): SavedValues | undefined {
+  if (format !== 1 && nonce === '') return undefined
+  if (format !== 3) return empty_values(true)
+  return valid_values(value, nonce) ? value : undefined
+}
+
+/** Advancing a revision must yield a different number. */
+function valid_revision(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER
+}
+
 /**
  * Read a stored run record back, or `undefined` when the value isn't one this
- * driver can read. `start` treats an unreadable record as no record and
- * begins the run again from its input, where its checkpoints still serve.
+ * driver can read. A start only creates a record when the key is absent.
  */
 function as_record(value: unknown): RunRecord | undefined {
   if (!is_record(value)) return undefined
   const { format, revision, input, flow, resume_data, output, error, status } = value
-  if (format !== 1 && format !== 2) return undefined
-  if (typeof revision !== 'number' || typeof flow !== 'string') return undefined
+  if (format !== 1 && format !== 2 && format !== 3) return undefined
+  const nonce = typeof value['nonce'] === 'string' ? value['nonce'] : ''
+  const saved = saved_values(value['saved'], format, nonce)
+  if (saved === undefined) return undefined
+  if (!valid_revision(revision) || typeof flow !== 'string') return undefined
   if (!is_record(resume_data) || !STATUSES.has(status)) return undefined
   const base: RunBase = {
     format,
     revision,
-    nonce: typeof value['nonce'] === 'string' ? value['nonce'] : '',
+    nonce,
+    saved,
     writer: typeof value['writer'] === 'string' ? value['writer'] : '',
     old_inbox: value['old_inbox'] === true,
     input,
@@ -403,6 +418,11 @@ async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | un
   }
 }
 
+/** A migration can be the first write to give a run its nonce. */
+function same_generation(stored: RunRecord, next: RunRecord): boolean {
+  return stored.nonce === next.nonce || (stored.format === 1 && stored.nonce === '' && next.old_inbox)
+}
+
 /**
  * Write the run's record and resolve the record as written.
  *
@@ -432,11 +452,13 @@ async function save(
   edit: (inbox: Inbox) => Inbox = (inbox) => inbox,
 ): Promise<RunRecord> {
   await lease.confirm()
+  let attempted = false
   for (;;) {
     const read = await scope.get_versioned(RECORD)
     const stored = as_record(read?.value)
-    if (stored?.revision === next.revision + 1 && stored.writer === lease.owner) return stored
-    if (read === undefined || stored === undefined || stored.revision !== next.revision) {
+    if (stored === undefined || !same_generation(stored, next)) throw lease.lose()
+    if (attempted && stored.revision === next.revision + 1 && stored.writer === lease.owner) return stored
+    if (read === undefined || stored.revision !== next.revision) {
       throw lease.lose()
     }
     const saved: RunRecord = {
@@ -445,6 +467,7 @@ async function save(
       writer: lease.owner,
       inbox: edit(stored.inbox),
     }
+    attempted = true
     if (await scope.set_if(RECORD, saved, read.version)) return saved
   }
 }
@@ -521,7 +544,7 @@ async function deliver(scope: RunScope, nonce: string, gate_id: string, data: un
 }
 
 /**
- * Bring a `format: 1` record up to `format: 2`, marked as a run whose old
+ * Upgrade an old record, preserving the mark for a run whose old
  * `inbox` scope may still hold events, and with a nonce when it has none.
  *
  * A scope can't be listed, so the events stay where they are, and `take_up`
@@ -537,7 +560,7 @@ async function deliver(scope: RunScope, nonce: string, gate_id: string, data: un
  */
 function migrate<i, o>(drive: Drive<i, o>, lease: Lease, record: RunRecord): Promise<RunRecord> {
   const nonce = record.nonce === '' ? randomUUID() : record.nonce
-  return save(drive.scope, lease, { ...record, format: 2, old_inbox: true, nonce })
+  return save(drive.scope, lease, { ...record, format: 3, old_inbox: record.format === 1 || record.old_inbox, nonce })
 }
 
 /**
@@ -618,7 +641,11 @@ async function drive_once<i, o>(
   lease: Lease,
   stored: RunRecord,
 ): Promise<RunRecord> {
-  const record = await check_shape(drive, lease, stored)
+  let record = await check_shape(drive, lease, stored)
+  if (record.writer !== lease.owner) record = await save(drive.scope, lease, record)
+  const values = durable_values(drive.scope, record.nonce, drive.run_id, record.saved, async (saved) => {
+    record = await save(drive.scope, lease, { ...record, saved })
+  })
   const caller_abort = drive.options.abort
   let outcome: RunOutcome<o>
   try {
@@ -627,16 +654,18 @@ async function drive_once<i, o>(
     outcome = await run.until_suspended(drive.flow, record.input as i, {
       ...drive.options,
       abort: caller_abort === undefined ? lease.signal : AbortSignal.any([caller_abort, lease.signal]),
-      checkpoint_store: drive.scope.scope(FLOW),
+      checkpoint_store: values.checkpoints,
       resume_data: record.resume_data,
     })
   } catch (err) {
     // A lost lease fails the save's own check, so a drive that lost its run
     // writes nothing here.
+    await values.finish()
     await save(drive.scope, lease, after_failure(record, err)).catch(() => {})
     throw err
   }
-  return save(drive.scope, lease, after_outcome(record, outcome))
+  const saved = await values.finish(outcome.kind === 'suspended' ? outcome.id : undefined)
+  return save(drive.scope, lease, after_outcome({ ...record, saved }, outcome))
 }
 
 /**
@@ -648,7 +677,7 @@ async function settle<i, o>(
   lease: Lease,
   loaded: RunRecord,
 ): Promise<DurableOutcome<o>> {
-  let record = loaded.format === 1 ? await migrate(drive, lease, loaded) : loaded
+  let record = loaded.format === 3 ? loaded : await migrate(drive, lease, loaded)
   for (;;) {
     if (record.status === 'done') return done_view(drive, record)
     if (record.status === 'suspended') {
@@ -732,8 +761,7 @@ function drive_for<i, o>(
  * Start a run, or pick it up where it is when it already exists. A repeated
  * start (a webhook delivered twice) neither restarts the run nor changes its
  * input, though it does drive a run that failed, or whose drive died, once
- * more. The new record is created only while the key is absent, or on the
- * version of the unreadable record it replaces, so two starts can't both
+ * more. The new record is created only while the key is absent, so two starts can't both
  * create one, even outside the lease. A start that loses that write drives
  * the record that won. The record is read back before the first drive, so
  * that drive sees the input the way every later one will, after a trip
@@ -751,8 +779,12 @@ async function start_run<i, o>(
     const read = await drive.scope.get_versioned(RECORD)
     const existing = as_record(read?.value)
     if (existing !== undefined) return existing
+    if (read !== undefined) {
+      throw new Error(`durable run ${run_id} has an unreadable record: restore it or use a compatible driver`)
+    }
     const record: RunRecord = {
-      format: 2,
+      format: 3,
+      saved: empty_values(false),
       revision: 0,
       nonce: randomUUID(),
       writer: lease.owner,
@@ -767,7 +799,7 @@ async function start_run<i, o>(
       status: 'running',
       suspended: null,
     }
-    await drive.scope.set_if(RECORD, record, read?.version ?? null)
+    await drive.scope.set_if(RECORD, record, null)
     return existing_record(run_id, drive.scope)
   })
 }

@@ -8,12 +8,10 @@ try it.
 
 ## The Reframe: It Is Not Fascicle Versus the AI SDK
 
-The most common framing of this decision is a false one. Fascicle is *built on*
-the Vercel AI SDK for its default path, and seven of its eight providers are
-AI-SDK-backed out of the box. Even so, `ai` is an optional peer like every
-provider SDK, Fascicle has zero mandatory ones, and the native transports and
-`claude_cli` need no AI SDK at all. You aren't choosing between Fascicle and
-the AI SDK. You're choosing *at which layer* a vendor owns your code.
+Three providers use the AI SDK by default and four use native HTTP.
+You can choose the AI SDK on seven of the eight. The eighth, `claude_cli`,
+runs Claude Code. All the SDKs are optional peers. The question is which
+parts of your app you want a vendor to own.
 
 On the `ai_sdk` transport the AI SDK owns everything below a single model
 call, so message translation, tool-schema mapping, streaming, and usage

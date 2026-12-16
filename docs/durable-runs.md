@@ -97,8 +97,8 @@ Both take the same options as `run`, apart from `checkpoint_store` and
 
 Here's what the driver takes care of so that your handlers don't have to:
 
-- **One drive at a time.** Only one call drives a run at any moment, so a CI
-  webhook and a deadline timer that land together can't both post the review.
+- **One owner at a time.** A worker can outlive its lease. A new owner can
+  commit its work while the old worker is still inside a step.
   The [lease](#leases-and-the-inbox) is what makes that true. A resume that
   arrives mid-drive gets `busy` back, and its data waits in the run's inbox
   until the drive that holds the run reaches that gate.
@@ -384,27 +384,71 @@ replace. [`examples/object-store/`](../examples/object-store/) walks through
 how `object_store` builds its keys, its claims, and its `clear`, which is the
 pattern to copy.
 
-> **Upgrading from 0.18 or earlier.** Since 0.19, the driver saves each run's
-> record as `format: 2`, which keeps the inbox inside the record. The first
-> time a new driver drives a `format: 1` run, it brings the run forward, along
-> with whatever waited in its old inbox. That drive also gives the run a nonce
-> (a random id that tells it apart from a later run started under the same
-> id), which a `format: 1` record never had. If you wrote a store of your own
-> for `durable` before 0.19, it now needs `get_versioned` and `set_if` on
-> every scope that it hands out, so run `checkpoint_store_conformance` against
-> it again.
->
-> A run that's brought forward this way costs one extra store read each time
-> it stops at a gate, for as long as it lives. The driver can't list what
-> still waits in the old inbox, so it looks there for each gate as the run
-> reaches it. Anything that waited for a gate the run never reaches stays
-> until you delete the run.
->
-> A driver from 0.18 or earlier can't read `format: 2`. It takes the run for
-> one it has never seen, so its `start` begins your run again from its input,
-> and its `resume` throws `run_not_found_error`. Run one version of the driver
-> across your hosts at a time, and don't roll back past 0.19 while you have
-> runs waiting.
+## Upgrading the Run Store
+
+If you're upgrading a service that already has runs in its store, stop
+the workers and back up the store first. The driver writes `format: 3`.
+An older driver that finds a record it can't read thinks that it has
+never seen the run and starts it again. So you'll want the same version
+everywhere before you let a worker take a job. If you haven't written
+anything yet you can roll back. If you have, stop the workers, restore
+the backup and check what they've done since you took it.
+
+What about a run that's still waiting for someone? The first drive brings
+a record that uses format 1 or 2 forward. A run that kept its inbox in a
+separate scope still looks there first for each answer. Both formats can
+read the checkpoints that the old driver saved. A `suspend` can take its
+answer as before. But if you used a `gate` that showed someone a draft,
+how do you know that the draft you have is the one they saw? The old
+record can't tell you. You'll get a `gate_result_error` whose reason is
+`unverified`. Check what the app did and ask again under a new run id.
+A run that's already done keeps its output.
+
+Each time you save a checkpoint, the driver writes a fresh value, then
+saves its key and digest in the record. That's a second write, and steps
+that run in parallel take turns making it. A gate keeps the key of the
+result that it showed, even when all you saw was the summary that `format`
+made of it. If you've given the gate a store of its own, the driver keeps
+a copy of the result in the run store too. When that copy changes or
+disappears the resume fails. Restore the original before you try again.
+
+The more keys you use, scopes you clear and approvals you ask for, the
+larger the record gets. The values that you replace stay in the run's
+scope until you delete it. A worker that's still writing when you delete
+a run can leave a value behind. Once you're sure the old workers have
+stopped, call `delete` again before you reuse the id. Even a store that
+can't list keys can clear the scope. Don't clear it if you've already
+given the id to another job.
+
+### How Much Does the Driver Write?
+
+Each time you add a key the driver writes the whole list of references
+again. Double the number of distinct keys and you can end up writing
+about four times as much. With a lot of small steps, try putting one
+checkpoint around the sequence you can afford to repeat.
+
+I ran `node bench/reliability.mjs` against v0.22.0 and the format 3
+driver on Node 24.24.0 with the memory store. One worker saved the string
+`draft` under each key, waited at one gate and resumed. All three passes
+gave the same counts. The bytes count the JSON values passed to `set` and
+`set_if`. A database or bucket adds its own overhead.
+
+| Checkpoints before the gate | Writes with format 2 | Writes with format 3 | Bytes with format 2 | Bytes with format 3 | Largest format 3 record in bytes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 7 | 9 | 1,591 | 5,287 | 957 |
+| 10 | 16 | 27 | 1,654 | 26,011 | 2,560 |
+| 100 | 106 | 207 | 2,284 | 1,030,822 | 18,671 |
+
+## When a Worker Loses the Reply
+
+Suppose the service saves a comment and the worker dies before it gets the
+receipt. A checkpoint can't tell you whether that happened. Plan for
+at-least-once execution. In [the example](../examples/durable-runs/main.ts),
+`recover_post` builds the same operation key from the job id, operation
+and revision on both attempts. The service returns the first receipt if
+the content matches and refuses changed content. Give a new job a fresh
+job id, even if it uses the same run id. If the service can't recognize a
+repeat or look up a receipt, stop and reconcile the post before retrying.
 
 ## When Something Goes Wrong
 
@@ -414,7 +458,7 @@ pattern to copy.
 | `resume_validation_error` | The gate's `resume_schema` refused the data you sent. The run goes back to waiting at the gate. | Fix the data and resume again. |
 | A run in the `failed` state | A step threw during the last drive. | Fix the cause, then send any event (a resume with no data is enough) to drive it again. |
 | `flow_changed_error` | A deploy changed the flow's shape while the run waited. | Finish the run on the flow it started with, delete it, or pass `on_flow_change: 'replay'` to `durable`. |
-| `run_not_found_error` | You resumed a run id with no record: it was never started, it was deleted, or a driver from 0.18 or earlier read a `format: 2` record. | Start the run before you resume it, or run one driver version across your hosts. |
+| `run_not_found_error` | You resumed a run id with no record: it was never started, it was deleted, or the driver could not read its record. | Start the run before you resume it, or run one driver version across your hosts. |
 
 The error messages carry the run id and say the same thing as the table. A
 `flow_changed_error`, for one, reads like ``durable run pr-42 started on a flow

@@ -32,7 +32,7 @@
  */
 
 import { description_meta } from './display_name.js'
-import { dispatch_step, mark_gates_reached, register_traced_kind } from './runner.js'
+import { dispatch_step, mark_gates_reached, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { AnyStep, CheckpointStore, RunContext, Step, TrajectoryEvent } from './types.js'
 
 export type CheckpointConfig<i> = {
@@ -156,6 +156,7 @@ async function keep(
     await store.set(key, result)
   } catch (err) {
     ctx.trajectory.record(store_failure('write_error', err, meta))
+    throw_if_aborted(ctx)
     if (fail_on_write) throw err
   }
 }

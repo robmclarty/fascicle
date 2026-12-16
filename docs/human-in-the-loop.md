@@ -179,9 +179,17 @@ stored, which is the one the approver saw, or it fails the run with
 
 | `reason` | When it happens | What to do |
 | --- | --- | --- |
-| `read_error` | The store failed the read. | Resume again once the store reads. The approval is still in the run's resume data, so the run finishes. |
+| `unverified` | A durable run has no reference for this approval. | Reconcile prior effects and ask again under a fresh run id. |
+| `read_error` | The store failed the read or the saved result changed. | Resume again once the store reads. The approval is still in the run's resume data, so the run finishes. |
 | `missing` | The store no longer holds the result. | Delete the run and start it again. |
 | `no_store` | The gate has no store, neither its own `store` nor the run's `checkpoint_store`. | Give the gate a store. |
+
+A malformed answer to `suspend` raises `resume_validation_error` through
+`fallback`, `retry` and a settling `map`. The durable driver keeps the
+question and its original deadline open. Send a corrected answer. If you
+want to accept more than one spelling of an answer, put that in the schema.
+Handle a valid rejection in `combine`. A failure to read a gate's approved
+result also passes through these composers.
 
 If you hand a gate its approval through `resume_data` before it ever
 suspended, it counts as resuming too. It fails with `missing`, or with

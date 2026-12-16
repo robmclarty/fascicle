@@ -214,6 +214,7 @@ export type LoopCapture = {
 }
 
 export type ToolLoopResult = {
+  readonly end: 'answer' | 'terminal' | 'incomplete'
   readonly text: string
   readonly steps: StepRecord[]
   readonly tool_calls: ToolCallRecord[]
@@ -589,8 +590,10 @@ function loop_result(
   text: string,
   finish_reason: FinishReason,
   max_steps_reached: boolean,
+  terminal = false,
 ): ToolLoopResult {
   return {
+    end: terminal ? 'terminal' : finish_reason === 'stop' ? 'answer' : 'incomplete',
     text: [...acc.paused_texts, text].join(''),
     steps: acc.steps,
     tool_calls: acc.tool_calls,
@@ -1656,7 +1659,7 @@ async function run_loop_step(
   // A successful terminal call ends the loop cleanly. Placed before the
   // max_steps break so a terminal finish wins over a coincident cap: the
   // full step is already recorded, so the result stays complete.
-  if (ctx.terminal_fired) return loop_result(acc, turn.text, 'stop', false)
+  if (ctx.terminal_fired) return loop_result(acc, turn.text, 'stop', false, true)
   if (ctx.would_exceed_after) return loop_result(acc, turn.text, 'max_steps', true)
   // Only a turn that goes on gets the notice: no later turn would read it,
   // and every call that ran has its result ahead of it.

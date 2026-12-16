@@ -229,6 +229,11 @@ When a run is aborted, the error that you catch depends on which layer the abort
 | Composition (`retry`, `timeout`, `parallel`, `map`, `bench`) | The reason you aborted with, when it's an `Error`. Any other reason arrives wrapped in `aborted_error`. |
 | Engine (`generate`, and every model call under it) | Always an `aborted_error`, with your reason on `.reason` and the engine's `step_index` attached. |
 
+The runner checks cancellation before dispatching each child. If a caller
+aborts a native operation inside `fallback`, the backup stays idle. A local
+timeout inside the primary can still take the backup while the parent
+signal stays live.
+
 A SIGINT surfaces as the runner's own `aborted_error('received SIGINT')`, and a `timeout` that fires inside a `retry` still surfaces as `timeout_error`. The engine wraps every reason because it promises that only Fascicle errors cross its boundary, and `abort()` with no reason sets `signal.reason` to a `DOMException`, which isn't one.
 
 `timeout(inner, ms)` builds on the same mechanism. It aborts the inner step's signal after the deadline and throws `timeout_error`.

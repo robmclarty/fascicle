@@ -453,7 +453,7 @@ describe('gate on a resume', () => {
     const flaky = (scope: Scope): Scope => ({
       ...scope,
       get: async (key) => {
-        if (key === 'gate:approve' && failing.reads > 0) {
+        if (key.startsWith('value:') && failing.reads > 0) {
           failing.reads -= 1
           throw failure
         }

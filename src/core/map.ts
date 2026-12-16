@@ -24,7 +24,7 @@
  */
 
 import { description_meta } from './display_name.js'
-import { error_path, is_control_flow_error } from './errors.js'
+import { error_path, is_control_flow_error, resume_validation_error, gate_result_error } from './errors.js'
 import { dispatch_step, install_abort_fan_out, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { RunContext, Step } from './types.js'
 
@@ -164,7 +164,7 @@ function build_map<input, item, result, slot>(
         // throw the abort and the item failed because of it.
         if (rejected !== undefined && !is_control_flow_error(err) && !ctx.abort.aborted) {
           results[idx] = rejected(err, idx, id, ctx)
-        } else if (!has_worker_error) {
+        } else if (!has_worker_error || err instanceof resume_validation_error || err instanceof gate_result_error) {
           has_worker_error = true
           worker_error = err
         }

@@ -57,6 +57,11 @@ export type TrajectoryLogger = {
  * all of this.
  */
 export type CheckpointStore = {
+  /** A durable driver pins a gate's raw result when it commits the suspension. */
+  readonly approval?: {
+    readonly remember: (id: string, value: unknown) => Promise<void>
+    readonly read: (id: string) => Promise<unknown>
+  }
   readonly get: (key: string) => Promise<unknown>
   readonly set: (key: string, value: unknown) => Promise<void>
   readonly delete: (key: string) => Promise<void>

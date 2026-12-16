@@ -23,7 +23,10 @@ Six providers need none of that. Five of them get there through the native trans
 
 ## Three Integration Depths
 
-Every provider plugs into `generate` at one of three depths. The engine dispatches on the adapter's `kind`, and everything above the seam (multi-step tool loop, approval, salvage, `Tool.ends_turn`, retry, cost, trajectory) is shared and identical across kinds, so a provider inherits the whole Fascicle loop by implementing only its depth's contract.
+The engine runs the same tool loop, approvals, retries and schema repair
+on both the native and AI SDK transports. An external adapter runs its own
+loop. You can see which features each adapter declares in the
+[compatibility tables](./compatibility.md).
 
 ![One laptop plugged in three different ways](./images/plug-adapters.svg)
 

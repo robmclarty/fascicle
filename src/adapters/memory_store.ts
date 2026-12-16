@@ -41,7 +41,7 @@ export type MemoryStoreOptions = {
 /**
  * A scope of a `memory_store`, which can also `clear`.
  */
-export type MemoryScopedStore = Required<Omit<CheckpointStore, 'scope'>> & {
+export type MemoryScopedStore = Required<Omit<CheckpointStore, 'scope' | 'approval'>> & {
   readonly scope: (prefix: string) => MemoryScopedStore
   readonly clear: () => Promise<void>
 }

@@ -70,7 +70,7 @@ export type FilesystemStoreConfig = {
  * What `filesystem_store` returns: a `CheckpointStore` with every optional
  * capability, which is what `durable` needs from its store.
  */
-export type FilesystemStore = Required<Omit<CheckpointStore, 'scope'>> & {
+export type FilesystemStore = Required<Omit<CheckpointStore, 'scope' | 'approval'>> & {
   readonly scope: (prefix: string) => FilesystemScopedStore
 }
 

@@ -7,6 +7,7 @@
  * verbatim pass-through: `model` is sent to the provider unchanged.
  */
 
+import { check_limit, check_limits, check_retry } from './limits.js'
 import type {
   Engine,
   EngineConfig,
@@ -120,29 +121,6 @@ function resolve_default_scalars(
 }
 
 /**
- * Validate the numeric defaults once, at construction: a bad bound should fail
- * fast here rather than surfacing deep inside the first generate call that ends
- * up using the default.
- */
-function validate_numeric_defaults(defaults: EngineDefaults | undefined): void {
-  if (defaults === undefined) return
-  const { tool_call_repair_attempts, max_tool_calls_per_step, turn_timeout_ms } = defaults
-  if (tool_call_repair_attempts !== undefined && tool_call_repair_attempts < 0) {
-    throw new engine_config_error(
-      `defaults.tool_call_repair_attempts must be >= 0, got ${String(tool_call_repair_attempts)}`,
-    )
-  }
-  if (max_tool_calls_per_step !== undefined && max_tool_calls_per_step < 1) {
-    throw new engine_config_error(
-      `defaults.max_tool_calls_per_step must be >= 1, got ${String(max_tool_calls_per_step)}`,
-    )
-  }
-  if (turn_timeout_ms !== undefined && turn_timeout_ms <= 0) {
-    throw new engine_config_error(`defaults.turn_timeout_ms must be > 0, got ${String(turn_timeout_ms)}`)
-  }
-}
-
-/**
  * Copy `value` onto `target[key]` only when it is defined, so an absent optional
  * default leaves the key off the object rather than present-as-undefined.
  */
@@ -211,14 +189,17 @@ export function create_engine(config: EngineConfig): Engine {
     )
   }
 
-  const adapters = build_provider_adapters(config.providers, config.custom_providers)
-  const pricing = merge_pricing(config.pricing)
-  const { default_retry, default_effort, default_max_steps } = resolve_default_scalars(config)
-  validate_numeric_defaults(config.defaults)
+  check_limit('default_max_steps', config.default_max_steps, 1)
+  check_retry('default_retry', config.default_retry)
+  check_limits(config.defaults ?? {}, 'defaults.')
+  check_retry('defaults.retry_policy', config.defaults?.retry_policy)
   assert_cache_setting(config.defaults?.cache, 'defaults.cache')
   assert_capture_level(config.defaults?.capture, 'defaults.capture')
   assert_truncated_turn_policy(config.defaults?.truncated_turn_policy, 'defaults.truncated_turn_policy')
 
+  const adapters = build_provider_adapters(config.providers, config.custom_providers)
+  const pricing = merge_pricing(config.pricing)
+  const { default_retry, default_effort, default_max_steps } = resolve_default_scalars(config)
   const get_internals = (): EngineInternals => ({
     ...build_internals(
       { pricing, adapters, default_retry, default_effort, default_max_steps },

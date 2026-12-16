@@ -357,7 +357,7 @@ on_tool_approval: async (req) => {
 
 What a denied call does depends on `tool_error_policy`. Under the default, `'feed_back'`, it goes back to the model as a `tool_approval_denied` tool error and the loop keeps going, and under `'throw'` it throws `tool_approval_denied_error`. A tool that needs approval when no `on_tool_approval` is set throws either way.
 
-Your tools can also end the loop. By default it runs until the model emits a turn with no tool call, or until `max_steps` is hit, and a weak local model often does better with an explicit `finish` tool that it can call to signal it's done. Flag that tool `ends_turn: true` and a successful call ends the loop immediately, with no extra model turn:
+Your tools can also end the loop. By default it runs until the model emits a turn with no tool call, or until `max_steps` is hit, and a weak local model often does better with an explicit `finish` tool that it can call to signal it's done. Flag that tool `ends_turn: true` and a successful call ends the loop after the current batch, with no extra model turn:
 
 ```ts
 const finish = define_tool({
@@ -370,6 +370,12 @@ const finish = define_tool({
 ```
 
 The call runs its `execute` first (so the summary lands in the `ToolCallRecord` output and the trajectory), then the loop stops with `finish_reason: 'stop'`. Only a successful call ends the loop: a denied, invalid, dropped, or throwing terminal call is fed back like any other tool error and the loop keeps going. A terminal call also wins over a coincident `max_steps` cap, so a `finish` on the last allowed step is a clean stop, not a cutoff. `ends_turn` composes with `tool_call_repair_attempts` (a salvaged `finish` ends the loop too) and `max_tool_calls_per_step`.
+
+The remaining calls in the same batch still run in order. A schema checks
+the model's text once after a terminal success. If validation fails, the
+engine throws `schema_validation_error` without another model turn. The
+tool's output lives in its call record. Retrying the whole step can run
+that tool again.
 
 You don't have to write the tool that reads a web page. `web_tools()` from `fascicle/web` returns a `web_fetch` that won't reach `localhost` or a private address when a model asks it to, and a `web_search` too when you pass it a search backend. See [web.md](./web.md).
 

@@ -320,6 +320,7 @@ export async function dispatch_step<i, o>(
   input: i,
   ctx: RunContext,
 ): Promise<o> {
+  throw_if_aborted(ctx)
   const handler = dispatch.get(flow.kind)
   if (!handler) {
     throw new Error(`unknown step kind: ${flow.kind} (step id: ${flow.id})`)

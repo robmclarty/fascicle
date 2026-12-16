@@ -1,0 +1,62 @@
+name: Reliability
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+    - cron: '15 7 * * 1'
+  pull_request:
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - patches/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: Replay a rotating sequence of durable operations
+        if: github.event_name != 'pull_request'
+        run: FASCICLE_MODEL_SEED=$(date +%s) pnpm exec vitest run test/integration/durable_model.test.ts
+      - name: Compile the benchmark target
+        if: github.event.schedule == '15 7 * * 1' || github.event_name == 'workflow_dispatch'
+        run: pnpm build
+      - name: Run the long benchmark
+        if: github.event.schedule == '15 7 * * 1' || github.event_name == 'workflow_dispatch'
+        run: node bench/reliability.mjs 1800 > reliability.jsonl
+      - name: Retain the last successful result for each feature
+        if: github.event.schedule == '15 7 * * 1' || github.event_name == 'workflow_dispatch'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .check/live-success.json
+          key: live-results-${{ github.run_id }}
+          restore-keys: live-results-
+      - name: Record live results for explicitly configured hosts
+        if: github.event.schedule == '15 7 * * 1' || github.event_name == 'workflow_dispatch'
+        env:
+          FASCICLE_PROBES: ${{ secrets.FASCICLE_PROBES }}
+        run: node --import ./test/support/register-ts-resolver.mjs scripts/live-matrix.mjs
+      - name: Audit on dependency changes and weekly
+        if: always() && github.event.schedule != '30 6 * * *'
+        run: pnpm check:security --digest
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always() && github.event.schedule != '30 6 * * *'
+        with:
+          name: reliability
+          include-hidden-files: true
+          path: |
+            .check/summary.json
+            reliability.jsonl
+            .check/live.json

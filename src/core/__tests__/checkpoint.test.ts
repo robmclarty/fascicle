@@ -408,3 +408,25 @@ describe('checkpoint over a step tree that loops back on itself', () => {
     expect(() => checkpoint(cyclic, { key: 'k' })).not.toThrow()
   })
 })
+
+it('does not start work on a cache miss after cancellation during the read', async () => {
+  const entered = Promise.withResolvers<void>()
+  const read = Promise.withResolvers<null>()
+  const abort = new AbortController()
+  const work = vi.fn(() => 'paid')
+  const result = run(checkpoint(step('draft', work), { key: 'draft' }), null, {
+    abort: abort.signal,
+    checkpoint_store: {
+      ...memory_store(),
+      get: () => {
+        entered.resolve()
+        return read.promise
+      },
+    },
+  })
+  await entered.promise
+  abort.abort()
+  read.resolve(null)
+  await expect(result).rejects.toBe(abort.signal.reason)
+  expect(work).not.toHaveBeenCalled()
+})

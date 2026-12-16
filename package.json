@@ -144,6 +144,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "compatibility": "node --import ./test/support/register-ts-resolver.mjs scripts/compatibility.mjs",
     "render:svg": "node scripts/render-svg.mjs",
     "check": "checkride",
     "check:all": "checkride --all --skip security",
@@ -153,7 +154,7 @@
     "check:fix": "pnpm exec oxlint --type-aware --fix && node scripts/strip-semicolons.mjs && pnpm exec fallow fix",
     "check:mutation": "stryker run",
     "check:e2e": "playwright test",
-    "check:publish": "checkride --only publint,attw,pack,smoke,snippets",
+    "check:publish": "checkride --only publint,attw,pack,smoke,snippets,compatibility",
     "check:security": "checkride --only security",
     "prepublishOnly": "pnpm check && pnpm build && pnpm check:publish",
     "test": "vitest run",

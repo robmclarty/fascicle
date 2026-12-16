@@ -14,7 +14,7 @@ import { run_adversarial_build } from '../examples/adversarial-build/main.js'
 import { run_bench_reviewer } from '../examples/bench-reviewer/main.js'
 import { run_checkpoint_resume } from '../examples/checkpoint-resume/main.js'
 import { run_documenter } from '../examples/documenter/main.js'
-import { build_review, run_durable_runs } from '../examples/durable-runs/main.js'
+import { build_review, recover_post, run_durable_runs } from '../examples/durable-runs/main.js'
 import { run_ensemble_judge } from '../examples/ensemble-judge/main.js'
 import { run_hello } from '../examples/hello/main.js'
 import { run_hitl_http } from '../examples/hitl-http/main.js'
@@ -319,7 +319,11 @@ describe('examples smoke', () => {
     expect(await run_object_store()).toEqual({
       conformance: { passed: 49, failed: [], skipped: [] },
       submitted: 'waiting at approve',
-      bucket_while_waiting: ['runs/s/exp-7/c/lease', 'runs/s/exp-7/s/flow/v/total', 'runs/s/exp-7/v/record'],
+      bucket_while_waiting: [
+        'runs/s/exp-7/c/lease',
+        'runs/s/exp-7/v/record',
+        expect.stringMatching(/^runs\/s\/exp-7\/v\/value%3A[\da-f-]{36}%3A[\da-f-]{36}$/),
+      ],
       approved: 'done: reimbursed ada 42.50, approved by grace',
       deleted: true,
       bucket_after_delete: [],
@@ -467,4 +471,12 @@ describe('examples smoke', () => {
       resumed_result: 'merged: PR body for "add rate limiting"',
     })
   })
+})
+
+it('recovers one comment or stops when the service cannot confirm it', async () => {
+  expect(await recover_post('repeat')).toEqual({
+    attempts: 2, comments: 1, outcome: { kind: 'done', run_id: 'review', output: 'comment-1' },
+  })
+  expect(await recover_post('uncertain')).toEqual({ attempts: 1, comments: 1, reconcile: true })
+  await expect(recover_post('changed')).rejects.toThrow('content changed')
 })

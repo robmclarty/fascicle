@@ -812,3 +812,51 @@ describe('native adapter inherits generate-option forwarding', () => {
     expect(req?.messages).toEqual([{ role: 'user', content: 'hi' }])
   })
 })
+
+describe('terminal calls with a schema', () => {
+  it.each(['', 'invalid', '{"ok":true}'])('validates %j without repeating the tool', async (text) => {
+    const log: NativeLog = { requests: [] }
+    const echo = make_echo_tool({ ends_turn: true })
+    const turn = tool_call_turn([{ id: 'once', name: 'echo', input: { value: 'done' } }])
+    const engine = make_engine(log, [(req) => ({ ...turn(req), text }), turn])
+    const result = engine.generate({
+      model: MODEL, prompt: 'go', tools: [echo], schema: z.object({ ok: z.boolean() }),
+    })
+    if (text.startsWith('{')) await expect(result).resolves.toMatchObject({ content: { ok: true } })
+    else await expect(result).rejects.toMatchObject({ kind: 'schema_validation_error' })
+    expect(log.requests).toHaveLength(1)
+    expect(echo.calls).toEqual([{ value: 'done' }])
+  })
+})
+
+describe('engine budgets', () => {
+  it.each(['max_steps', 'max_tool_calls_per_step', 'schema_repair_attempts', 'tool_call_repair_attempts', 'turn_timeout_ms'])(
+    'rejects an invalid %s before calling a provider', async (key) => {
+      const log: NativeLog = { requests: [] }
+      const engine = make_engine(log, [text_turn('unused')])
+      for (const bad of [NaN, Infinity, -Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(() => make_engine(log, [], { defaults: { [key]: bad } })).toThrow(`defaults.${key}`)
+        await expect(engine.generate({ model: MODEL, prompt: 'go', [key]: bad })).rejects.toThrow(key)
+      }
+      expect(log.requests).toHaveLength(0)
+    },
+  )
+
+  it('checks legacy settings, retry counts, and timer boundaries', async () => {
+    const log: NativeLog = { requests: [] }
+    const retry = { ...INSTANT_RETRY, max_attempts: 0 }
+    expect(() => make_engine(log, [], { default_retry: retry })).toThrow('default_retry.max_attempts')
+    expect(() => make_engine(log, [], { default_max_steps: NaN })).toThrow('default_max_steps')
+    expect(() => make_engine(log, [], { defaults: { max_steps: 0 } })).toThrow('defaults.max_steps')
+    const engine = make_engine(log, [text_turn('done')], {
+      defaults: { max_steps: Number.MAX_SAFE_INTEGER, turn_timeout_ms: 2147483647 },
+    })
+    for (const field of ['initial_delay_ms', 'max_delay_ms']) {
+      const invalid = { ...INSTANT_RETRY, [field]: 2147483648 }
+      expect(() => make_engine(log, [], { defaults: { retry_policy: invalid } })).toThrow(`defaults.retry_policy.${field}`)
+      await expect(engine.generate({ model: MODEL, prompt: 'go', retry: invalid })).rejects.toThrow(`retry.${field}`)
+    }
+    expect(log.requests).toHaveLength(0)
+    await expect(engine.generate({ model: MODEL, prompt: 'go', retry: INSTANT_RETRY })).resolves.toMatchObject({ content: 'done' })
+  })
+})

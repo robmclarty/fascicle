@@ -328,7 +328,9 @@ export type Tool<i = unknown, o = unknown> = {
    * When true, a SUCCESSFUL execution of this tool ends the tool loop
    * deterministically: the loop executes the call (recording its output and
    * trajectory events like any tool), then stops instead of running another
-   * model turn. A denied, invalid, dropped, or throwing terminal call does NOT
+   * model turn. The remaining calls in this batch still run. A schema checks
+   * the text once and never asks for repair after a terminal success.
+   * A denied, invalid, dropped, or throwing terminal call does NOT
    * end the loop. undefined (the default) never ends the loop early.
    */
   ends_turn?: boolean

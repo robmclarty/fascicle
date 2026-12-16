@@ -156,7 +156,7 @@ describe('durable: a run from start to finish', () => {
     expect(work.n).toBe(2)
     await runs.resume('a', flow, { approve: { ok: true } }, QUIET)
     expect(work.n).toBe(2)
-    expect(await store.scope('a').scope('flow').get('work')).toBe('in>work')
+    expect(await record_of(store, 'a')).toMatchObject({ saved: { values: { 'k4:work': { key: expect.any(String) } } } })
   })
 
   it('hands even the first drive its input as the store keeps it', async () => {
@@ -1291,7 +1291,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
   const OLD_INBOX = JSON.stringify(['r', 'inbox'])
   const old_of = (store: MemoryStore): unknown => store.dump()[OLD_INBOX]
 
-  it('takes up the datum that waited in the old inbox scope, and saves the record as format 2', async () => {
+  it('takes up the datum that waited in the old inbox scope, and saves the record as format 3', async () => {
     const store = memory_store()
     const runs = durable({ store })
     const flow = sequence([gate('approve')])
@@ -1306,7 +1306,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
     })
     // One write to migrate, one to take the datum up, one for the end.
     expect(await record_of(store, 'r')).toMatchObject({
-      format: 2,
+      format: 3,
       revision: 4,
       old_inbox: true,
       inbox: {},
@@ -1323,7 +1323,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
     await as_format_1(store, 'r')
     await old_inbox(store, 'r').set('second', { data: { ok: false } })
     expect(await runs.start('r', flow, 'go', QUIET)).toMatchObject({ kind: 'suspended', id: 'first' })
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, old_inbox: true, inbox: {} })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, old_inbox: true, inbox: {} })
     expect(old_of(store)).toStrictEqual({ second: { data: { ok: false } } })
     expect(await runs.resume('r', flow, { first: { ok: true } }, QUIET)).toEqual({
       kind: 'done',
@@ -1392,7 +1392,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
       payload: { input: 'go+first+second' },
     })
     const record = (await record_of(store, 'r')) as { inbox: unknown }
-    expect(record).toMatchObject({ format: 2, resume_data: { first: { ok: true }, second: { ok: true } } })
+    expect(record).toMatchObject({ format: 3, resume_data: { first: { ok: true }, second: { ok: true } } })
     expect(record.inbox).toStrictEqual({})
     // The gate is still open to a datum delivered now.
     expect(await runs.resume('r', flow, { third: { ok: false } }, QUIET)).toEqual({
@@ -1409,9 +1409,9 @@ describe('durable: a run from before the inbox moved into the record', () => {
     await runs.start('r', flow, 'in', QUIET)
     await as_format_1(store, 'r')
     await runs.resume('r', flow, {}, QUIET)
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, revision: 2, old_inbox: true, inbox: {} })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, revision: 2, old_inbox: true, inbox: {} })
     expect(await runs.resume('r', flow, {}, QUIET)).toMatchObject({ kind: 'suspended', id: 'approve' })
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, revision: 2 })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, revision: 2 })
     await old_inbox(store, 'r').set('approve', { data: { ok: true } })
     expect(await runs.resume('r', flow, {}, QUIET)).toMatchObject({ kind: 'done', output: 'in+approve' })
   })
@@ -1456,7 +1456,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
     const nonce = await nonce_of(store, 'r')
     expect(nonce).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/))
     await runs.resume('r', flow, { first: { ok: true } }, QUIET)
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, old_inbox: true, nonce })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, old_inbox: true, nonce })
   })
 
   it('keeps the nonce of a format 1 record that has one', async () => {
@@ -1467,7 +1467,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
     const nonce = await nonce_of(store, 'r')
     await as_format_1(store, 'r')
     await runs.start('r', flow, 'in', QUIET)
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, old_inbox: true, nonce })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, old_inbox: true, nonce })
   })
 
   it('lands a delivery that read the run before a drive migrated it and gave it a nonce', async () => {
@@ -1593,7 +1593,7 @@ describe('durable: a run from before the inbox moved into the record', () => {
     await runs.start('r', flow, 21, QUIET)
     await as_format_1(store, 'r')
     expect(await runs.start('r', flow, 21, QUIET)).toEqual({ kind: 'done', run_id: 'r', output: 42 })
-    expect(await record_of(store, 'r')).toMatchObject({ format: 2, status: 'done', suspended: null })
+    expect(await record_of(store, 'r')).toMatchObject({ format: 3, status: 'done', suspended: null })
   })
 })
 
@@ -1665,7 +1665,7 @@ describe('durable: records it cannot read', () => {
   it.each([
     ['a non-object', 'record'],
     ['an array', [valid]],
-    ['a format from a later driver', { ...valid, format: 3 }],
+    ['a format from a later driver', { ...valid, format: 4 }],
     ['no format', { ...valid, format: undefined }],
     ['no revision', { ...valid, revision: 'three' }],
     ['no flow fingerprint', { ...valid, flow: 7 }],
@@ -1689,14 +1689,18 @@ describe('durable: records it cannot read', () => {
     expect(await runs.get('s')).toStrictEqual({ kind: 'suspended', run_id: 's', id: 'approve', payload: undefined })
   })
 
-  it('starts a run over from its input when its record is unreadable', async () => {
+  it.each([
+    { format: 1, status: 'garbled' },
+    { ...valid, format: 4 },
+    { ...valid, format: 2, nonce: '' },
+    { ...valid, revision: -1 },
+    { ...valid, revision: 0.5 },
+    { ...valid, revision: Number.MAX_SAFE_INTEGER },
+  ])('refuses to replace an unreadable record %j', async (record) => {
     const store = memory_store()
-    await store.scope('r').set('record', { format: 1, status: 'garbled' })
+    await store.scope('r').set('record', record)
     const flow: Step<string, string> = step('echo', (s: string) => `${s}!`)
-    expect(await durable({ store }).start('r', flow, 'fresh', QUIET)).toEqual({
-      kind: 'done',
-      run_id: 'r',
-      output: 'fresh!',
-    })
+    await expect(durable({ store }).start('r', flow, 'fresh', QUIET)).rejects.toThrow('unreadable record')
+    expect(await record_of(store, 'r')).toEqual(record)
   })
 })

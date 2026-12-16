@@ -42,8 +42,8 @@
  * - `store` is optional. Absent, the checkpoint falls back to the run's
  *   `checkpoint_store`. With neither, the gate still suspends, but its resume
  *   fails with `gate_result_error`, since nothing holds the result it
- *   showed. Present, the gate-local store wins over the run-level one,
- *   because an explicit argument beats ambient configuration.
+ *   showed. A durable run keeps a copy of the result even when the gate
+ *   supplies its own store. On resume it reads the copy it showed.
  * - One run reaches a gate once per input: a second reach on another input,
  *   for the next item of a `map` or a later round of a `loop`, throws
  *   `duplicate_suspend_id_error` with `reason: 'reached_twice'` before it
@@ -149,14 +149,19 @@ function resume_aware<i, o>(checkpointed: Step<i, o>, id: string, key: string): 
     } else if (!same(input)) {
       throw new duplicate_suspend_id_error(id, 'reached_twice')
     }
-    if (!is_resuming(ctx, id)) return checkpointed.run(input, ctx)
+    if (!is_resuming(ctx, id)) {
+      const result = await checkpointed.run(input, ctx)
+      await ctx.checkpoint_store?.approval?.remember(id, result)
+      return result
+    }
     const store = ctx.checkpoint_store
     if (store === undefined) throw new gate_result_error(id, 'no_store')
     const meta = { id: checkpointed.id, key, span_id: ctx.parent_span_id }
     let value: unknown
     try {
-      value = await store.get(key)
+      value = await (store.approval === undefined ? store.get(key) : store.approval.read(id))
     } catch (err) {
+      if (err instanceof gate_result_error) throw err
       const error = err instanceof Error ? err.message : String(err)
       ctx.trajectory.record({ kind: 'checkpoint', status: 'read_error', error, ...meta })
       throw new gate_result_error(id, 'read_error', err)
@@ -181,7 +186,17 @@ function resume_aware<i, o>(checkpointed: Step<i, o>, id: string, key: string): 
  */
 function bind_store<i, o>(persisted: Step<i, o>, store: CheckpointStore): Step<i, o> {
   const wrapper = step('bind_store', (input: i, ctx: RunContext) => {
-    const forked: RunContext = { ...ctx, checkpoint_store: store }
+    const approval = ctx.checkpoint_store?.approval
+    const forked: RunContext = {
+      ...ctx,
+      checkpoint_store: approval === undefined ? store : {
+        ...store,
+        get: (key) => store.get(key),
+        set: (key, value) => store.set(key, value),
+        delete: (key) => store.delete(key),
+        approval,
+      },
+    }
     return forked.call(persisted, input)
   })
   return { ...wrapper, children: [persisted] }

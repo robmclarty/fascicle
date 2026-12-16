@@ -21,7 +21,7 @@
 
 import { description_meta } from './display_name.js'
 import { is_control_flow_error } from './errors.js'
-import { dispatch_step, register_traced_kind } from './runner.js'
+import { dispatch_step, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { RunContext, Step } from './types.js'
 
 let fallback_counter = 0
@@ -91,6 +91,7 @@ export function fallback<i, o, projected = o>(
   const project = options?.project ?? ((r: FallbackOutcome<o>) => r.value as unknown as projected)
 
   const run_backup = async (input: i, primary_error: unknown, ctx: RunContext): Promise<o> => {
+    throw_if_aborted(ctx)
     const backup_input = handoff === undefined ? input : handoff(input, primary_error)
     try {
       return await dispatch_step(backup, backup_input, ctx)
@@ -118,6 +119,7 @@ export function fallback<i, o, projected = o>(
     try {
       value = await dispatch_step(primary, input, ctx)
     } catch (err) {
+      throw_if_aborted(ctx)
       if (is_control_flow_error(err)) throw err
       if (when !== undefined && !when(err)) throw err
       const backup_value = await run_backup(input, err, ctx)

@@ -300,12 +300,11 @@ yours small.
   `README.md`, `CHANGELOG.md`, and `LICENSE`, as one package rather than a spread
   of separately publishable scoped packages. The diff you pin per release is small
   enough to review.
-- **An on-demand `pnpm audit` and pinned overrides.** `pnpm check:security` runs
-  `pnpm audit --audit-level=high` through the check suite's `security` slot. It
-  runs when someone asks for it rather than on every `pnpm check`, so CI doesn't
-  fail on a new high advisory. The trade is deliberate. An advisory with no
-  patched release yet would otherwise hold every build red and block the publish
-  job, and no change in this repo can clear it. Transitive
+- **A separate dependency audit.** `pnpm check:security` runs
+  `pnpm audit --audit-level=high`. It runs on dependency changes and weekly.
+  Before publication the build job attaches its report for the release
+  reviewer. If the registry can't be reached, the result is unverified.
+  Transitive
   advisories are cleared by lifting the pin in `pnpm-workspace.yaml` `overrides`,
   never by widening the level.
 - **Provenance-attested CI publishing with no long-lived npm credential

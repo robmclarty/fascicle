@@ -2528,3 +2528,26 @@ describe('generate: a native schema call on Ollama', () => {
     expect(system_of(bodies[0])).toBe(BARE_SCHEMA_REQUEST)
   })
 })
+
+it('never repairs a streamed terminal tool turn by running it again', async () => {
+  enqueue_stream([
+    { type: 'tool-call', toolCallId: 'c1', toolName: 'finish', input: {} },
+    { type: 'finish-step', finishReason: 'tool-calls', usage: { inputTokens: 3, outputTokens: 1 } },
+  ])
+  const chunks: StreamChunk[] = []
+  let calls = 0
+  await expect(basic_engine().generate({
+    model: 'claude-opus', prompt: 'x', schema: z.object({ ok: z.boolean() }),
+    tools: [{
+      name: 'finish', description: 'done', input_schema: z.object({}), ends_turn: true,
+      execute: () => {
+        calls += 1
+        return 'done'
+      },
+    }],
+    on_chunk: (chunk) => { chunks.push(chunk) },
+  })).rejects.toMatchObject({ kind: 'schema_validation_error' })
+  expect(calls).toBe(1)
+  expect(mock_state.stream_text_call_count).toBe(1)
+  expect(chunks.filter((c) => c.kind === 'tool_result')).toHaveLength(1)
+})

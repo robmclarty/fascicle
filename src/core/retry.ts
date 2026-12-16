@@ -28,7 +28,7 @@
 
 import { description_meta } from './display_name.js'
 import { aborted_error, is_control_flow_error } from './errors.js'
-import { dispatch_step, register_traced_kind } from './runner.js'
+import { dispatch_step, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { RunContext, Step } from './types.js'
 import { compute_backoff, wait_with_abort } from '#policy'
 import type { BackoffPolicy } from '#policy'
@@ -166,6 +166,7 @@ export function retry<i, o, projected = o>(
       // the caller's bug surfacing once rather than a failure that consumes
       // another attempt.
       if (settled.ok) return project({ value: settled.value, attempts: attempt, errors })
+      if (attempt < max_attempts) throw_if_aborted(ctx)
       if (!is_retryable(settled.error, attempt)) throw settled.error
       errors.push(settled.error)
       if (on_error) on_error(settled.error, attempt)

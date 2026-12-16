@@ -25,6 +25,7 @@ entry = [
   # Build and check-suite entry points: run by checkride and CI as commands,
   # never imported, so nothing in the module graph reaches them.
   "scripts/*.mjs",
+  "bench/reliability.mjs",
   # Root build configs, read by their tools rather than imported. `stryker.config.mjs`
   # above is the same shape; these two are the vite app build and the Playwright runner.
   "vite.viewer.config.ts",

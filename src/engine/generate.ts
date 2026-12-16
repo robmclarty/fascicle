@@ -15,6 +15,7 @@
  * transport. A native-transport or claude_cli user never loads it.
  */
 
+import { check_limit, check_limits, check_retry } from './limits.js'
 import type {
   AiSdkTelemetrySettings,
   CacheSetting,
@@ -60,6 +61,7 @@ import { FREE_PROVIDERS, pricing_key, round6 } from './pricing.js'
 import { parse_retry_after, retry_with_policy } from './retry.js'
 import {
   build_repair_message,
+  schema_action,
   parse_with_schema,
   throw_schema_validation,
 } from './schema.js'
@@ -1019,11 +1021,6 @@ function resolve_turn_config<T>(
   const effort: EffortLevel | undefined = opts.effort ?? engine.default_effort
   const retry_policy = opts.retry ?? engine.default_retry
   const turn_timeout_ms = opts.turn_timeout_ms ?? engine.default_turn_timeout_ms
-  if (turn_timeout_ms !== undefined && turn_timeout_ms <= 0) {
-    // A zero/negative budget would fire the deadline before the request even
-    // starts; reject rather than silently disable or hang.
-    throw new engine_config_error(`turn_timeout_ms must be > 0, got ${String(turn_timeout_ms)}`)
-  }
   const { cache, ignored_reason } = resolve_cache(
     declared_caching(call.adapter),
     opts.cache ?? engine.default_cache,
@@ -1101,11 +1098,7 @@ function resolve_salvage_budget<T>(
     engine.default_tool_call_repair_attempts ??
     adapter.tool_call_repair_attempts ??
     0
-  if (tool_call_repair_attempts < 0) {
-    throw new engine_config_error(
-      `tool_call_repair_attempts must be >= 0, got ${String(tool_call_repair_attempts)}`,
-    )
-  }
+  check_limit('tool_call_repair_attempts', tool_call_repair_attempts, 0)
   return tool_call_repair_attempts > 0
     ? { remaining: tool_call_repair_attempts }
     : undefined
@@ -1129,13 +1122,6 @@ function resolve_loop_limits<T>(
   const salvage_budget = resolve_salvage_budget(opts, engine, adapter)
   const max_tool_calls_per_step =
     opts.max_tool_calls_per_step ?? engine.default_max_tool_calls_per_step
-  if (max_tool_calls_per_step !== undefined && max_tool_calls_per_step < 1) {
-    // A cap of 0 would drop every call and strand the loop in its stop
-    // branch with orphaned records; reject rather than guess.
-    throw new engine_config_error(
-      `max_tool_calls_per_step must be >= 1, got ${String(max_tool_calls_per_step)}`,
-    )
-  }
   // 'stop', the default, needs no holder, so only 'continue' is looked for.
   const continues = (opts.truncated_turn_policy ?? engine.default_truncated_turn_policy) === 'continue'
   return {
@@ -1464,7 +1450,8 @@ async function run_generate_loop<T>(
     finish_reason = loop_result.finish_reason
 
     if (schema === undefined) break
-    if (finish_reason !== 'stop') {
+    const action = schema_action(loop_result.end, repair_remaining, base.max_steps - steps_accum.length)
+    if (action === 'incomplete') {
       throw new incomplete_generation_error(
         finish_reason,
         text,
@@ -1476,7 +1463,7 @@ async function run_generate_loop<T>(
       text,
       trajectory: base.trajectory,
       attempt: repair_remaining === cfg.schema_repair_attempts ? 'initial' : 'repair',
-      can_repair: repair_remaining > 0 && steps_accum.length < base.max_steps,
+      can_repair: action === 'repair',
     })
     if ('parsed' in schema_step) {
       content_parsed = schema_step.parsed
@@ -1597,6 +1584,8 @@ export async function generate<T = string>(
   if (adapter === undefined) {
     throw new provider_not_configured_error(target.provider, [...engine.adapters.keys()])
   }
+  check_limits(opts)
+  check_retry('retry', opts.retry ?? engine.default_retry)
   assert_unique_tool_names(opts.tools)
   assert_cache_setting(opts.cache, 'cache')
   assert_capture_level(opts.capture, 'capture')

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { format_schema_issues } from '#schema'
 import {
   build_repair_message,
+  schema_action,
   build_repair_prompt_text,
   parse_with_schema,
   throw_schema_validation,
@@ -141,4 +142,12 @@ describe('throw_schema_validation', () => {
       expect((err as schema_validation_error).raw_text).toBe('raw model output')
     }
   })
+})
+
+it('only repairs ordinary answers with both budgets left', () => {
+  expect(schema_action('incomplete', 1, 1)).toBe('incomplete')
+  expect(schema_action('terminal', 1, 1)).toBe('validate')
+  expect(schema_action('answer', 0, 1)).toBe('validate')
+  expect(schema_action('answer', 1, 0)).toBe('validate')
+  expect(schema_action('answer', 1, 1)).toBe('repair')
 })

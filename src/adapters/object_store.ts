@@ -77,7 +77,7 @@ export type ObjectStoreConfig = {
  * What `object_store` returns: a `CheckpointStore` with every optional
  * capability, which is what `durable` needs from its store.
  */
-export type ObjectStore = Required<Omit<CheckpointStore, 'scope'>> & {
+export type ObjectStore = Required<Omit<CheckpointStore, 'scope' | 'approval'>> & {
   readonly scope: (prefix: string) => ObjectScopedStore
 }
 

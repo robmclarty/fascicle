@@ -8,7 +8,7 @@
 
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { aborted_error, resolve_display_name, run, suspended_error } from '#core'
+import { aborted_error, gate_result_error, resume_validation_error, resolve_display_name, run, suspended_error } from '#core'
 import type { Step, TrajectoryEvent, TrajectoryLogger } from '#core'
 import { filesystem_logger, http_logger, tee_logger } from '#adapters'
 import { bench_suspend_error } from './errors.js'
@@ -270,7 +270,7 @@ async function run_judges<I, O, S>(
  * benchmark. Anything else returns, and the caller records it as a failure.
  */
 function rethrow_control_flow(err: unknown, case_id: string): void {
-  if (err instanceof aborted_error) throw err
+  if (err instanceof aborted_error || err instanceof gate_result_error || err instanceof resume_validation_error) throw err
   if (err instanceof suspended_error) throw new bench_suspend_error(case_id, err.suspend_id)
 }
 

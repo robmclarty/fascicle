@@ -416,3 +416,51 @@ describe('fallback project', () => {
     expect(fallback(double, double).config).toBeUndefined()
   })
 })
+
+describe('fallback after caller cancellation', () => {
+  it('propagates the caller reason when a native timer rejects with AbortError', async () => {
+    const { setTimeout: sleep } = await import('node:timers/promises')
+    const started = Promise.withResolvers<void>()
+    const ctl = new AbortController()
+    const reason = new Error('caller went away')
+    const { logger, events } = recording_logger()
+    const calls: string[] = []
+    const flow = fallback(
+      step('timer', (_: string, ctx) => {
+        started.resolve()
+        return sleep(5000, 'ok', { signal: ctx.abort })
+      }),
+      step('backup', () => String(calls.push('backup'))),
+      { when: () => Boolean(calls.push('when')), handoff: () => String(calls.push('handoff')) },
+    )
+    const result = run(flow, 'in', { abort: ctl.signal, trajectory: logger })
+    await started.promise
+    ctl.abort(reason)
+    await expect(result).rejects.toBe(reason)
+    expect(calls).toEqual([])
+    expect(events.at(-1)).toMatchObject({ kind: 'run_end', status: 'aborted' })
+  })
+
+  it.each(['when', 'handoff'])('stops if %s cancels', async (where) => {
+    const ctl = new AbortController()
+    const calls: string[] = []
+    const flow = fallback(
+      step('fail', (_: string): string => { throw new Error('failed') }),
+      step('backup', () => String(calls.push('backup'))),
+      {
+        when: () => {
+          if (where === 'when') ctl.abort()
+          return true
+        },
+        handoff: (input) => {
+          calls.push('handoff')
+          ctl.abort()
+          return input
+        },
+      },
+    )
+    const result = run(flow, 'in', { abort: ctl.signal })
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(calls).toEqual(where === 'when' ? [] : ['handoff'])
+  })
+})

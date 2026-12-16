@@ -78,10 +78,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tarball: ${{ steps.pack.outputs.tarball }}
+      digest: ${{ steps.pack.outputs.digest }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
 
@@ -94,16 +96,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The full gate. Publishing a packed tarball runs no scripts, so
-      # prepublishOnly never reruns it: this job is where it runs.
-      - name: Check
-        run: pnpm check --digest
-
-      - name: Build
-        run: pnpm build
-
-      - name: Check publish surface
-        run: pnpm check:publish --digest
+      - name: Install the browser for the viewer tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Verify the release commit
+        run: pnpm check:all --digest
+      - name: Verify changed default transports on this commit
+        env:
+          FASCICLE_PROBES: ${{ secrets.FASCICLE_PROBES }}
+        run: node --import ./test/support/register-ts-resolver.mjs scripts/live-matrix.mjs --changed-defaults
 
       # A publish blocked by the gate is the worst place to be reading a bare
       # pass/fail line, so keep the slot output from .check/ for the postmortem.
@@ -125,9 +125,31 @@ jobs:
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           TARBALL="fascicle-$VERSION.tgz"
-          npm pack
+          npm pack --ignore-scripts
           test -f "$TARBALL"
+          node scripts/check-tarball.mjs "$TARBALL" --release
+          echo "digest=$(sha256sum "$TARBALL" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve the package report and run the separate audit
+        run: |
+          mkdir release-checks
+          cp .check/release.json .check/live.json release-checks/
+          mv .check/summary.json release-checks/suite.json
+          if ! pnpm check:security --digest; then
+            echo "::warning::Review the separate audit before approving publication"
+          fi
+          if test -f .check/summary.json; then
+            cp .check/summary.json release-checks/audit.json
+          else
+            echo '{"status":"unverified"}' > release-checks/audit.json
+          fi
+      - name: Upload release evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: release-checks
+          path: release-checks/
+          if-no-files-found: error
 
       - name: Upload tarball
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -163,6 +185,11 @@ jobs:
       # --ignore-scripts: the build job already checked and built this
       # tarball. --provenance is redundant under trusted publishing but
       # documents intent and fails closed if the OIDC identity is ever absent.
+      - name: Verify the tested artifact
+        env:
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: printf '%s  %s\n' "$DIGEST" "$TARBALL" | sha256sum --check -
       - name: Publish with provenance
         env:
           TARBALL: ${{ needs.build.outputs.tarball }}

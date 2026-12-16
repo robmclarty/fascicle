@@ -399,8 +399,7 @@ await engine.generate({
 
 This hook cuts any tool result over 4,000 characters and marks the cut, and it spreads the message that it changes, so `is_error` and the rest of the message survive. Because it maps each message on its own, a message reads the same on every turn, and the prefix that the provider cached stays the same. A sliding window that keeps only the last few messages breaks the [prompt cache](./providers.md#prompt-caching): once it starts dropping messages, the top of the array changes on every turn, and every turn after that pays the full input price. The trajectory shows it as `cache_miss` events that carry `after_prepare_step: true`.
 
-- **The canonical transcript is untouched.** Returned messages reshape only what that one turn sends to the model; the history that the loop appends to (and the trajectory) keeps the real transcript, so salvage, approval, `Tool.ends_turn`, and schema-repair keep operating on the true history.
-- **Return `undefined` for a no-op.** Returning `undefined`, or an object without `messages`, leaves the turn's request unchanged.
+- **The canonical transcript is untouched.** Returned messages reshape only what that one turn sends to the model; the history that the loop appends to (and the trajectory) keeps the real transcript, so salvage, approval, `Tool.ends_turn`, and schema-repair keep operating on the true history.- **Return `undefined` for a no-op.** Returning `undefined`, or an object without `messages`, leaves the turn's request unchanged.
 - **Every replaced turn is legible.** A `step_prepared` trajectory event records each turn the hook modified, so mid-loop pruning stays visible in the trajectory.
 - **Sync or async.** The hook may return a promise; the loop awaits it before dispatching the turn.
 - **Not defaultable.** `prepare_step` is call-supplied only (it isn't on `EngineDefaults`). Per-step model and effort switching is out of scope for now, on purpose.
@@ -461,7 +460,21 @@ Local runtimes (Ollama's native API, LM Studio's `/v1`) frequently mis-serialize
 - `max_tool_calls_per_step` (default unlimited, must be `>= 1`) executes only the first N calls of a step and drops the rest for that turn. A call to a tool that's flagged `read_only: true` doesn't count, so a turn can make several reads and still make only one write or command. The first counted call past the cap is dropped, and so is every call after it, read-only or not, so what runs is always the start of what the model asked for. Dropped calls surface as `ToolCallRecord`s with `error.message: 'dropped_max_tool_calls_per_step'` and a `tool_calls_dropped` event. When the loop goes on, one user message after the step's tool results names each dropped call with its input, so the model knows what didn't run, as in `1 call didn't run, because max_tool_calls_per_step allows 1 per turn: write_file({"path":"a.ts"}). Make it again, no more than 1 per turn.` Set it to `1` for runtimes that mishandle parallel tool calls.
 - `truncated_turn_policy` (default `'stop'`) decides what happens to a turn that reaches its output limit before it makes a tool call. The loop stops at the first turn that makes no call, so under `'stop'` such a turn ends the session with `finish_reason: 'length'`, which makes `max_tokens` useless as a per-turn cap on a thinking model. Under `'continue'`, on a call with tools and with a step left, the loop sends back whatever text the turn showed (never its reasoning, and nothing at all when it showed only whitespace). It adds a user message that says the turn was cut off at the limit and asks for the next tool call or the final answer, and then it asks for another turn, which counts toward `max_steps`. The turn's `StepRecord` says `truncated: true`, and a `turn_truncated` event records its `output_tokens` and the `max_tokens` that the call set. Ollama counts a model's thinking against `num_predict`, which is where `max_tokens` goes, so on Ollama a capped turn usually comes back with no text at all.
 
+Use positive safe integers for `max_steps`, `max_tool_calls_per_step` and
+`retry.max_attempts`. Both repair counts accept zero to disable repair.
+Timers take whole milliseconds up to 2,147,483,647. A turn timeout starts
+at one and retry delays can be zero. Omit an unset option. Passing `NaN`
+(e.g., from converting a missing environment variable) raises
+`engine_config_error` before the first request. These rules apply to
+defaults and call overrides alike.
+
 Another lever lives on the tool itself instead of in `generate` options. Flag a designated `finish` tool `ends_turn: true` and a successful call to it ends the loop deterministically instead of feeding the result back for another model turn. This turns a soft `finish` convention into a hard stop, which matters most for weak local models that otherwise waste a turn (or fail to stop). A denied, invalid, dropped, or throwing terminal call doesn't end the loop; only a successful one does, and it wins over a coincident `max_steps` cap. See the [cookbook](./cookbook.md#tool-loops).
+
+The remaining calls in the same batch still run in order. A schema checks
+the model's text once after a terminal success. If validation fails, the
+engine throws `schema_validation_error` without another model turn. The
+tool's output lives in its call record. Retrying the whole step can run
+that tool again.
 
 Recommended local preset:
 

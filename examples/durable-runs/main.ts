@@ -23,6 +23,7 @@
  *   pnpm exec tsx examples/durable-runs/main.ts
  */
 
+import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -37,7 +38,7 @@ import {
   type DurableOutcome,
   type TrajectoryLogger,
 } from 'fascicle'
-import { filesystem_store } from 'fascicle/adapters'
+import { filesystem_store, memory_store } from 'fascicle/adapters'
 
 type PullRequest = { readonly pr: number }
 type Gathered = { readonly pr: number; readonly diff: string }
@@ -185,13 +186,44 @@ export async function run_durable_runs(): Promise<{
   }
 }
 
+/** Replay a post whose receipt never reached the first worker. */
+export async function recover_post(mode: 'repeat' | 'changed' | 'uncertain') {
+  const store = memory_store()
+  const service = new Map<string, { digest: string; receipt: string }>()
+  let attempts = 0
+
+  // This map belongs to the service. It outlives both copies of the flow.
+  const post = (key: string, text: string): string => {
+    attempts += 1
+    const digest = createHash('sha256').update(text).digest('hex')
+    const existing = service.get(key)
+    if (existing) {
+      if (existing.digest !== digest) throw new Error('content changed for this operation')
+      return existing.receipt
+    }
+    service.set(key, { digest, receipt: 'comment-1' })
+    throw new Error('worker lost the reply')
+  }
+
+  const flow = (text: string) => step('post', (job: { id: string; revision: number }) =>
+    post(JSON.stringify([job.id, 'post', job.revision]), text), { side_effect: true })
+  const job = { id: 'review-42', revision: 1 }
+  try {
+    await durable({ store }).start('review', flow('approved'), job, QUIET)
+  } catch (err) {
+    if (!(err instanceof Error && err.message === 'worker lost the reply')) throw err
+  }
+
+  // Without a service that can recognize the key, ask a person to check.
+  if (mode === 'uncertain') return { attempts, comments: service.size, reconcile: true }
+  const next = flow(mode === 'changed' ? 'different' : 'approved')
+  const outcome = await durable({ store }).resume('review', next, {}, QUIET)
+  return { attempts, comments: service.size, outcome }
+}
+
 if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
-  run_durable_runs()
-    .then((result) => {
-      console.log(JSON.stringify(result, null, 2))
-    })
-    .catch((err: unknown) => {
-      console.error(err)
-      process.exit(1)
-    })
+  const events = await run_durable_runs()
+  const recovered = await recover_post('repeat')
+  const uncertain = await recover_post('uncertain')
+  console.log(JSON.stringify({ ...events, recovered, uncertain }, null, 2))
 }

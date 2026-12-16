@@ -88,6 +88,9 @@ function gate_result_message(
     const detail = cause instanceof Error ? cause.message : String(cause)
     return `gate ${suspend_id} resumed, and its store failed to read the result that it showed (${detail}): resume the run again once the store reads, since the approval is still in its resume data`
   }
+  if (reason === 'unverified') {
+    return `durable run ${String(cause)} has no verified result for gate ${suspend_id}: reconcile previous effects and request fresh approval under a new run id`
+  }
   if (reason === 'missing') {
     return `gate ${suspend_id} resumed, and its store no longer holds the result that it showed: delete the run and start it again`
   }
@@ -98,9 +101,8 @@ export class gate_result_error extends Error {
   readonly kind = 'gate_result_error' as const;
   declare readonly path?: ReadonlyArray<string>;
   readonly suspend_id: string;
-  // Why the result can't be served: the store failed the read (its error is
-  // the `cause`), the store no longer holds it, or the gate has no store.
-  readonly reason: 'read_error' | 'missing' | 'no_store';
+  // An old run can also lack proof of which result the approver saw.
+  readonly reason: 'read_error' | 'missing' | 'no_store' | 'unverified';
   constructor(suspend_id: string, reason: gate_result_error['reason'], cause?: unknown) {
     super(gate_result_message(suspend_id, reason, cause), cause === undefined ? undefined : { cause })
     this.name = 'gate_result_error'
@@ -216,18 +218,18 @@ export class aborted_error extends Error {
 }
 
 /**
- * Control-flow signals are not application failures. `suspended_error` is a
- * human-approval gate pausing the run for later resume; `aborted_error` is
- * cancellation. Resilience composers (`retry`, `fallback`) must rethrow these
- * rather than retry past a suspend or run a backup under an aborted context.
+ * A composer must let the driver handle a pause, cancellation, refused
+ * answer or unreadable approval. A backup could otherwise finish a run
+ * that still needs the caller's attention.
  *
  * Kept internal to core: not re-exported by index.ts, so it does not
  * widen the public surface.
  */
 export function is_control_flow_error(
   err: unknown,
-): err is suspended_error | aborted_error {
-  return err instanceof suspended_error || err instanceof aborted_error
+): err is suspended_error | aborted_error | resume_validation_error | gate_result_error {
+  return err instanceof suspended_error || err instanceof aborted_error ||
+    err instanceof resume_validation_error || err instanceof gate_result_error
 }
 
 /**

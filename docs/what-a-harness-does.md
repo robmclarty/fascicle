@@ -167,7 +167,13 @@ Each pass is one model turn, and the reply's stop reason says which way to go. A
 
 Two more rules make the loop safe to leave running. It needs a cap on its turns, because a model can keep calling tools for as long as you let it, whether a tool keeps failing or a search keeps coming up short. And an error goes back as input rather than ending the loop. A tool that throws becomes a result that says what went wrong, and the model reads it on its next turn and usually corrects course, by fixing its input, trying another tool, or saying that it's stuck. That's most of what makes an agent seem resourceful.
 
-**In Fascicle**, every model call that has `tools` runs this loop for you, and `max_steps` caps its model turns, at 10 unless you set it. A call that reaches the cap resolves with `finish_reason: 'max_steps'` rather than throwing. `tool_error_policy` says what a failed call does. `'feed_back'`, the default, sends it back to the model as a tool error, and `'throw'` ends the call with a `tool_error`. A tool flagged `ends_turn: true` ends the loop as soon as a call to it succeeds, with no extra model turn, which suits a `finish` tool. The calls in one turn run one at a time, in the order that the model made them.
+**In Fascicle**, every model call that has `tools` runs this loop for you, and `max_steps` caps its model turns, at 10 unless you set it. A call that reaches the cap resolves with `finish_reason: 'max_steps'` rather than throwing. `tool_error_policy` says what a failed call does. `'feed_back'`, the default, sends it back to the model as a tool error, and `'throw'` ends the call with a `tool_error`. A tool flagged `ends_turn: true` ends the loop after the current batch when a call to it succeeds, with no extra model turn, which suits a `finish` tool. The calls in one turn run one at a time, in the order that the model made them.
+
+The remaining calls in the same batch still run in order. A schema checks
+the model's text once after a terminal success. If validation fails, the
+engine throws `schema_validation_error` without another model turn. The
+tool's output lives in its call record. Retrying the whole step can run
+that tool again.
 
 You can watch the loop work with no key. `make_loop_engine` from `fascicle/testing` keeps the real engine and its loop, swaps the model for a script, and records every request that the loop sent:
 
