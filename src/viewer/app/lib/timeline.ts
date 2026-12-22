@@ -19,7 +19,7 @@
  *
  * The log is the newest run's alone. A readable `flow_structure` reseeds the
  * fold, which drops every run before it, so the log starts over at that frame
- * too (`starts_run`), in the history load and on the live tail alike. A log
+ * too, in the history load and on the live tail alike. A log
  * that kept the older runs would start its clock at the first run, so its
  * spine, its failure marks, and every scrub index would describe events the
  * canvas no longer folds, while the header counts from the newest run's T+0.
@@ -31,6 +31,7 @@
  */
 
 import { EMPTY_SESSION, apply_frame, type Session } from './scene.js'
+import { first_matching } from './search.js'
 import type { ViewerFrame } from '../sse.js'
 
 /**
@@ -44,6 +45,8 @@ export type Timeline = {
   readonly count: number
   readonly span_ms: number
   readonly times: ReadonlyArray<number>
+  /** The running maximum when a producer's clock ever went backwards. */
+  readonly search_times?: ReadonlyArray<number>
   readonly failures: ReadonlyArray<number>
 }
 
@@ -55,30 +58,87 @@ export type Timeline = {
 export type RunLog = {
   readonly session: Session
   readonly frames: ReadonlyArray<ViewerFrame>
+  /** Add a frame and report whether it started another run. */
+  readonly append: (frame: ViewerFrame) => boolean
+  readonly at: (index: number) => Session
+  readonly turn_frames: (index: number) => ReadonlyArray<ViewerFrame>
 }
 
-/**
- * True when folding a frame took the session from `before` to a new run in
- * `after`. Only a readable `flow_structure` does that, and `apply_frame`
- * answers it with a fresh structure, while every other frame keeps the
- * structure it found, so a changed structure is the mark of a new run.
- */
-export function starts_run(before: Session, after: Session): boolean {
-  return after.structure !== before.structure
-}
+type Snapshot = { readonly index: number; readonly session: Session }
+
+const BEFORE_RUN: Snapshot = { index: -1, session: EMPTY_SESSION }
+const MAX_SNAPSHOTS = 64
 
 /**
- * Fold one live frame into the run log. The frame joins the log, or starts it
- * over when it starts a new run, so the scrubber spans the run the canvas
- * shows; `started` tells the caller to let go of a scrub held in the old one.
+ * Keep a few of the sessions we already folded while loading or watching a run.
+ *
+ * A session holds a map of every span so far. Keeping one per frame can use
+ * more memory than the file itself by a wide margin. Whenever we fill the
+ * table we keep every other entry and double the distance between entries.
+ * A seek picks up at the last entry it can use. Playing forward can also
+ * pick up at the previous frame, even after a seek between two entries.
  */
-export function follow_frame(
-  log: RunLog,
-  frame: ViewerFrame,
-): RunLog & { readonly started: boolean } {
-  const session = apply_frame(log.session, frame)
-  const started = starts_run(log.session, session)
-  return { session, frames: started ? [frame] : [...log.frames, frame], started }
+export function create_run_log(): RunLog {
+  let session = EMPTY_SESSION
+  const frames: ViewerFrame[] = []
+  let snapshots: Snapshot[] = []
+  let stride = 1
+  let last = BEFORE_RUN
+  const positions: number[] = []
+  const turns: ViewerFrame[] = []
+  let visible: ViewerFrame[] = []
+
+  const append = (frame: ViewerFrame): boolean => {
+    const next = apply_frame(session, frame)
+    const started = next.structure !== session.structure
+    if (started) {
+      frames.length = 0
+      turns.length = 0
+      positions.length = 0
+      snapshots = []
+      stride = 1
+      last = BEFORE_RUN
+      visible = []
+    }
+    session = next
+    const index = frames.length
+    frames.push(frame)
+    if (frame.kind === 'request_sent' || frame.kind === 'response_received') {
+      positions.push(index)
+      turns.push(frame)
+    }
+    if (index % stride === 0) {
+      if (snapshots.length === MAX_SNAPSHOTS) {
+        snapshots = snapshots.filter((_, slot) => slot % 2 === 0)
+        stride *= 2
+      }
+      snapshots.push({ index, session })
+    }
+    return started
+  }
+
+  const at = (index: number): Session => {
+    if (index >= frames.length - 1) return session
+    const saved = snapshots[Math.floor(index / stride)] ?? BEFORE_RUN
+    const from = last.index > saved.index && last.index <= index ? last : saved
+    last = { index, session: session_at(frames, index, from) }
+    return last.session
+  }
+
+  // Most events change neither the inspector nor the set of turns it can see.
+  const turn_frames = (index: number): ReadonlyArray<ViewerFrame> => {
+    const count = first_matching(positions, (position) => position > index)
+    if (visible.length !== count) visible = turns.slice(0, count)
+    return visible
+  }
+
+  return {
+    get session() { return session },
+    get frames() { return frames },
+    append,
+    at,
+    turn_frames,
+  }
 }
 
 /**
@@ -92,6 +152,7 @@ export function build_timeline(frames: ReadonlyArray<ViewerFrame>): Timeline {
   let t0: number | null = null
   let last: number | null = null
   const times: number[] = []
+  let search_times: number[] | undefined
   const failure_times: number[] = []
   for (const frame of frames) {
     const ts = read_ts(frame)
@@ -100,16 +161,20 @@ export function build_timeline(frames: ReadonlyArray<ViewerFrame>): Timeline {
       last = ts
     }
     const elapsed = t0 === null || last === null ? 0 : Math.max(0, last - t0)
+    // Preserve the first crossing of a target even with an out-of-order ts.
+    if (elapsed < (times.at(-1) ?? 0)) search_times ??= times.slice()
+    search_times?.push(Math.max(elapsed, search_times.at(-1) ?? 0))
     times.push(elapsed)
     if (frame['kind'] === 'span_end' && frame['error'] !== undefined) {
       failure_times.push(elapsed)
     }
   }
-  const span_ms = t0 === null || last === null ? 0 : Math.max(0, last - t0)
+  const span_ms = times.at(-1) ?? 0
   return {
     count: times.length,
     span_ms,
     times,
+    ...(search_times === undefined ? {} : { search_times }),
     failures: failure_times.map((elapsed) => spine_fraction(elapsed, span_ms)),
   }
 }
@@ -139,7 +204,11 @@ export function index_at_fraction(timeline: Timeline, fraction: number): number 
   if (count === 0) return 0
   const target = clamp(fraction, 0, 1)
   if (span_ms <= 0) return Math.round(target * (count - 1))
-  return nearest_index(times, target * span_ms)
+  const ms = target * span_ms
+  const after = first_matching(timeline.search_times ?? times, (time) => time >= ms)
+  if (after === 0) return 0
+  const before = after - 1
+  return ms - (times[before] ?? 0) <= (times[after] ?? 0) - ms ? before : after
 }
 
 /**
@@ -244,32 +313,19 @@ export function scrub_key(
 }
 
 /**
- * The session at an event index: fold `frames[0..=index]` from empty, the same
- * `apply_frame` the live tail applies per event. This is the whole of replay,
- * a pure fold with no clock; the property test holds it equal to the state
- * incremental application reached, so live mode is only this fold pinned to
- * the newest event.
+ * Fold through the event at `index`, starting with the session in `from`.
+ * Leave it out to replay from the first event. Both paths use the same
+ * `apply_frame` that the live tail calls as each event arrives.
  */
-export function session_at(frames: ReadonlyArray<ViewerFrame>, index: number): Session {
-  let session = EMPTY_SESSION
+export function session_at(
+  frames: ReadonlyArray<ViewerFrame>,
+  index: number,
+  from = BEFORE_RUN,
+): Session {
+  let session = from.session
   const upto = clamp(index + 1, 0, frames.length)
-  for (let i = 0; i < upto; i += 1) session = apply_frame(session, frames[i])
+  for (let i = from.index + 1; i < upto; i += 1) session = apply_frame(session, frames[i])
   return session
-}
-
-/** The event whose time is closest to a target, over a clock that only rises. */
-function nearest_index(times: ReadonlyArray<number>, target: number): number {
-  let after = times.length
-  for (let i = 0; i < times.length; i += 1) {
-    if ((times[i] ?? 0) >= target) {
-      after = i
-      break
-    }
-  }
-  if (after <= 0) return 0
-  if (after >= times.length) return times.length - 1
-  const before = after - 1
-  return target - (times[before] ?? 0) <= (times[after] ?? 0) - target ? before : after
 }
 
 /** An elapsed offset as a spine fraction, zero when the run has no span yet. */

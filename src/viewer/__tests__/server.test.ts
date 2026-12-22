@@ -1351,6 +1351,37 @@ describe('sse cursor', () => {
     vi.useRealTimers()
   })
 
+  it('invalidates old cursors even when their ids also occur in the new stream', () => {
+    const serve = (handler: ReturnType<typeof create_viewer_handler>, path: string): FakeRes => {
+      const req = Object.assign(make_req({ 'last-event-id': '1' }), { url: path })
+      const res = make_res()
+      expect(handler(as_req(req), as_res(res))).toBe(true)
+      if (!res.writableEnded) req.emit('close')
+      return res
+    }
+    const bc = create_broadcaster({ buffer: 10 })
+    const first = create_viewer_handler({ broadcaster: create_broadcaster({ buffer: 10 }) })
+    const second = create_viewer_handler({ broadcaster: bc })
+    const stream = (handler: typeof first): string | undefined =>
+      serve(handler, '/api/trajectory').headers.get('x-fascicle-stream')
+    const previous = stream(first)
+    const current = stream(second)
+    expect(previous).toBeTruthy()
+    expect(current).toBeTruthy()
+    expect(previous).not.toBe(current)
+
+    bc.emit({ kind: 'emit', text: 'one' })
+    bc.emit({ kind: 'emit', text: 'two' })
+    expect(stream(second)).toBe(current)
+    const reset = serve(second, `/api/events?since=1&stream=${previous}`)
+    expect(reset.headers.get('content-type')).toBe('text/event-stream')
+    expect(reset.text()).toBe('event: reset\ndata: {}\n\n')
+    const resumed = serve(second, `/api/events?stream=${current}`).text()
+    expect(resumed).not.toContain('reset')
+    expect(resumed).not.toContain('"one"')
+    expect(resumed).toContain('"two"')
+  })
+
   /** Opens an SSE stream against `bc`, with an optional request url carrying `?since`. */
   const open = (bc: Broadcaster, request_url?: string): { req: FakeReq; res: FakeRes } => {
     const req = Object.assign(make_req(), { url: request_url })

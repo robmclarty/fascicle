@@ -20,9 +20,8 @@
  * and opens the stream, keeping this module a pure fold the node suite covers.
  */
 
-import { EMPTY_SESSION, apply_frame, type Session } from './lib/scene.js'
-import { starts_run } from './lib/timeline.js'
-import { parse_frame, type ViewerFrame } from './sse.js'
+import { create_run_log, type RunLog } from './lib/timeline.js'
+import { parse_frame } from './sse.js'
 
 /**
  * The header `/api/trajectory` stamps with the broadcaster's newest id. The
@@ -30,18 +29,12 @@ import { parse_frame, type ViewerFrame } from './sse.js'
  * a module because the browser bundle must not pull in node builtins.
  */
 export const CURSOR_HEADER = 'x-fascicle-cursor'
+export const STREAM_HEADER = 'x-fascicle-stream'
 
 /** The folded history plus the cursor SSE resumes the live tail from. */
 export type History = {
-  readonly session: Session
-  /**
-   * The newest run's frames, in order, from its own `flow_structure` on. The
-   * scrubber seeds its frame log from this list so a scrub of the loaded run
-   * refolds exactly the events that built the canvas, and the live tail
-   * appends its own frames onto the same list. A log that holds several runs
-   * keeps only the last, since the fold has dropped the others.
-   */
-  readonly frames: ReadonlyArray<ViewerFrame>
+  /** The newest run in the file. Each live frame goes into this same log. */
+  readonly log: RunLog
   /** Every frame the fold consumed, older runs included, for the cursor. */
   readonly count: number
   readonly cursor: number
@@ -56,20 +49,16 @@ export type History = {
  * handed back start over at each new run, as the live tail's log does.
  */
 export function fold_history(body: string, head: number): History {
-  let session = EMPTY_SESSION
-  let frames: ViewerFrame[] = []
+  const log = create_run_log()
   let count = 0
   for (const line of body.split('\n')) {
     if (line.length === 0) continue
     const frame = parse_frame(line)
     if (frame === null) continue
-    const next = apply_frame(session, frame)
-    if (starts_run(session, next)) frames = []
-    frames.push(frame)
-    session = next
+    log.append(frame)
     count += 1
   }
-  return { session, frames, count, cursor: Math.max(count, head) }
+  return { log, count, cursor: Math.max(count, head) }
 }
 
 /**
@@ -84,14 +73,17 @@ export function read_cursor_header(value: string | null): number {
 }
 
 /**
- * The `/api/events` url that resumes the live tail past `cursor`. A zero cursor
- * (nothing folded, empty history) opens the plain stream with no `since`
- * query.
+ * The `/api/events` url that resumes the live tail past `cursor`. The stream
+ * id goes along even for an empty run. A reconnect keeps this url, so a
+ * different server on the same port can tell when the cursor belongs to it.
  *
  * The url is relative, and `EventSource` resolves it against the page, so a
  * canvas that a host serves under a path of its own reaches the stream under
  * that same path.
  */
-export function events_url(cursor: number): string {
-  return cursor > 0 ? `api/events?since=${cursor}` : 'api/events'
+export function events_url(cursor: number, stream: string | null = null): string {
+  const params = new URLSearchParams()
+  if (cursor > 0) params.set('since', String(cursor))
+  if (stream !== null) params.set('stream', stream)
+  return params.size === 0 ? 'api/events' : `api/events?${params.toString()}`
 }

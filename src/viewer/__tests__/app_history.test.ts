@@ -27,7 +27,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { CURSOR_HEADER, events_url, fold_history, read_cursor_header } from '../app/history.js'
+import { CURSOR_HEADER, STREAM_HEADER, events_url, fold_history, read_cursor_header } from '../app/history.js'
 import { EMPTY_SESSION } from '../app/lib/scene.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -37,16 +37,17 @@ const FIXTURE_EVENTS = FIXTURE.split('\n').filter((line) => line.length > 0).len
 describe('fold_history', () => {
   it('exposes the header literal the route stamps', () => {
     expect(CURSOR_HEADER).toBe('x-fascicle-cursor')
+    expect(STREAM_HEADER).toBe('x-fascicle-stream')
   })
 
   it('folds the whole fixture into the completed run', () => {
     const history = fold_history(FIXTURE, 0)
     expect(history.count).toBe(FIXTURE_EVENTS)
-    expect(history.session.structure).not.toBeNull()
-    expect(history.session.state.run_id).toBe('42b20e54-41e6-47b2-8697-bda677867762')
+    expect(history.log.session.structure).not.toBeNull()
+    expect(history.log.session.state.run_id).toBe('42b20e54-41e6-47b2-8697-bda677867762')
     // A finished run has resolved its terminus, which is what freezes the clock.
-    expect(history.session.state.run_status).not.toBeNull()
-    expect(history.session.state.scars).toBe(1)
+    expect(history.log.session.state.run_status).not.toBeNull()
+    expect(history.log.session.state.scars).toBe(1)
   })
 
   it('drops blank and undecodable lines exactly as the tail does', () => {
@@ -60,8 +61,8 @@ describe('fold_history', () => {
     // parseable lines and no more: blanks and junk drop here as they do above.
     const body = ['', '{"kind":"flow_structure"}', 'not json', '{"kind":"emit"}'].join('\n')
     const history = fold_history(body, 0)
-    expect(history.frames).toEqual([{ kind: 'flow_structure' }, { kind: 'emit' }])
-    expect(history.frames).toHaveLength(history.count)
+    expect(history.log.frames).toEqual([{ kind: 'flow_structure' }, { kind: 'emit' }])
+    expect(history.log.frames).toHaveLength(history.count)
   })
 
   it('hands back only the newest run of a log that holds two, and counts both', () => {
@@ -70,8 +71,8 @@ describe('fold_history', () => {
       JSON.stringify({ kind: 'emit', run_id, ts: 2 }),
     ]
     const history = fold_history([...run('first'), ...run('second')].join('\n'), 0)
-    expect(history.frames.map((frame) => frame['run_id'])).toEqual(['second', 'second'])
-    expect(history.session.state.run_id).toBe('second')
+    expect(history.log.frames.map((frame) => frame['run_id'])).toEqual(['second', 'second'])
+    expect(history.log.session.state.run_id).toBe('second')
     // The cursor counts every folded event, or SSE would replay the first run.
     expect(history.count).toBe(4)
     expect(history.cursor).toBe(4)
@@ -82,7 +83,7 @@ describe('fold_history', () => {
       '{"kind":"flow_structure","structure":{"kind":"step","id":"a"},"ts":1}',
       '{"kind":"flow_structure","structure":"not a tree","ts":2}',
     ].join('\n')
-    expect(fold_history(body, 0).frames).toHaveLength(2)
+    expect(fold_history(body, 0).log.frames).toHaveLength(2)
   })
 
   it('takes the folded count as the cursor when it leads the stamped head', () => {
@@ -101,7 +102,7 @@ describe('fold_history', () => {
   it('folds an empty body to the empty session with a head-only cursor', () => {
     const history = fold_history('', 7)
     expect(history.count).toBe(0)
-    expect(history.session).toBe(EMPTY_SESSION)
+    expect(history.log.session).toBe(EMPTY_SESSION)
     expect(history.cursor).toBe(7)
   })
 })
@@ -120,6 +121,11 @@ describe('read_cursor_header', () => {
 })
 
 describe('events_url', () => {
+  it('keeps the stream identity even with no events yet', () => {
+    expect(events_url(0, 'first')).toBe('api/events?stream=first')
+    expect(events_url(2, 'a&b')).toBe('api/events?since=2&stream=a%26b')
+  })
+
   it('appends the since cursor once history has been folded', () => {
     expect(events_url(42)).toBe('api/events?since=42')
   })

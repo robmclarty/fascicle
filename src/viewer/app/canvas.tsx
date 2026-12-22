@@ -34,7 +34,7 @@ import { Stage, type Viewport } from './stage'
 
 export type CanvasProps = {
   readonly session: Session
-  /** The events the session folded, which the turn inspector reads. */
+  /** Requests and replies in the selected part of the run. */
   readonly events: ReadonlyArray<unknown>
   /** Writes a copied turn to the clipboard. */
   readonly copy_text: (text: string) => Promise<void>

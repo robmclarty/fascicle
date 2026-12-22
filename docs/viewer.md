@@ -87,6 +87,10 @@ hasn't executed, a puck and a name for each node, and the group labels that sit
 over the composites. A run that has produced nothing yet still shows its full
 shape.
 
+If the flow is too big to fit in your window, you can scroll across it or
+drag it with the mouse. The header and the scrubber stay put. When a new
+run starts, you're back at the first step.
+
 A name is the one that you gave the step or the composer, in its `name`
 option, and the id when you gave none, and a group label reads the same way in
 capitals, so a loop named `draft_until_clean` is labelled `DRAFT_UNTIL_CLEAN`.
@@ -146,10 +150,12 @@ static glow in place of the animation.
 
 ## Replay and the Scrubber
 
-Canvas state is a pure fold, `reduce(flow_structure, events up to t)`, with no
-wall-clock reads. Live mode is that fold pinned to the newest event, so replay
-isn't a mode bolted on beside it but the same fold stopped earlier. Every run
-therefore scrubs.
+Say you're looking at the end of a long run and you want to go back a few
+seconds. While the viewer reads the run it keeps a few copies of the state
+of the canvas along the way. When you scrub back, it picks up at the last
+copy before the point you chose and plays the events in between. It applies
+each event the same way it did when it first arrived, so you see what you
+would have seen if you'd been watching the run live.
 
 A time spine runs along the bottom margin in the canvas's own line grammar. It's
 traversed grey behind the playhead, dim dashed ahead, a small ember ✕ at each
@@ -332,6 +338,14 @@ SSE clients reconnect with `Last-Event-ID` and the server replays anything past
 their cursor that's still in the ring buffer. The canvas folds
 `/api/trajectory` for the whole run on load, then follows `/api/events` from the
 cursor that route names, so the history and the live tail never double-count.
+
+What if you leave a tab open and restart the viewer? Event 42 on the new
+server might belong to a different run. The `x-fascicle-stream` header
+that comes with the history tells the tab which stream it's reading. The
+tab passes that id to `/api/events` in the `stream` query parameter. If
+the id has changed, the server sends a `reset` event and the tab loads the
+history again. With HTTP push alone, the new server can only give you the
+events that it's received since it started.
 
 ## Programmatic Embed
 

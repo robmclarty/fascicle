@@ -24,16 +24,14 @@ import { EMPTY_SESSION, apply_frame } from '../app/lib/scene.js'
 import {
   build_timeline,
   density_bins,
-  follow_frame,
+  create_run_log,
   fraction_at,
   index_at_fraction,
   next_beat,
   scrub_key,
   session_at,
-  starts_run,
   step_event,
   step_second,
-  type RunLog,
   type Timeline,
 } from '../app/lib/timeline.js'
 import type { ViewerFrame } from '../app/sse.js'
@@ -105,23 +103,21 @@ describe('a log of two runs five minutes apart', () => {
   it('loads as the newest run alone, its spine, clock, and failures', () => {
     const body = [...earlier_run, ...frames].map((frame) => JSON.stringify(frame)).join('\n')
     const history = fold_history(body, 0)
-    expect(history.frames).toEqual(frames)
+    expect(history.log.frames).toEqual(frames)
 
-    const timeline = build_timeline(history.frames)
+    const timeline = build_timeline(history.log.frames)
     expect(timeline.span_ms).toBe(SPAN_MS)
     expect(timeline.failures).toEqual([FIRST_FAIL_MS / SPAN_MS, SECOND_FAIL_MS / SPAN_MS])
-    expect_clocks_agree(history.frames)
+    expect_clocks_agree(history.log.frames)
     // The live edge of the scoped log is the session the whole fold reached.
-    expect(session_at(history.frames, timeline.count - 1)).toEqual(history.session)
+    expect(session_at(history.log.frames, timeline.count - 1)).toEqual(history.log.session)
   })
 
   it('starts a fresh timeline when the newest run arrives live', () => {
-    let log: RunLog = { session: EMPTY_SESSION, frames: [] }
+    const log = create_run_log()
     const starts: number[] = []
     for (const [index, frame] of [...earlier_run, ...frames].entries()) {
-      const next = follow_frame(log, frame)
-      if (next.started) starts.push(index)
-      log = next
+      if (log.append(frame)) starts.push(index)
     }
     expect(starts).toEqual([0, earlier_run.length])
     expect(log.frames).toEqual(frames)
@@ -132,12 +128,57 @@ describe('a log of two runs five minutes apart', () => {
   it('appends a frame that starts no run, an unreadable structure line included', () => {
     const [first] = frames
     if (first === undefined) throw new Error('the fixture has no frames')
-    const seeded = follow_frame({ session: EMPTY_SESSION, frames: [] }, first)
+    const log = create_run_log()
+    expect(log.append(first)).toBe(true)
+    const seeded = log.session
     const unreadable: ViewerFrame = { kind: 'flow_structure', structure: 'not a tree', ts: 5 }
-    const next = follow_frame(seeded, unreadable)
-    expect(next.started).toBe(false)
-    expect(next.frames).toEqual([first, unreadable])
-    expect(starts_run(seeded.session, next.session)).toBe(false)
+    expect(log.append(unreadable)).toBe(false)
+    expect(log.frames).toEqual([first, unreadable])
+    expect(log.session.structure).toBe(seeded.structure)
+  })
+})
+
+describe('replay from saved sessions', () => {
+  it('matches a fresh fold after seeks, steps and a restart, including the turn inspector', () => {
+    const log = create_run_log()
+    expect(log.at(0)).toBe(EMPTY_SESSION)
+    for (const id of ['first', 'second']) {
+      log.append({ kind: 'flow_structure', run_id: id, structure: { kind: 'step', id } })
+      for (let ts = 1; ts <= 1000; ts += 1) {
+        const kind = ts === 4 ? 'request_sent' : ts === 980 ? 'response_received' : 'cache_miss'
+        log.append({ kind, ts, run_id: id })
+      }
+      for (const index of [999, 1001, 501, 510, 0, 4, 3, -1, 980, 979, 911]) {
+        expect(log.at(index)).toEqual(session_at(log.frames, index))
+        const relevant = log.frames.slice(0, index + 1).filter((event) =>
+          ['request_sent', 'response_received'].includes(event.kind))
+        expect(log.turn_frames(index)).toEqual(relevant)
+      }
+      const request = log.turn_frames(4)
+      expect(log.turn_frames(979)).toBe(request)
+      expect(log.at(1000)).toBe(log.session)
+    }
+  })
+
+  it('only reads the gap since a saved position, then one more event per step', () => {
+    let reads = 0
+    const log = create_run_log()
+    for (let ts = 0; ts < 16_384; ts += 1) {
+      log.append({
+        kind: 'cost',
+        get ts() {
+          reads += 1
+          return ts
+        },
+      })
+    }
+    reads = 0
+    expect(log.at(16_130).state.last_ts).toBe(16_130)
+    expect(reads).toBe(2)
+    expect(log.at(16_131).state.last_ts).toBe(16_131)
+    expect(reads).toBe(3)
+    expect(log.at(16_131).state.last_ts).toBe(16_131)
+    expect(reads).toBe(3)
   })
 })
 
@@ -216,6 +257,20 @@ describe('fraction_at', () => {
 })
 
 describe('index_at_fraction', () => {
+  it('keeps the first crossing of a timestamp when events arrive out of order', () => {
+    const times = [0, 10, 30, 8, 9, 50, 49, 60]
+    const timeline = build_timeline(times.map((ts) => ({ kind: 'emit', ts })))
+    expect(timeline.times).toEqual(times)
+    expect(timeline.search_times).toEqual([0, 10, 30, 30, 30, 50, 50, 60])
+    expect(index_at_fraction(timeline, 0.5)).toBe(2)
+    expect(index_at_fraction(timeline, 0.75)).toBe(5)
+  })
+
+  it('picks the first simultaneous event and breaks ties towards the earlier one', () => {
+    const timeline = build_timeline([0, 1, 1, 4].map((ts) => ({ kind: 'emit', ts })))
+    expect(index_at_fraction(timeline, 0.25)).toBe(1)
+    expect(index_at_fraction(timeline, 0.625)).toBe(2)
+  })
   it('lands on the event nearest that moment in run time', () => {
     expect(index_at_fraction(SPARSE, 0)).toBe(0)
     expect(index_at_fraction(SPARSE, 1)).toBe(4)

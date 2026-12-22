@@ -28,6 +28,7 @@
  * socket, behind the `Host` check, with a 404 for whatever it doesn't serve.
  */
 
+import { randomUUID } from 'node:crypto'
 import { createReadStream, statSync, type Stats } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { isIPv6 } from 'node:net'
@@ -163,6 +164,8 @@ export function create_viewer_handler(config: ViewerHandlerConfig): ViewerHandle
   const { broadcaster, app_dir, trajectory_path, ingest = true, on_parse_error } = config
   const base_path = normalize_base_path(config.base_path)
   const no_follow = config.follow_links === false ? no_follow_flags() : undefined
+  // Two successive servers on one port both start numbering events at 1.
+  const stream = randomUUID()
 
   return (req, res) => {
     const method = req.method ?? 'GET'
@@ -186,11 +189,13 @@ export function create_viewer_handler(config: ViewerHandlerConfig): ViewerHandle
       return true
     }
     if (route === 'GET /api/trajectory') {
+      res.setHeader('x-fascicle-stream', stream)
       serve_trajectory(res, broadcaster, trajectory_path, no_follow)
       return true
     }
     if (route === 'GET /api/events') {
-      handle_sse(req, res, broadcaster)
+      const previous = target.searchParams.get('stream')
+      handle_sse(req, res, broadcaster, previous !== null && previous !== stream)
       return true
     }
     if (ingest && route === 'POST /api/ingest') {
@@ -585,7 +590,12 @@ function stream_file(res: ServerResponse, path: string): void {
  * so an event the history dump already carried is never delivered twice when
  * the file ran ahead of the broadcaster at dump time.
  */
-function handle_sse(req: IncomingMessage, res: ServerResponse, broadcaster: Broadcaster): void {
+function handle_sse(
+  req: IncomingMessage,
+  res: ServerResponse,
+  broadcaster: Broadcaster,
+  reset = false,
+): void {
   res.statusCode = 200
   res.setHeader('content-type', 'text/event-stream')
   res.setHeader('cache-control', 'no-store')
@@ -593,6 +603,12 @@ function handle_sse(req: IncomingMessage, res: ServerResponse, broadcaster: Broa
   // Disables response buffering in nginx so SSE frames reach the client as
   // soon as they are written instead of sitting in a proxy buffer.
   res.setHeader('x-accel-buffering', 'no')
+  // An old cursor may fall anywhere in this run, even inside the new ring.
+  // Ask for a fresh history before delivering a single line of the new run.
+  if (reset) {
+    res.end('event: reset\ndata: {}\n\n')
+    return
+  }
 
   // Node holds the response head back until something is written, so a stream
   // that opens on an empty ring buffer would sit headerless until the first

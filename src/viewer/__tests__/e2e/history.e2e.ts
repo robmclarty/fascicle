@@ -31,6 +31,29 @@ test.afterEach(async () => {
   await viewer.close()
 })
 
+test('a tab at an old cursor loads a shorter run from a replacement server', async ({ page }) => {
+  await page.goto(viewer.url)
+  await expect(page.getByTestId('status')).toHaveText('DONE')
+  await page.keyboard.press('Home')
+  await expect(page.getByTestId('status')).toHaveText('REPLAY')
+  await viewer.close()
+  viewer = await start_viewer({ host: viewer.host, port: viewer.port })
+  const post = async (event: object): Promise<void> => {
+    const res = await fetch(`${viewer.url}/api/ingest`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-ndjson' },
+      body: JSON.stringify(event),
+    })
+    expect(await res.json()).toEqual({ accepted: 1, rejected: 0 })
+  }
+  await post({ kind: 'flow_structure', run_id: 'new-run1', structure: { kind: 'step', id: 'draft' }, ts: 100 })
+  await expect(page.getByTestId('run-id')).toHaveText('new-run1', { timeout: 12_000 })
+  await expect(page.getByTestId('status')).toHaveText('LIVE')
+  await expect(page.getByTestId('node')).toHaveCount(1)
+  await post({ kind: 'span_start', span_id: 's', name: 'step', id: 'draft', ts: 101 })
+  await expect(page.getByTestId('node')).toHaveAttribute('data-status', 'active')
+})
+
 test('the finished fixture folds from the file with no live producer', async ({ page }) => {
   await page.goto(viewer.url)
 

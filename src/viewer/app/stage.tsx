@@ -1,4 +1,4 @@
-import { For, Index, Match, Show, Switch, createMemo, createSignal, type JSX } from 'solid-js'
+import { For, Index, Match, Show, Switch, createEffect, createMemo, createSignal, type JSX } from 'solid-js'
 import { TOKENS, fit_viewport, layout } from './lib/layout'
 import {
   BLOOM_RADIUS,
@@ -54,7 +54,7 @@ export type Viewport = {
 export type StageProps = {
   readonly session: Session
   readonly viewport: Viewport
-  /** The events the session folded, which the turn inspector reads its turns from. */
+  /** Requests and replies in the selected part of the run. */
   readonly events: ReadonlyArray<unknown>
   /** Writes a copied turn to the clipboard. */
   readonly copy_text: (text: string) => Promise<void>
@@ -200,6 +200,7 @@ function TurnsBadgeMark(props: {
       tabindex="0"
       aria-label={`${props.badge.label} captured`}
       aria-expanded={props.open}
+      onPointerDown={(event) => event.stopPropagation()}
       onClick={() => props.on_toggle()}
       onKeyDown={(event) => {
         if (event.key !== 'Enter') return
@@ -238,9 +239,8 @@ export function Stage(props: StageProps): JSX.Element {
       .nodes.filter((node) => node.status === 'active')
       .map((node) => node.glyph),
   )
-  const turns = createMemo(() =>
-    turns_by_node(read_turns(props.events), props.session.state.spans),
-  )
+  const captured = createMemo(() => read_turns(props.events))
+  const turns = createMemo(() => turns_by_node(captured(), props.session.state.spans))
   const [open, set_open] = createSignal<string | null>(null)
   const toggle = (id: string): void => {
     set_open(open() === id ? null : id)
@@ -257,9 +257,44 @@ export function Stage(props: StageProps): JSX.Element {
   const fit = createMemo(() =>
     fit_viewport(flow(), props.viewport.width - (drawer()?.width ?? 0), props.viewport.height),
   )
-  return (
-    <>
-      <svg class="stage" data-testid="stage" fill="none">
+  const overflow = (): boolean => fit().pan_x || fit().pan_y
+  let scroller: HTMLDivElement | undefined
+  createEffect(() => {
+    structure()
+    scroller?.scrollTo(0, 0)
+    set_open(null)
+  })
+  const start_drag: JSX.EventHandler<SVGSVGElement, PointerEvent> = (event) => {
+    if (!overflow() || event.button !== 0 || event.pointerType !== 'mouse') return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+  const drag: JSX.EventHandler<SVGSVGElement, PointerEvent> = (event) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      scroller?.scrollBy(-event.movementX, -event.movementY)
+    }
+  }
+  const stage = (
+    <div
+      ref={(element) => { scroller = element }}
+      class="stage-window"
+      role="region"
+      aria-label="Run canvas"
+      data-pan={overflow()}
+      data-tall={fit().pan_y}
+      style={{ right: `${drawer()?.width ?? 0}px` }}
+    >
+      <svg
+        class="stage"
+        data-testid="stage"
+        fill="none"
+        style={{
+          'min-width': `${Math.floor(flow().width * fit().scale)}px`,
+          'min-height': `${Math.floor(flow().height * fit().scale)}px`,
+        }}
+        onPointerDown={start_drag}
+        onPointerMove={drag}
+      >
         <defs>
           <radialGradient id="halo">
             <stop offset="0%" stop-color="#FFAC33" stop-opacity="0.5" />
@@ -499,6 +534,11 @@ export function Stage(props: StageProps): JSX.Element {
           </Index>
         </g>
       </svg>
+    </div>
+  )
+  return (
+    <>
+      {stage}
       <Show when={drawer()}>
         {(view) => (
           <TurnDrawer

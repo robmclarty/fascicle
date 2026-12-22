@@ -1,7 +1,7 @@
 import { batch, createEffect, createMemo, createSignal, type Setter } from 'solid-js'
 import { render } from 'solid-js/web'
 import { Canvas } from './canvas'
-import { CURSOR_HEADER, events_url, fold_history, read_cursor_header } from './history'
+import { CURSOR_HEADER, STREAM_HEADER, events_url, fold_history, read_cursor_header } from './history'
 import {
   INITIAL_PLAYBACK,
   chrome_hidden,
@@ -20,16 +20,14 @@ import {
 } from './lib/playback'
 import {
   build_timeline,
-  follow_frame,
+  create_run_log,
   fraction_at,
   index_at_fraction,
   next_beat,
   scrub_key,
-  session_at,
   type RunLog,
 } from './lib/timeline'
-import { EMPTY_SESSION, type Session } from './lib/scene'
-import { connect_events, type SseStatus, type ViewerFrame } from './sse'
+import { connect_events, type SseStatus } from './sse'
 import type { Viewport } from './stage'
 import './styles.css'
 
@@ -104,7 +102,7 @@ async function copy_text(text: string): Promise<void> {
 }
 
 type Feed = {
-  readonly session: Session
+  readonly log: RunLog
   readonly received_at_ms: number | null
 }
 
@@ -113,9 +111,8 @@ function main(): void {
   const root = document.querySelector('#root')
   if (root === null) throw new Error('viewer app: #root is missing from index.html')
 
-  const [frames, set_frames] = createSignal<ReadonlyArray<ViewerFrame>>([])
   const [feed, set_feed] = createSignal<Feed>({
-    session: EMPTY_SESSION,
+    log: create_run_log(),
     received_at_ms: null,
   })
   const [status, set_status] = createSignal<SseStatus>('connecting')
@@ -128,15 +125,13 @@ function main(): void {
   const [last_activity_ms, set_last_activity_ms] = createSignal(performance.now())
   window.addEventListener('resize', () => set_viewport(current_viewport()))
 
-  const timeline = createMemo(() => build_timeline(frames()))
+  const timeline = createMemo(() => build_timeline(feed().log.frames))
   const following = createMemo(() => held() === null)
   const index = createMemo(() => held() ?? Math.max(0, timeline().count - 1))
-  const session = createMemo(() =>
-    held() === null ? feed().session : session_at(frames(), index()),
-  )
+  const session = createMemo(() => feed().log.at(index()))
   const received_at_ms = createMemo(() => (held() === null ? feed().received_at_ms : null))
   // The turn inspector reads the same prefix the selected session folded.
-  const events = createMemo(() => (held() === null ? frames() : frames().slice(0, index() + 1)))
+  const events = createMemo(() => feed().log.turn_frames(index()))
 
   const plan = createMemo(() => plan_for(timeline().times, playback()))
   const play_position = createMemo(() => {
@@ -261,11 +256,10 @@ function main(): void {
     root,
   )
 
-  void follow_run({ set_frames, set_feed, set_status, on_new_run: return_to_live })
+  void follow_run({ set_feed, set_status, on_new_run: return_to_live })
 }
 
 type FollowSinks = {
-  readonly set_frames: Setter<ReadonlyArray<ViewerFrame>>
   readonly set_feed: Setter<Feed>
   readonly set_status: Setter<SseStatus>
   /** A new run started live, so a scrub held in the old one has nothing left. */
@@ -275,46 +269,42 @@ type FollowSinks = {
 /**
  * Fold the full run history, then follow the live tail from its edge.
  *
- * History arrives once over `/api/trajectory` (the whole file, or the ring when
- * the server is ingest-fed), so a finished `.jsonl` opened with no live producer
- * renders complete from the first paint. The frame log is seeded from the
- * newest run's frames that history folded, and each SSE frame joins it through
- * `follow_frame`, which starts the log over when a new run begins, so a scrub
- * of either a loaded or a live run refolds the exact events that produced the
- * canvas. SSE resumes past the history cursor, which is what keeps the fold
- * from double-counting the events both transports would otherwise carry. A
- * transport error just starts empty and lets SSE carry the run from here: a
- * localhost dev tool has nothing to retry against.
+ * A new server on the same port has its own event ids. On a reset we
+ * replace the whole log, even when the new history is empty. If the
+ * viewer is still down we keep the last picture until history arrives.
  */
 async function follow_run(sinks: FollowSinks): Promise<void> {
-  let cursor = 0
-  let log: RunLog = { session: EMPTY_SESSION, frames: [] }
+  const retry = (): void => {
+    sinks.set_status('offline')
+    window.setTimeout(() => { void follow_run(sinks) }, 1000)
+  }
+  let res: Response
+  let body: string
   try {
     // Relative, like events_url, so the canvas works under any path.
-    const res = await fetch('api/trajectory')
-    const history = fold_history(await res.text(), read_cursor_header(res.headers.get(CURSOR_HEADER)))
-    cursor = history.cursor
-    if (history.count > 0) {
-      log = { session: history.session, frames: history.frames }
-      sinks.set_frames(log.frames)
-      sinks.set_feed({ session: log.session, received_at_ms: performance.now() })
-    }
+    res = await fetch('api/trajectory')
+    if (!res.ok) return retry()
+    body = await res.text()
   } catch {
-    // No history folded; SSE carries the run from the plain stream.
+    return retry()
   }
+  const { log, cursor, count } = fold_history(body, read_cursor_header(res.headers.get(CURSOR_HEADER)))
+  batch(() => {
+    sinks.on_new_run()
+    sinks.set_feed({ log, received_at_ms: count > 0 ? performance.now() : null })
+  })
 
   connect_events({
-    url: events_url(cursor),
+    url: events_url(cursor, res.headers.get(STREAM_HEADER)),
     open: (url) => new EventSource(url),
     on_status: sinks.set_status,
+    on_reset: retry,
     // One batch, so the header and the scrubber never draw a frame apart.
     on_frame: (frame) => {
-      const next = follow_frame(log, frame)
-      log = next
+      const started = log.append(frame)
       batch(() => {
-        if (next.started) sinks.on_new_run()
-        sinks.set_frames(next.frames)
-        sinks.set_feed({ session: next.session, received_at_ms: performance.now() })
+        if (started) sinks.on_new_run()
+        sinks.set_feed({ log, received_at_ms: performance.now() })
       })
     },
   })

@@ -33,6 +33,8 @@ function make_source(): FakeSource {
   const listeners = new Map<string, Array<(event: { data: string }) => void>>()
   let closed = false
   return {
+    CLOSED: 2,
+    get readyState() { return closed ? 2 : 0 },
     addEventListener: (type, listener) => {
       const bucket = listeners.get(type) ?? []
       bucket.push(listener)
@@ -53,6 +55,7 @@ type Harness = {
   readonly frames: ViewerFrame[]
   readonly statuses: SseStatus[]
   readonly urls: string[]
+  readonly resets: number[]
   readonly connection: ReturnType<typeof connect_events>
 }
 
@@ -62,6 +65,7 @@ function connect(url = '/api/events'): Harness {
   const frames: ViewerFrame[] = []
   const statuses: SseStatus[] = []
   const urls: string[] = []
+  const resets: number[] = []
   const connection = connect_events({
     url,
     open: (opened) => {
@@ -70,8 +74,9 @@ function connect(url = '/api/events'): Harness {
     },
     on_frame: (frame) => frames.push(frame),
     on_status: (status) => statuses.push(status),
+    on_reset: () => { resets.push(1) },
   })
-  return { source, frames, statuses, urls, connection }
+  return { source, frames, statuses, urls, connection, resets }
 }
 
 describe('parse_frame', () => {
@@ -121,6 +126,23 @@ describe('connect_events', () => {
     expect(h.statuses).toEqual(['connecting', 'live'])
     h.source.fire('error')
     expect(h.statuses).toEqual(['connecting', 'live', 'offline'])
+    expect(h.resets).toEqual([])
+  })
+
+  it('closes a stream whose cursor expired before requesting a new history', () => {
+    const h = connect()
+    h.source.fire('reset', '{}')
+    expect(h.source.closed()).toBe(true)
+    expect(h.resets).toEqual([1])
+    expect(h.frames).toEqual([])
+  })
+
+  it('asks for another connection if the browser stops retrying', () => {
+    const h = connect()
+    h.source.close()
+    h.source.fire('error')
+    expect(h.resets).toEqual([1])
+    expect(h.statuses.at(-1)).toBe('offline')
   })
 
   it('goes offline on the server close frame', () => {

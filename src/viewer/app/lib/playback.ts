@@ -36,6 +36,8 @@
  * construction, and that precondition is assumed rather than re-checked.
  */
 
+import { first_matching } from './search.js'
+
 export type PlaySpeed = 1 | 2 | 3
 
 /**
@@ -139,11 +141,7 @@ export function position_at(
   if (elapsed >= wall_total_ms) {
     return { index: count - 1, t_plus_ms: times[count - 1] ?? 0, done: true }
   }
-  let index = 0
-  for (let i = 1; i < count; i += 1) {
-    if ((wall_times[i] ?? 0) > elapsed) break
-    index = i
-  }
+  const index = first_matching(wall_times, (time) => time > elapsed) - 1
   const wall_here = wall_times[index] ?? 0
   const wall_next = wall_times[index + 1] ?? wall_total_ms
   const here = times[index] ?? 0

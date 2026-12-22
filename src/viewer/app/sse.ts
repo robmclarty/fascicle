@@ -23,6 +23,8 @@ export type ViewerFrame = Readonly<Record<string, unknown>> & {
 export type EventSourceLike = {
   readonly addEventListener: (type: string, listener: (event: { data: string }) => void) => void
   readonly close: () => void
+  readonly readyState: number
+  readonly CLOSED: number
 }
 
 export type ConnectOptions = {
@@ -30,6 +32,7 @@ export type ConnectOptions = {
   readonly open: (url: string) => EventSourceLike
   readonly on_frame: (frame: ViewerFrame) => void
   readonly on_status: (status: SseStatus) => void
+  readonly on_reset: () => void
 }
 
 export type SseStatus = 'connecting' | 'live' | 'offline'
@@ -83,6 +86,10 @@ export function connect_events(options: ConnectOptions): SseConnection {
     const frame = parse_frame(event.data)
     if (frame !== null) on_frame(frame)
   })
+  source.addEventListener('reset', () => {
+    source.close()
+    options.on_reset()
+  })
   // A server shutdown arrives as `error` on the dropped socket. The server
   // also writes a `close` frame as it tears a stream down, but only after the
   // socket is gone, so that frame does not reach the browser in practice.
@@ -92,6 +99,8 @@ export function connect_events(options: ConnectOptions): SseConnection {
   })
   source.addEventListener('error', () => {
     on_status('offline')
+    // Some connection failures stop EventSource from trying again.
+    if (source.readyState === source.CLOSED) options.on_reset()
   })
 
   return { close: () => { source.close() } }
