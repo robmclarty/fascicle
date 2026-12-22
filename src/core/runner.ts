@@ -24,7 +24,7 @@ import { randomUUID } from 'node:crypto'
 import { create_cleanup_registry } from './cleanup.js'
 import { describe } from './describe.js'
 import { resolve_display_name } from './display_name.js'
-import { aborted_error, duplicate_suspend_id_error, suspended_error } from './errors.js'
+import { aborted_error, duplicate_suspend_id_error, is_abort, suspended_error } from './errors.js'
 import { create_streaming_channel, STREAMING_HIGH_WATER_MARK } from './streaming.js'
 import { check_suspend_ids, same_input_as } from './suspend_ids.js'
 import { failure_meta } from '#policy'
@@ -514,13 +514,7 @@ function start_run<i, o>(
         const reason = controller.signal.reason
         if (reason instanceof aborted_error) thrown = reason
       }
-      // A caller may abort with a plain-Error cause, which surfaces verbatim
-      // rather than as aborted_error; identity with the signal reason is what
-      // marks that ending as a cancellation rather than a failure.
-      const was_aborted =
-        thrown instanceof aborted_error ||
-        (controller.signal.aborted && thrown === controller.signal.reason)
-      terminal = run_end_event(thrown, was_aborted)
+      terminal = run_end_event(thrown, is_abort(thrown, controller.signal))
       throw thrown
     } finally {
       try {

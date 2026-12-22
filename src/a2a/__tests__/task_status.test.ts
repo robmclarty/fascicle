@@ -207,4 +207,10 @@ describe('status_for', () => {
   it('has no status for a run that is still being driven', () => {
     expect(rest_status({ kind: 'running' })).toBeUndefined()
   })
+
+  it('leaves an interrupted task WORKING without asking the client for input', () => {
+    const status = rest_status({ kind: 'interrupted' })
+    expect(status?.state).toBe(STATE.TASK_STATE_WORKING)
+    expect(status?.message).toBeUndefined()
+  })
 })

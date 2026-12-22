@@ -5,6 +5,12 @@ import { constants, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { sqlite_store } from '#adapters'
+import { checkpoint, durable, sequence, step } from '#core'
+import { a2a_agent } from '../../a2a_agent.js'
+import { sqlite_task_store } from '../../sqlite_task_store.js'
+import { CARD } from '../support/flows.js'
+import { artifact_texts, get_task, state_of } from '../support/rpc.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const child_script = join(here, 'child-harness.ts')
@@ -85,6 +91,31 @@ function send_message(url: string, text: string, return_immediately: boolean): P
   })
 }
 
+/** Pick up the child's task in a new process with no access to its memory. */
+async function resume_task(path: string, task_id: string): Promise<void> {
+  const store = sqlite_store({ path })
+  const task_store = sqlite_task_store({ path })
+  const runs = durable({ store })
+  const draft = checkpoint(step('draft', (_: string): string => {
+    throw new Error('The first process already saved the draft.')
+  }), { key: 'draft' })
+  const flow = sequence([draft, step('harness', (text: string) => `finished: ${text}`)])
+  const agent = await a2a_agent({ flow, card: CARD, runs, task_store })
+  try {
+    expect(state_of(await get_task(agent, task_id))).toBe('TASK_STATE_WORKING')
+    expect(await runs.get(task_id)).toEqual({ kind: 'running', run_id: task_id })
+    await agent.resume(task_id, {})
+    const task = await get_task(agent, task_id)
+    expect(state_of(task)).toBe('TASK_STATE_COMPLETED')
+    expect(artifact_texts(task)).toEqual(['finished: stall'])
+    expect(await runs.get(task_id)).toBeUndefined()
+  } finally {
+    await agent.close()
+    task_store.close()
+    store.close()
+  }
+}
+
 describe('serve_a2a (spawned)', () => {
   let marker_dir = ''
 
@@ -97,7 +128,7 @@ describe('serve_a2a (spawned)', () => {
   })
 
   it.each(['SIGTERM', 'SIGINT'] as const)(
-    'serves on localhost, then on %s aborts the drive in flight, disposes the engine, and exits with the signal code',
+    'on %s stops the drive, disposes the engine and leaves the task for the next process',
     async (signal) => {
       const port = await free_port()
       const agent = spawn_agent(marker_dir, port)
@@ -114,6 +145,7 @@ describe('serve_a2a (spawned)', () => {
 
       const started = await send_message(url, 'stall', true)
       expect(started.status).toBe(200)
+      const { result: { task } } = await started.json() as { result: { task: { id: string } } }
       await wait_for_marker(join(marker_dir, 'ready'), 20_000)
 
       agent.kill(signal)
@@ -121,6 +153,8 @@ describe('serve_a2a (spawned)', () => {
       expect(result, `stderr:\n${agent.stderr()}`).toEqual({ code: 128 + constants.signals[signal], signal: null })
       expect(await readFile(join(marker_dir, 'aborted'), 'utf8')).toBe('the agent closed while the task was running')
       expect(agent.stderr()).toContain('harness: engine disposed\n')
+      expect(agent.stderr()).not.toContain('a2a_agent: task')
+      await resume_task(join(marker_dir, 'agent.db'), task.id)
     },
     30_000,
   )

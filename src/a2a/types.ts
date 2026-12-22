@@ -208,7 +208,10 @@ export type A2aResumeOptions = {
 export type A2aAgent = {
   /** The agent card and JSON-RPC, as a web fetch handler. */
   readonly fetch: (request: Request) => Promise<Response>
-  /** Hands an outside event to a task's run and records what follows. */
+  /**
+   * Hands an outside event to a task's run and records what follows. Pass
+   * `{}` to pick up a task that another agent left behind when it closed.
+   */
   readonly resume: (
     task_id: string,
     resume_data: Readonly<Record<string, unknown>>,
@@ -217,7 +220,11 @@ export type A2aAgent = {
   /** The SDK's handler, for a caller who mounts the REST or gRPC binding itself. */
   readonly request_handler: A2ARequestHandler
   readonly card: AgentCard
-  /** Aborts every drive and waits for each one to settle. The stores stay open. */
+  /**
+   * Aborts every drive and waits for each one to settle. If you supplied
+   * both `runs` and `task_store`, a task that the shutdown interrupts stays
+   * `WORKING` for the next agent. The stores stay open.
+   */
   readonly close: () => Promise<void>
 }
 

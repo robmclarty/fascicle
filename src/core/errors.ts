@@ -218,6 +218,17 @@ export class aborted_error extends Error {
 }
 
 /**
+ * Whether a drive stopped on an abort. A step can throw the signal's
+ * reason directly. A Node timer throws an `AbortError` that keeps that
+ * reason as its cause, so an abort from another timer stays a failure.
+ */
+export function is_abort(err: unknown, signal: AbortSignal): boolean {
+  if (err instanceof aborted_error) return true
+  if (!signal.aborted) return false
+  return err === signal.reason || (err instanceof Error && err.name === 'AbortError' && err.cause === signal.reason)
+}
+
+/**
  * A composer must let the driver handle a pause, cancellation, refused
  * answer or unreadable approval. A backup could otherwise finish a run
  * that still needs the caller's attention.

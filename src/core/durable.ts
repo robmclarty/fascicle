@@ -59,6 +59,7 @@ import { has_chosen_id } from './node_label.js'
 import {
   aborted_error,
   flow_changed_error,
+  is_abort,
   resume_validation_error,
   run_not_found_error,
 } from './errors.js'
@@ -101,7 +102,15 @@ export type DurableConfig = {
  * The `run` options a drive passes through. The driver owns the checkpoint
  * store and the resume data, so it leaves those two out.
  */
-export type DurableRunOptions = Omit<RunOptions, 'checkpoint_store' | 'resume_data'>
+export type DurableRunOptions = Omit<RunOptions, 'checkpoint_store' | 'resume_data'> & {
+  /**
+   * How to record a drive that the caller's `abort` signal interrupts.
+   * The default is `'fail'`. With `'preserve'`, the call still rejects but
+   * the run stays `running`, as it would if the worker had exited mid-step.
+   * A new worker can call `resume` with no new data.
+   */
+  readonly on_abort?: 'fail' | 'preserve'
+}
 
 export type DurableOutcome<o> =
   | { readonly kind: 'done'; readonly run_id: string; readonly output: o }
@@ -613,16 +622,19 @@ function after_outcome<o>(record: RunRecord, outcome: RunOutcome<o>): RunRecord 
 /**
  * The record after a drive threw. A resume the gate refused is dropped, and
  * the run goes back to waiting at that gate, so one bad event can't wedge the
- * run. Anything else marks the run failed until the next event drives it
- * again.
+ * run. A worker that's shutting down can leave its run for another worker.
+ * Any other error marks the run failed until the next event drives it again.
  */
-function after_failure(record: RunRecord, err: unknown): RunRecord {
+function after_failure(record: RunRecord, err: unknown, options: DurableRunOptions): RunRecord {
   const gate = record.suspended
   if (err instanceof resume_validation_error && gate !== null && err.suspend_id === gate.id) {
     const resume_data = Object.fromEntries(
       Object.entries(record.resume_data).filter(([id]) => id !== gate.id),
     )
     return { ...record, status: 'suspended', suspended: gate, resume_data }
+  }
+  if (options.on_abort === 'preserve' && options.abort?.aborted && is_abort(err, options.abort)) {
+    return { ...record, status: 'running', error: '' }
   }
   return { ...record, status: 'failed', error: err instanceof Error ? err.message : String(err) }
 }
@@ -661,7 +673,7 @@ async function drive_once<i, o>(
     // A lost lease fails the save's own check, so a drive that lost its run
     // writes nothing here.
     await values.finish()
-    await save(drive.scope, lease, after_failure(record, err)).catch(() => {})
+    await save(drive.scope, lease, after_failure(record, err, drive.options)).catch(() => {})
     throw err
   }
   const saved = await values.finish(outcome.kind === 'suspended' ? outcome.id : undefined)

@@ -47,7 +47,7 @@ console.log(`listening at ${server.url}`)
 
 The server answers two things. A `GET` of `/.well-known/agent-card.json` returns the card, which is how a client discovers the agent, and a `POST` to `/` takes JSON-RPC, which is the one A2A binding this module serves. `card.url` is the address that clients reach the agent at. You state it because a server behind a proxy can't work it out for itself.
 
-The server binds to `127.0.0.1` unless `host` says otherwise, so reaching the network is a decision that someone makes. It serves until you call `close`, and a SIGTERM or SIGINT does the same and then exits with the signal's code. Closing stops new connections, aborts every task that's running, and disposes the `engine` you gave it.
+The server binds to `127.0.0.1` unless `host` says otherwise, so reaching the network is a decision that someone makes. It serves until you call `close`, and a SIGTERM or SIGINT does the same and then exits with the signal's code. Closing stops new connections, aborts each drive that's running, and disposes the `engine` you gave it. A task that you keep in [both stores](#keeping-tasks-past-a-restart) can outlive the drive.
 
 The flow takes the message's text, since `to_input` defaults to `turn.text`. A flow that takes anything else needs a `to_input`, and the turn it's handed has more to offer:
 
@@ -84,6 +84,7 @@ Where the run comes to rest decides the task's state:
 | stops at a gate that the client answers | `INPUT_REQUIRED`, with the gate's question as the status message |
 | stops at a gate that something else answers | `WORKING`, with a status message that names the gate |
 | refuses the client's answer | `INPUT_REQUIRED` again, with the schema's issues as the status message |
+| stops because the agent closed and you supplied both stores | `WORKING` until another agent resumes it |
 | throws | `FAILED`, with a line that says the task failed |
 | is canceled | `CANCELED` |
 
@@ -194,18 +195,23 @@ import { sqlite_store } from 'fascicle/adapters'
 
 const path = './agent.db'
 
-await serve_a2a({
+const server = await serve_a2a({
   flow: step('echo', (text: string) => `you said: ${text}`),
   card: { name: 'echo', description: 'Says back what it was sent.', url: 'http://127.0.0.1:41241/', skills: [] },
   port: 41241,
   runs: durable({ store: sqlite_store({ path }) }),
   task_store: sqlite_task_store({ path }),
 })
+console.log(`listening at ${server.url}`)
 ```
 
 `sqlite_task_store` takes a `path` (a file, or `':memory:'`) and an optional `timeout_ms`, which is how long a write waits for another connection's lock before it gives up. It defaults to 5000 milliseconds, and a busy file that several agents share may want more.
 
 Keep both or neither. A durable run store beside a task store in memory answers `TaskNotFoundError` after a restart, for runs that still exist.
+
+Suppose you shut down the server while it's publishing a draft that someone just approved. If you supplied both `runs` and `task_store`, a task that the shutdown interrupts stays `WORKING`. Keep its id. Once the new server has opened the same stores, call `await server.resume(task_id, {})` on it. The empty object means you have no new answers. The run already has the approval, along with any work that a `checkpoint` saved. A step that was halfway through can run again, so give a service that publishes the draft a key it can use to recognize a second request.
+
+The new server waits for you to call `resume`. A client that sends another message to a `WORKING` task still gets `UnsupportedOperationError`. If the task belongs to a caller that you authenticated, pass `{ user }` as the third argument to `resume`. A task that was waiting at a gate when the server closed still waits for its answer. A task that the client canceled stays `CANCELED`.
 
 The two stores can't share a transaction, so the runs are the source of truth. Whenever the agent loads a task that hasn't ended, it reads the task's run and brings the record up to date. That keeps `GetTask` honest when something else drove the run, and it repairs a record that a crash left behind between the two writes.
 
@@ -263,7 +269,9 @@ const response = await agent.fetch(new Request('https://agents.example.com/.well
 console.log(response.status)
 ```
 
-`agent.fetch` is a web handler from a `Request` to a `Response`, so the agent runs under whatever framework you already have, and `rpc_path` moves JSON-RPC off the root. `agent.request_handler` is the SDK's own handler, for mounting the REST or gRPC binding with the SDK's helpers. `agent.close` aborts every drive and waits for each to settle, and it leaves the stores to you, since you opened them. A task that was running when the agent closed ends `FAILED`, and an agent with no `trajectory` writes one line for it to stderr, without a stack, while a task that waits at a gate is untouched and takes its answer after a restart. A closed agent answers 503 to everything.
+`agent.fetch` is a web handler from a `Request` to a `Response`, so the agent runs under whatever framework you already have, and `rpc_path` moves JSON-RPC off the root. `agent.request_handler` is the SDK's own handler, for mounting the REST or gRPC binding with the SDK's helpers.
+
+`agent.close` aborts every drive and waits for each to settle. It leaves the stores to you, since you opened them. If you left either store to the agent, a task that the shutdown interrupts ends `FAILED`. If you supplied both, [another agent can pick it up](#keeping-tasks-past-a-restart). A closed agent answers 503 to every HTTP request.
 
 ## Calling a Remote Agent
 

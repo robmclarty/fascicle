@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { checkpoint } from '../checkpoint.js'
@@ -200,6 +201,68 @@ describe('durable: a run from start to finish', () => {
       'caller gave up',
     )
     expect(await runs.get('r')).toEqual({ kind: 'failed', run_id: 'r', error: 'caller gave up' })
+  })
+
+  it('preserves a drive interrupted by its caller and releases the lease for the next worker', async () => {
+    const store = memory_store()
+    const runs = durable({ store })
+    const stop = new Error('host shutting down')
+    const flow = step('echo', (text: string) => text)
+    const options = { ...QUIET, abort: AbortSignal.abort(stop), on_abort: 'preserve' } as const
+    await expect(runs.start('r', flow, 'hello', options)).rejects.toBe(stop)
+    expect(await runs.get('r')).toEqual({ kind: 'running', run_id: 'r' })
+    await expect(durable({ store }).resume('r', flow, {}, QUIET)).resolves.toEqual({
+      kind: 'done', run_id: 'r', output: 'hello',
+    })
+  })
+
+  it('still records a step failure when the caller asked to preserve an interrupted drive', async () => {
+    const runs = durable({ store: memory_store() })
+    const flow = step('stop', () => {
+      throw new aborted_error('the step stopped')
+    })
+    const options = { ...QUIET, abort: new AbortController().signal, on_abort: 'preserve' } as const
+    await expect(runs.start('r', flow, null, options)).rejects.toThrow('the step stopped')
+    expect(await runs.get('r')).toEqual({ kind: 'failed', run_id: 'r', error: 'the step stopped' })
+  })
+
+  it.each([undefined, new Error('shutdown')])('preserves a timer that the caller aborted with %s', async (reason) => {
+    const runs = durable({ store: memory_store() })
+    const controller = new AbortController()
+    const { logger, events } = recording_logger()
+    const flow = step('timer', (_: null, ctx) => {
+      const timer = wait(10_000, 'finished', { signal: ctx.abort })
+      controller.abort(reason)
+      return timer
+    })
+    const started = runs.start('r', flow, null, {
+      ...QUIET, abort: controller.signal, on_abort: 'preserve', trajectory: logger,
+    })
+    const error: unknown = await started.catch((err: unknown) => err)
+    expect(error).toMatchObject({ name: 'AbortError', cause: controller.signal.reason })
+    expect(events.at(-1)).toMatchObject({ kind: 'run_end', status: 'aborted' })
+    expect(await runs.get('r')).toEqual({ kind: 'running', run_id: 'r' })
+  })
+
+  it('keeps a wrapped abort distinct from a step failure that races the signal', async () => {
+    const runs = durable({ store: memory_store() })
+    const stop = new Error('stop')
+    const wrapped = new aborted_error('turn interrupted', { reason: stop })
+    const failure = new Error('write failed', { cause: stop })
+    const other = new Error('another signal', { cause: new Error('stop') })
+    other.name = 'AbortError'
+    for (const err of [wrapped, failure, other]) {
+      const controller = new AbortController()
+      const flow = step('work', () => {
+        controller.abort(stop)
+        throw err
+      })
+      const started = runs.start(err.message, flow, null, { ...QUIET, abort: controller.signal, on_abort: 'preserve' })
+      await expect(started).rejects.toBe(err)
+    }
+    expect(await runs.get(wrapped.message)).toMatchObject({ kind: 'running' })
+    expect(await runs.get(failure.message)).toMatchObject({ kind: 'failed', error: failure.message })
+    expect(await runs.get(other.message)).toMatchObject({ kind: 'failed', error: other.message })
   })
 })
 

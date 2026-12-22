@@ -32,6 +32,7 @@ export type Rest =
   | { readonly kind: 'refused'; readonly gate: string; readonly issues: ReadonlyArray<SchemaIssue> }
   | { readonly kind: 'failed'; readonly error: unknown }
   | { readonly kind: 'canceled' }
+  | { readonly kind: 'interrupted' }
   | { readonly kind: 'running' }
 
 /**
@@ -191,6 +192,8 @@ export function status_for(wire: Wire, hooks: StatusHooks, ids: TaskIds, rest: R
       return status_of(state.TASK_STATE_FAILED, agent_message(wire, ids, [text_part(hooks.to_failure(rest.error))]))
     case 'canceled':
       return status_of(state.TASK_STATE_CANCELED, agent_message(wire, ids, [text_part('The task was canceled.')]))
+    case 'interrupted':
+      return status_of(state.TASK_STATE_WORKING)
     default:
       return undefined
   }

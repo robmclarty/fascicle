@@ -93,6 +93,22 @@ three outcomes:
 Both take the same options as `run`, apart from `checkpoint_store` and
 `resume_data`, which the driver owns.
 
+## When a Worker Shuts Down
+
+A drive that you stop with an `abort` signal normally leaves the run
+`failed`. That's a problem for a host that treats a failure as final.
+For example, [an A2A agent](./a2a.md#keeping-tasks-past-a-restart) deletes
+the run as soon as its task fails.
+
+If you want another worker to take over, pass
+`{ abort: controller.signal, on_abort: 'preserve' }` as the fourth argument
+to `start` or `resume`. When the signal interrupts the drive, the call still
+rejects and the worker gives up its lease. The run stays `running`, just as
+it would if the process had died. The next worker can call
+`await runs.resume(run_id, flow, {})` to replay the flow with the answers
+and checkpoints that the first worker saved. A step that throws on its own
+still leaves the run `failed`.
+
 ## What the Driver Handles for You
 
 Here's what the driver takes care of so that your handlers don't have to:

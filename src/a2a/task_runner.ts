@@ -154,13 +154,16 @@ function drive_logger(on_event: (event: TrajectoryEvent) => void, sink: Trajecto
 }
 
 /**
- * A gate's refusal of its answer, read from the error a drive threw, or
- * `undefined` for any other error. `durable` has already put the run back at
- * the gate by the time the error surfaces.
+ * Where a drive that threw left its task. A gate that refused an answer
+ * still waits for one. A shutdown can leave the run for another agent.
+ * An explicit cancel takes precedence once the drive settles.
  */
-function refusal_of(err: unknown): Rest | undefined {
-  if (!(err instanceof resume_validation_error) || err.suspend_id === undefined) return undefined
-  return { kind: 'refused', gate: err.suspend_id, issues: err.issues }
+function after_error(err: unknown, hold: Hold, can_resume: boolean): Rest {
+  if (err instanceof resume_validation_error && err.suspend_id !== undefined) {
+    return { kind: 'refused', gate: err.suspend_id, issues: err.issues }
+  }
+  if (can_resume && hold.abort.signal.aborted && err instanceof aborted_error) return { kind: 'interrupted' }
+  return { kind: 'failed', error: err }
 }
 
 /**
@@ -209,12 +212,14 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
   const state = sdk.wire.TaskState
   const store: TaskStore = records.store
   const cancel_poll_ms = config.cancel_poll_ms ?? DEFAULT_CANCEL_POLL_MS
+  // Another agent needs both stores to pick up an interrupted task.
+  const can_resume = config.runs !== undefined && config.task_store !== undefined
+  const on_abort = can_resume ? 'preserve' : 'fail'
 
   let shutting_down = false
 
-  // Tell the server side why a drive failed, whatever the caller is told. A
-  // drive that `close` aborted says so in one line on stderr, since the stack
-  // of a shutdown that the operator asked for points at nothing.
+  // Tell the server side why a drive failed, whatever the caller is told.
+  // A shutdown with no way to resume needs only one line on stderr.
   const report_failure = (ids: TaskIds, err: unknown, hold: Hold): void => {
     const event = failure_event(ids, err)
     if (config.trajectory !== undefined) {
@@ -324,11 +329,12 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
         record_chunks: true,
         trajectory: logger,
         abort: hold.abort.signal,
+        on_abort,
         install_signal_handlers: false,
       })
       if (outcome.kind !== 'busy') rest = outcome
     } catch (err) {
-      rest = refusal_of(err) ?? { kind: 'failed', error: err }
+      rest = after_error(err, hold, can_resume)
     } finally {
       unwatch()
     }

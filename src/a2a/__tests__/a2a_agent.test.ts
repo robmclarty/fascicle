@@ -36,7 +36,7 @@ const dirs: string[] = []
 const closers: Array<() => void> = []
 
 afterEach(async () => {
-  // Closing fails whatever is still running, and each failure is reported on stderr.
+  // Keep reports from agents with private stores off the test run's stderr.
   vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
   await Promise.all(agents.splice(0).map((agent) => agent.close()))
   vi.restoreAllMocks()
@@ -190,7 +190,7 @@ describe('a2a_agent: a task that fails', () => {
     const flow = step('boom', (): string => {
       throw new Error('postgres://admin:hunter2@db.internal refused the connection')
     })
-    const agent = await agent_for({ flow, card: CARD, runs })
+    const agent = await agent_for({ flow, card: CARD, runs, task_store: new InMemoryTaskStore() })
 
     const task = await send(agent, 'go')
 
@@ -797,7 +797,7 @@ describe('a2a_agent: cancel', () => {
   it('aborts a running task, which ends CANCELED once the flow has seen the abort, and deletes the run', async () => {
     const runs = fresh_runs()
     const { flow, latch } = latched()
-    const agent = await agent_for({ flow, card: CARD, runs })
+    const agent = await agent_for({ flow, card: CARD, runs, task_store: new InMemoryTaskStore() })
     const started = await call(agent, 'SendMessage', {
       message: user_message('go'),
       configuration: { returnImmediately: true },
@@ -1169,10 +1169,41 @@ describe('a2a_agent: context history', () => {
 })
 
 describe('a2a_agent: close', () => {
-  it('aborts every drive, waits for each to settle, and answers 503 afterwards', async () => {
+  it('keeps an answer a drive took up before shutdown and finishes with it on the next agent', async () => {
+    const { flow: work, latch } = latched()
+    const { events, trajectory } = sink()
+    const runs = fresh_runs()
+    const config = {
+      flow: sequence([approval('ci'), work]),
+      card: CARD,
+      runs,
+      task_store: new InMemoryTaskStore(),
+      trajectory,
+    }
+    const first = await agent_for(config)
+    const task_id = id_of(await send(first, 'build'))
+    const resumed = first.resume(task_id, { ci: { approved: true } })
+    await latch.started
+    await first.close()
+    await resumed
+
+    expect(events.filter((event) => event.kind === 'a2a_task_failed')).toEqual([])
+    const second = await agent_for(config)
+    expect(state_of(await get_task(second, task_id))).toBe('TASK_STATE_WORKING')
+    latch.open('published')
+    await second.resume(task_id, {})
+    const done = await get_task(second, task_id)
+    expect(state_of(done)).toBe('TASK_STATE_COMPLETED')
+    expect(artifact_texts(done)).toEqual(['build [approved]: published'])
+    expect(await runs.get(task_id)).toBeUndefined()
+  })
+
+  it.each(['neither', 'runs', 'task_store'])('fails interrupted tasks and answers 503 when given %s', async (provided) => {
     const written = stderr_lines()
     const { flow, latch } = latched()
-    const agent = await a2a_agent({ flow, card: CARD })
+    const runs = provided === 'runs' ? fresh_runs() : undefined
+    const task_store = provided === 'task_store' ? new InMemoryTaskStore() : undefined
+    const agent = await a2a_agent({ flow, card: CARD, runs, task_store })
     const started = await call(agent, 'SendMessage', {
       message: user_message('go'),
       configuration: { returnImmediately: true },
@@ -1184,6 +1215,11 @@ describe('a2a_agent: close', () => {
 
     expect(written).toHaveLength(1)
     expect(written[0]).toBe(`a2a_agent: task ${task_id} failed: the agent closed while the task was running\n`)
+    expect(await runs?.get(task_id)).toBeUndefined()
+    if (task_store !== undefined) {
+      const next = await agent_for({ flow, card: CARD, task_store })
+      expect(state_of(await get_task(next, task_id))).toBe('TASK_STATE_FAILED')
+    }
 
     expect(latch.aborted()).toMatchObject({
       kind: 'aborted_error',
