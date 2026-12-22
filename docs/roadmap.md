@@ -7,7 +7,7 @@ upgrade on purpose.
 
 ## Shipped
 
-The published surface as of v0.20.3, with the changes of v0.20.2 and v0.20.3 listed at the end:
+Here's what you can use in v0.23.0. The [changelog](../CHANGELOG.md) lists the changes in each release.
 
 - **Composition.** 23 primitives over a single `Step<i, o>` value type. You get
   the `chain` spine (`.step` / `.stage` / `.output`), `model_step` as the default
@@ -180,27 +180,37 @@ The published surface as of v0.20.3, with the changes of v0.20.2 and v0.20.3 lis
   `checkpoint_store_conformance` checks that a store you wrote
   keeps the `CheckpointStore` contract, with scopes, claims, and the
   compare-and-set included.
-- **Small changes in v0.20.2.** The five HTTP providers (`anthropic`,
-  `openai`, `openrouter`, `ollama`, `lmstudio`) take an optional `fetch` in
-  their config, so you can read a response header or fake a response in a test
-  (see [providers.md](./providers.md#fetch-reading-a-responses-headers)).
-  `openai` and `lmstudio` on the native transport pass a server's flat
-  `reasoning` delta to `on_chunk`. A `provider_error` from a stream that fails
-  midway carries the server's own words as `provider_message`. The repo gained a
-  `lookouts` check slot and a `mise.toml` that pins Node 24, and both are for
-  people who work on Fascicle itself.
-- **Tooling in v0.20.3.** The dev tools (checkride, oxlint, fallow) moved to
-  their current releases. Nothing in the published package changed.
+- **Provider controls.** You can send an image through any of the five native
+  transports. If you're asking for a JSON object and you haven't supplied
+  tools, the engine sends the schema to the provider when the model and
+  schema allow it. The engine checks the answer either way.
+- **Recovery.** A worker that takes over a run can tell which draft you
+  approved, even if the previous worker finishes late. Read the
+  [upgrade instructions](./durable-runs.md#upgrading-the-run-store)
+  before you start a worker over existing runs.
 - **Supply-chain posture.** Releases publish from CI with npm Trusted Publishing
   (OIDC) and a signed provenance attestation, and you can verify one with
   `npm audit signatures`. See [SECURITY.md](../SECURITY.md).
+
+### New in 0.23.0
+
+- **Restarting an A2A agent.** If you keep both stores, you can
+  [resume an interrupted task](./a2a.md#keeping-tasks-past-a-restart)
+  under its original id. A cancellation still ends the task.
+- **Asking a question over MCP.** Give `serve_flow` a function that turns a
+  suspension into [a form](./mcp.md#asking-a-question-during-a-call).
+  Your client answers while the tool call is still open.
+- **Watching a long run.** The [viewer](./viewer.md) remembers intermediate
+  states so you can scrub back and forth. If the flow doesn't fit you can
+  drag it or scroll. If the server restarts the tab reads its history again.
 
 ## Near-Term
 
 The [reliability spec](./reliability.md) covers the five failures that the
 v0.22.0 review found. The regression tests now run in the regular suite.
-Before 1.0, review the [proposed stability levels](./compatibility.md) and
-the live provider results, and compare the benchmark with the previous tag.
+The [compatibility guide](./compatibility.md) lists the stability level
+of each export for 1.0. Before changing a default, check the live results
+for that provider and compare the benchmark with the previous tag.
 
 - **ACP hosts beyond Zed.** An ACP agent now offers the login that the ACP
   registry asks for, a thread that you open again comes back with its tool
@@ -213,9 +223,6 @@ the live provider results, and compare the benchmark with the previous tag.
   prints. An emulator can't say whether S3, R2, or Tigris checks a condition
   under a race, so I'll run it against a real bucket before I call the store
   proven there.
-- **A suspended flow over MCP.** `serve_flow` flattens a `suspend` gate into
-  an error result, so a host can't answer it. MCP's elicitation is the way to
-  ask, and bridging a gate to it is the next piece of the MCP work.
 - **`claude_cli` on the Agent SDK.** Rebasing the subprocess adapter onto
   Anthropic's Agent SDK, slotted in wherever provider metering forces it.
 
@@ -224,19 +231,6 @@ the live provider results, and compare the benchmark with the previous tag.
 These are the bugs that I know about and haven't fixed yet, with the ones most
 likely to bite you first.
 
-- **An A2A agent that closes fails the tasks it was running.** `close` on a
-  `serve_a2a` agent ends every task in flight as `FAILED` and deletes its run,
-  even over a store that would have kept it. A task that waits at a gate
-  survives. Drain the agent before a redeploy until a close can leave a
-  running task for the next process.
-- **The viewer slows down on long runs and clips large flows.** Holding or
-  playing the scrubber refolds the run from its first event at every position,
-  so a long run lags. A flow that's still bigger than the window at the
-  smallest zoom loses its right and bottom edges, with no way to pan to them.
-- **An open tab misses events after the viewer restarts.** Event ids start over
-  with the server, so a tab that reconnects asks for the events after its old
-  id and gets nothing until the new ids pass it, then folds the run from the
-  middle. Reload the tab after you restart the viewer.
 - **The `bwrap` sandbox can't run a `claude` installed in your home directory.**
   The sandbox binds only `/usr`, `/bin`, `/lib`, `/lib64`, and
   `additional_write_paths`, so a binary under `~/.local/bin`, or a Node from a

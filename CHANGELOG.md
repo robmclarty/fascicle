@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.23.0 — 2026-12-21
+
+### Added
+
+- **An MCP tool can ask you a question.** Pass [`elicitation`](./docs/mcp.md#asking-a-question-during-a-call) to `serve_flow` to turn a `suspend` or a `gate` into a form. The call keeps its own checkpoints while it waits. If you decline or dismiss the form the call stops.
+- **You can move around a flow that's bigger than the window.** Scroll the viewer or drag the canvas. When you scrub a long run the viewer picks up at a state it saved on the way through.
+
+### Changed
+
+- **An A2A task can outlive a shutdown.** If you supply both `runs` and `task_store`, closing the agent leaves an interrupted task `WORKING`. Open the same stores and call [`server.resume(task_id, {})`](./docs/a2a.md#keeping-tasks-past-a-restart). A step that hadn't saved its result can run again. An explicit cancellation still ends the task. An app that drives its own runs can opt in with [`on_abort: 'preserve'`](./docs/durable-runs.md#when-a-worker-shuts-down).
+- **Each export has a [stability level](./docs/compatibility.md) for 1.0.** The compatibility check asks you to classify a new export before it will update the guide.
+
+### Fixed
+
+- **A viewer tab picks up the new server's history after a restart.** Each server identifies its own stream, so an event id from the old one can't skip the start of a new run.
+- **A canceled Node timer counts as an abort.** The runner recognizes the caller's signal reason on the timer's error. An unrelated error still fails the run.
+
+### Internal
+
+- **The bucket test holds a renewal and a save until another worker takes over.** Both late writes have to lose. The test passed against LocalStack. Run it [against your own bucket](./docs/durable-runs.md#proving-a-store-works) before you rely on the service.
+- **The live provider checks send images through `prompt`.** They also check whether a schema reached the wire separately from whether the answer passed validation.
+- **The [benchmark comparison](./docs/reliability.md#benchmark-results-for-0230) includes a half-hour run.** All 14,213 batches released their leases and left no values in the store. The same TypeScript app could save a draft with either build and approve it with the other.
+
 ## v0.22.1 — 2026-12-15
 
 ### Changed
