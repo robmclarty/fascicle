@@ -440,6 +440,44 @@ and report the spread. Set regression thresholds from repeated measurements
 on a fixed runner. Review the cost of R1 before shipping it, even if the
 longer benchmark suite comes later.
 
+### Benchmark Results for 0.23.0
+
+I built v0.22.1 (`08e5a0c`) and the working tree on the same Apple M1 Pro
+with Node 24.24.0. I ran `node bench/reliability.mjs` on the tag and
+`node bench/reliability.mjs 1800` on the working tree. Both commands start
+with three passes. Here are the ranges in milliseconds from those passes.
+The [tag samples](../bench/results/v0.22.1.jsonl) and
+[working tree samples](../bench/results/candidate.jsonl) include the
+individual times, the 95th percentiles and the store counts.
+
+| What I timed | v0.22.1 | Working tree |
+| --- | --- | --- |
+| Median for three steps in sequence | 0.006 to 0.019 | 0.006 to 0.016 |
+| Median for 32 items with four workers | 0.085 to 0.191 | 0.090 to 0.173 |
+| Median for a slow reader of the same map | 2.236 to 2.666 | 2.049 to 2.381 |
+| Start 16 jobs with 100 checkpoints each | 130.47 to 138.70 | 124.53 to 131.23 |
+| Resume those 16 jobs | 16.57 to 18.53 | 15.23 to 20.25 |
+
+The ranges overlap in every case. I wouldn't set a timing limit from
+three passes on a shared machine. The counts are easier to compare. Every
+batch made the same number of reads, writes and claims on both builds
+and wrote the same number of bytes. Neither reader dropped an event.
+When 16 workers started the same job, one got to the gate and the other
+15 reported `busy`.
+
+The half-hour run completed 14,213 batches of 16 jobs. After each batch
+the store held no leases and no values. I averaged the samples over five
+minutes at a time. The heap used 33 MiB in the first interval and 35 MiB
+in each of the other five, rounded to the nearest MiB.
+
+I also compiled the same TypeScript consumer against both builds. One
+process saved a draft at a gate in SQLite and exited. A second process
+running the other build approved it. I switched the builds and repeated
+the test. Each pair made the draft once, returned the same result on a
+duplicate answer and read all 35 trajectory events with both readers.
+Both builds use format 3. Follow the [upgrade instructions](./durable-runs.md#upgrading-the-run-store)
+if your records are older.
+
 ### Keeping the Checks Useful
 
 For each release, report time per check, which checks found defects, which
