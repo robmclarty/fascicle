@@ -387,6 +387,17 @@ so assert that `failed` comes back empty. Fascicle's own repository keeps that
 run as
 [`test/live/object_store_live.test.ts`](../test/live/object_store_live.test.ts),
 which takes the client above to a bucket you name and deletes what it wrote.
+It also holds a renewal and a save until the lease has expired and a
+second worker has written a new draft. Both late writes have to lose.
+
+To try it, configure the SDK for your test bucket, set
+`FASCICLE_LIVE_S3_BUCKET` and `FASCICLE_LIVE_S3_REGION`, and run
+`LIVE_TESTS=1 pnpm exec vitest run test/live/object_store_live.test.ts`.
+For R2 or another service set `FASCICLE_LIVE_S3_ENDPOINT` as well.
+Check that all four tests ran. Without a bucket only the in-memory test
+runs. The suite makes several hundred requests under a fresh prefix in
+`fascicle-live/`. If you keep versions, deleting an object leaves its
+older versions in the bucket.
 
 ### Writing Your Own Store
 

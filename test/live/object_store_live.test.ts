@@ -31,10 +31,12 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { setTimeout as wait } from 'node:timers/promises'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CheckpointStore } from 'fascicle'
 import { object_store, type ObjectClient } from 'fascicle/adapters'
 import { checkpoint_store_conformance } from 'fascicle/testing'
+import { memory_client } from '../fixtures/memory_object_client.js'
 
 const bucket = process.env['FASCICLE_LIVE_S3_BUCKET'] ?? ''
 const region = process.env['FASCICLE_LIVE_S3_REGION'] ?? ''
@@ -71,6 +73,54 @@ async function sweep(client: ObjectClient): Promise<void> {
   }
 }
 
+/** Hold a renewal and a save until a second host takes over and writes its own result. */
+async function takeover(client: ObjectClient, ttl_ms: number): Promise<void> {
+  const prefix = `${ROOT}takeover/`
+  const first = object_store({ client, prefix })
+  const second = object_store({ client, prefix })
+  expect(await first.claim('lease', 'first', ttl_ms)).toBe(true)
+  expect(await first.set_if('draft', 'original', null)).toBe(true)
+  const before = await first.get_versioned('draft')
+  if (!before) throw new Error('cannot read the first draft')
+
+  // Both writes have their original ETags by the time they reach put.
+  const pending = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  let puts = 0
+  const stalled = object_store({
+    prefix,
+    client: {
+      ...client,
+      put: async (key, body, condition) => {
+        if (++puts === 2) pending.resolve()
+        await resume.promise
+        return client.put(key, body, condition)
+      },
+    },
+  })
+  const writes = Promise.all([
+    stalled.claim('lease', 'first', 60_000),
+    stalled.set_if('draft', 'late', before.version),
+  ])
+  try {
+    await Promise.race([pending.promise, writes])
+    await wait(ttl_ms + 1)
+    expect(await second.claim('lease', 'second', 60_000)).toBe(true)
+    expect(await second.set_if('draft', 'approved', before.version)).toBe(true)
+  } finally {
+    resume.resolve()
+    await writes
+  }
+  expect(await writes).toEqual([false, false])
+  await first.release('lease', 'first')
+  expect(await first.claim('lease', 'third', 60_000)).toBe(false)
+  expect(await first.get('draft')).toBe('approved')
+}
+
+it('rejects both stale writes against the in-memory bucket', async () => {
+  await takeover(memory_client(), 5)
+})
+
 describe.skipIf(!live)('object_store against a real bucket', () => {
   let client: ObjectClient | undefined
 
@@ -78,11 +128,15 @@ describe.skipIf(!live)('object_store against a real bucket', () => {
     if (client !== undefined) await sweep(client)
   }, TIMEOUT_MS)
 
+  it('rejects a late renewal and save after another host takes over', async () => {
+    client ??= await connect()
+    await takeover(client, TTL_MS)
+  }, TIMEOUT_MS)
+
   it(
     'keeps the whole contract, with scopes, claims, and conditional writes',
     async () => {
-      const connected = await connect()
-      client = connected
+      const connected = client ??= await connect()
       // The prefix each store was built on, so the damage hook can find a
       // value's object. The store keeps a short plain name at `<prefix>v/<name>`.
       const prefixes = new Map<CheckpointStore, string>()
