@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { create_engine } from 'fascicle';
-import { z } from 'zod';
+import { exercise, watch_schema } from '../test/live/provider_probes.ts';
 import { inventory } from './provider-inventory.mjs';
 
 let configs;
@@ -37,80 +37,11 @@ function prior_defaults() {
   return Object.fromEntries(pairs.map(([, name, kind]) => [name, kind]));
 }
 const previous = release ? prior_defaults() : {};
-const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-
-async function exercise(engine, config, row) {
-  let remaining = config.turns;
-  async function check(name, turns, probe) {
-    if (row.results[name] === 'unsupported' || remaining < turns) return;
-    remaining -= turns;
-    try {
-      const generate = (options) => engine.generate({
-        model: config.model, max_steps: turns, max_tokens: 256, schema_repair_attempts: 0,
-        turn_timeout_ms: 30000, retry: { max_attempts: 1, initial_delay_ms: 0, max_delay_ms: 0, retry_on: [] },
-        ...options,
-      });
-      const verified = await probe(generate);
-      row.results[name] = verified === false ? 'unverified' : 'pass';
-    } catch {
-      row.results[name] = 'fail';
-    }
-  }
-  await check('text', 1, async (generate) => {
-    const result = await generate({ prompt: 'Reply with the word ok.' });
-    assert.match(result.content.trim(), /^ok[.!]?$/i);
-    row.results.usage = result.usage.output_tokens > 0 ? 'pass' : 'unverified';
-    if (result.cost) row.results.cost = Number.isFinite(result.cost.total_usd) ? 'pass' : 'fail';
-  });
-  await check('streaming', 1, async (generate) => {
-    let text = '';
-    const result = await generate({ prompt: 'Reply with the word hi.', on_chunk: (chunk) => {
-      if (chunk.kind === 'text') text += chunk.text;
-    } });
-    assert(text && text === result.content);
-  });
-  await check('schema', 1, async (generate) => {
-    const result = await generate({ prompt: 'Set ok to true.', schema: z.object({ ok: z.boolean() }) });
-    assert.equal(result.content.ok, true);
-  });
-  await check('tools', 2, async (generate) => {
-    let calls = 0;
-    const result = await generate({
-      prompt: 'Call lookup once, then reply with the value it returns.',
-      tools: [{ name: 'lookup', description: 'Return the value', input_schema: z.object({}),
-        execute: () => { calls++; return 'cobalt'; } }],
-    });
-    assert.equal(calls, 1);
-    assert.equal(result.steps.length, 2);
-    assert.match(result.content, /cobalt/i);
-  });
-  await check('image_input', 1, async (generate) => {
-    const result = await generate({ messages: [{ role: 'user', content: [
-      { type: 'image', image: pixel, media_type: 'image/png' },
-      { type: 'text', text: 'Is this pixel black or white?' },
-    ] }] });
-    assert.match(result.content, /black/i);
-  });
-  await check('reasoning', 1, async (generate) => {
-    let observed = false;
-    const result = await generate({ prompt: 'Reply only with the product of 17 and 23.', effort: 'low',
-      on_chunk: (chunk) => { if (chunk.kind === 'reasoning' && chunk.text) observed = true; } });
-    assert.match(result.content, /391/);
-    return observed || result.usage.reasoning_tokens > 0;
-  });
-  await check('cancel', 1, async (generate) => {
-    const ctl = new AbortController();
-    await assert.rejects(generate({ prompt: 'Count from one to ten.', abort: ctl.signal,
-      on_chunk: () => ctl.abort() }), { kind: 'aborted_error' });
-    assert(ctl.signal.aborted);
-  });
-}
-
 for (const { name, kind, preferred, supported } of inventory) {
   if (release && (!preferred || previous[name] === kind)) continue;
   const id = name + '/' + kind;
   const config = configs[id];
-  const results = Object.fromEntries(['text', 'streaming', 'schema', 'tools', 'image_input', 'reasoning', 'cancel', 'usage', 'cost']
+  const results = Object.fromEntries(['text', 'streaming', 'schema', 'tools', 'image_input', 'reasoning', 'structured_output', 'cancel', 'usage', 'cost']
     .map((feature) => [feature, supported.includes(feature) || ['cancel', 'usage', 'cost'].includes(feature) ? 'unverified' : 'unsupported']));
   const row = { id, model: config?.model, runtime: config?.runtime, results, last_success: successes[id] ?? {} };
   rows.push(row);
@@ -119,8 +50,12 @@ for (const { name, kind, preferred, supported } of inventory) {
       config.turns < 1 || config.turns > 8 || config.spend_cap_confirmed !== true) continue;
   let engine;
   try {
-    engine = create_engine({ providers: { [name]: { ...config.init, transport: kind } } });
-    await exercise(engine, config, row);
+    const wire = watch_schema(fetch);
+    const init = { ...config.init, transport: kind };
+    if (supported.includes('structured_output')) init.fetch = wire.fetch;
+    engine = create_engine({ providers: { [name]: init } });
+    await exercise(engine, config, results);
+    if (wire.sent()) results.structured_output = results.schema;
   } catch {
     row.results.setup = 'fail';
   } finally {

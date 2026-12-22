@@ -21,6 +21,10 @@ in the failure and run `pnpm exec vitest run test/integration/durable_model.test
 The weekly job reads `FASCICLE_PROBES` as a private JSON object. Each key
 names a provider and transport, e.g., `lmstudio/native`. Set `model`, `runtime`,
 the provider's `init` options and a budget of 1 to 8 `turns` per entry.
+You can set `temperature` if the model takes one. The schema check reports
+whether the answer validated. For a transport that supports structured
+output, the script also checks whether the request carried a schema and
+the response validated. The service can still ignore the schema.
 Set `spend_cap_confirmed` to true only after limiting spend at the service.
 The [script](../scripts/live-matrix.mjs) limits requests and output. It
 can't enforce a dollar limit. The weekly report in `.check/live.json` includes
