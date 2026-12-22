@@ -238,9 +238,9 @@ allow = ["core"]
 from = "agents"
 allow = ["core", "engine", "composites", "schema"]
 
-[[boundaries.rules]] # mcp: core + engine + schema (bridges flows/tools to the MCP wire)
+[[boundaries.rules]] # mcp: core + engine + schema, adapters for one memory_store per tool call with elicitation
 from = "mcp"
-allow = ["core", "engine", "schema"]
+allow = ["core", "engine", "schema", "adapters"]
 
 [[boundaries.rules]] # acp: core + engine + schema (serves a flow as an ACP agent), process for the console reroute, mcp to connect the client's MCP servers; testing for its lifecycle tests' stub engine
 from = "acp"

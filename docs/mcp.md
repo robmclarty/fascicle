@@ -242,15 +242,86 @@ serve_flow({
 await server.connect(new StdioServerTransport())
 ```
 
-Each call runs the flow once with the call's arguments as its input. The request's abort signal is the run's, so a client that cancels the call stops the flow. An object result goes back as JSON text and as `structuredContent`, and anything else goes back as text. `to_result` replaces that mapping, and `trajectory` receives the run's events.
+Each call starts the flow with the call's arguments as its input. The request's abort signal is the run's, so a client that cancels the call stops the flow. An object result goes back as JSON text and as `structuredContent`, and anything else goes back as text. `to_result` replaces that mapping, and `trajectory` receives the run's events.
 
 `input_schema` is a zod schema here, where the rest of Fascicle takes any Standard Schema. The SDK's `registerTool` accepts nothing else, and since the SDK depends on zod itself, you already have it.
 
 A flow that throws comes back as a result marked `isError` with the error's message, and not as a protocol error, so the calling model reads what went wrong.
 
-**A flow that suspends can't be served yet.** A flow with a `suspend` gate throws `suspended_error` when it reaches the gate, and `serve_flow` turns that into the same `isError` result as any other throw. The gate's id and payload are lost, and the caller has no way to resume. MCP has a feature for this called elicitation, where a server asks the client's user a question mid-call, but `serve_flow` doesn't use it. A flow that asks a person a question can be served through [`serve_a2a`](./a2a.md), whose tasks carry the pause.
-
 [`examples/mcp-server/`](../examples/mcp-server/) is a served flow and a client for it that you can run.
+
+### Asking a Question During a Call
+
+Suppose you've asked an agent to write a greeting. You'd like to see
+what it's written before you use it. How does the tool ask you to read it
+when the call's still in progress? MCP calls this *elicitation*. The
+server sends your client a form, you fill it out and the same call continues.
+
+Pass `elicitation` to `serve_flow`. Whenever the flow suspends you get the
+id and payload that [`suspend` or `gate`](./human-in-the-loop.md) gave
+the runner. Return a form for each question you want the client to ask.
+
+<!-- snippet: check -->
+```ts
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { gate, step } from 'fascicle'
+import { serve_flow } from 'fascicle/mcp'
+import { z } from 'zod'
+
+const server = new McpServer({ name: 'editor', version: '1.0.0' })
+const draft = step('draft', ({ name }: { name: string }) => `Welcome, ${name}!`)
+serve_flow({
+  server,
+  flow: gate(draft, { id: 'review' }),
+  name: 'welcome',
+  description: 'Write a greeting and return it once approved.',
+  input_schema: z.object({ name: z.string() }),
+  elicitation: (id, payload) => {
+    if (id !== 'review') return undefined
+    const { input } = z.object({ input: z.string() }).parse(payload)
+    return {
+      message: `Do you approve this greeting?\n\n${input}`,
+      requested_schema: {
+        type: 'object',
+        properties: { approve: { type: 'boolean', title: 'Approve' } },
+        required: ['approve'],
+      },
+      to_resume: ({ approve }) => approve === true ? true : undefined,
+    }
+  },
+})
+await server.connect(new StdioServerTransport())
+```
+
+What if you submit the form but you haven't checked the box? The SDK
+checks what you sent against `requested_schema`. A boolean that's
+`false` passes that check. And a `gate` takes *any* defined value as
+approval, even `false`. That's why `to_resume`, which reads the fields
+that the client sent, returns `undefined` unless you checked the box.
+
+If you'd like to take one path on yes and another on no, use `suspend`
+with a boolean `resume_schema` and return the boolean itself. The flow
+checks that value before it calls `combine`.
+
+The client sees the form. It doesn't see the rest of the payload unless
+you put it in the question. Don't ask for credentials on a form. A client
+can answer for itself, so only take approvals from a client you trust.
+
+If you leave off `elicitation`, a suspension still returns an `isError`
+result. You'll get the same kind of error if the client can't show forms
+or your server doesn't offer one for that id. If you decline, dismiss the
+form or send an answer the flow won't take, the call ends with an error too.
+The SDK gives you a minute to answer unless you set `deadline_ms` on
+`suspend`. The host can still cancel the whole call sooner.
+
+With `elicitation`, each call keeps a [durable run](./durable-runs.md) in
+its own memory store. Use values that survive JSON. A resume replays the
+flow from its input, so checkpoint any work you don't want to repeat.
+`gate` does that for the draft and keeps the exact result you approved.
+Leave the store off the gate so calls don't share a cache. The run ends
+with the call. If you need to answer after a restart, serve the flow
+through [A2A](./a2a.md) with persistent stores.
 
 ## Errors
 
@@ -265,7 +336,7 @@ Each has a `kind` field that holds its own name, for code that would sooner comp
 ## What It Leaves Out
 
 - **The browser half of OAuth.** A redirect and a callback need a UI, and that's your app. See [Servers That Want Credentials](#servers-that-want-credentials).
-- **Prompts, roots, and elicitation.** The client bridges tools, resources, and sampling. For the rest, connect an SDK `Client` yourself and use it beside the handle.
+- **Prompts, roots, and answering forms.** The client bridges tools, resources, and sampling. To answer forms, give an SDK `Client` the capability `{ elicitation: { form: {} } }`, register a handler for `ElicitRequestSchema` and pass the connected client to `mcp_client` with `transport: 'client'`.
 - **The SDK client on the handle.** The handle doesn't expose it. When you need it, build it and pass it with `transport: 'client'`, and then you hold it already.
 - **A cache.** Tools are listed once, when the handle is built, and a resource is read every time you ask.
 - **Resources as tools.** A resource is a value that your code reads. To let a model read one, wrap `resources.read` in a tool or a `step` of your own.

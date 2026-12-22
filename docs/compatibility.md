@@ -77,7 +77,7 @@ Experimental exports can change in a minor release with a changelog entry.
 
 ### Experimental
 
-`McpAdvertisedTool`, `McpApprovalPolicy`, `McpClientConfig`, `McpClientHandle`, `McpClientOptions`, `McpExistingClientConfig`, `McpFetch`, `McpReconnectionOptions`, `McpResource`, `McpResourceContent`, `McpResourceTemplate`, `McpResources`, `McpSamplingConfig`, `McpSamplingRequest`, `McpStdioConfig`, `McpStreamableHttpConfig`, `ServeFlowConfig`, `json_schema_to_standard`, `mcp_auth_required_error`, `mcp_client`, `mcp_error`, `mcp_sdk_missing_error`, `serve_flow`
+`McpAdvertisedTool`, `McpApprovalPolicy`, `McpClientConfig`, `McpClientHandle`, `McpClientOptions`, `McpElicitation`, `McpExistingClientConfig`, `McpFetch`, `McpReconnectionOptions`, `McpResource`, `McpResourceContent`, `McpResourceTemplate`, `McpResources`, `McpSamplingConfig`, `McpSamplingRequest`, `McpStdioConfig`, `McpStreamableHttpConfig`, `ServeFlowConfig`, `json_schema_to_standard`, `mcp_auth_required_error`, `mcp_client`, `mcp_error`, `mcp_sdk_missing_error`, `serve_flow`
 
 ## `fascicle/otel`
 
