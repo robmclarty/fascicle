@@ -506,7 +506,7 @@ class Component extends DCLogic {
     if (!prim && !prov) {
       return ["import { run, sequence, step } from 'fascicle'", "",
         "const flow = sequence([", "  step('add', (n: number) => n + 1),", "  step('double', (n: number) => n * 2),", "])", "",
-        "await run(flow, 1) // 4"];
+        "console.log(await run(flow, 1)) // 4"];
     }
 
     const effProv = prov || ((prim === 'model_step' || prim === 'model_call') ? 'anthropic' : null);

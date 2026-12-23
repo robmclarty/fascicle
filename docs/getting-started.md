@@ -46,14 +46,23 @@ Save that snippet as `index.ts` in a fresh directory of your own. Fascicle is ES
 }
 ```
 
+Then install Fascicle and run the file:
+
 ```bash
 pnpm add fascicle
-pnpm exec tsx index.ts
-# or, with no extra tooling:
-node --experimental-strip-types index.ts
+node index.ts
 ```
 
-`pnpm exec tsx` is what every example in this repo uses, and plain `node` works too, because Node >= 24 strips TypeScript types natively.
+It prints `4`. Node 24 runs a TypeScript file as it is, so you don't need a build step or any other tool.
+
+The examples in this repo run with [`tsx`](https://tsx.is) instead. You'll want it once your flow grows into several files that import each other with a `.js` ending, because plain `node` won't find the `.ts` file behind that name. Add it to your project first:
+
+```bash
+pnpm add -D tsx
+pnpm exec tsx index.ts
+```
+
+If pnpm says that it ignored a build script for `esbuild`, you can leave it. `tsx` works without it.
 
 ## Five Primitives to Start With
 
@@ -161,6 +170,7 @@ A model id goes to the provider exactly as you write it, so use the real id that
 You don't need a provider account or a local model to explore. [examples/hello/main.ts](../examples/hello/main.ts), [examples/suspend-resume/main.ts](../examples/suspend-resume/main.ts), and [examples/viewer-demo/main.ts](../examples/viewer-demo/main.ts) use no engine at all. [examples/newsroom/main.ts](../examples/newsroom/main.ts) runs all the main primitives against the stub engine from `fascicle/testing`, which answers with canned responses and never touches the network. From a clone of this repo:
 
 ```bash
+pnpm install
 pnpm exec tsx examples/newsroom/main.ts
 ```
 

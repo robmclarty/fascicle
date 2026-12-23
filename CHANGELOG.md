@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The first example prints its answer and says how to run it.** The README and the site never showed the result, and [getting-started.md](./docs/getting-started.md) and [writing-a-harness.md](./docs/writing-a-harness.md) ran `tsx` without installing it. They all use plain `node` now, because Node 24 runs a TypeScript file as it is.
+
 ## v0.23.0 — 2026-12-21
 
 ### Added

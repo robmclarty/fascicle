@@ -39,7 +39,7 @@ if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
 }
 ```
 
-Save that as `hello.ts`, run with `pnpm exec tsx hello.ts hello world from agent kit`, and you have a harness. Everything else this guide covers is additive.
+Save that as `hello.ts`, run with `node hello.ts hello world from agent kit`, and you have a harness. Everything else this guide covers is additive.
 
 ## Add a Model Step
 

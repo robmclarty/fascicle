@@ -33,8 +33,16 @@ const flow = sequence([
   step('double', (n: number) => n * 2),
 ]);
 
-await run(flow, 1); // 4
+console.log(await run(flow, 1)); // 4
 ```
+
+Save it as `flow.ts`, check that your `package.json` says `"type": "module"`, and run it:
+
+```bash
+node flow.ts
+```
+
+It prints `4`. Node 24 runs a TypeScript file as it is, so you don't need a build step or any other tool.
 
 A model call is a step too. `create_engine` sets up the providers once, and `model_step` turns one call into a step that you can drop into the sequence:
 
