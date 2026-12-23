@@ -59,6 +59,10 @@ export default {
     // Playwright specs themselves are already excluded as `src/**/__tests__/**`.
   ],
   coverageAnalysis: 'perTest',
+  // Before it tries any mutant, Stryker runs the whole suite once. That takes
+  // about three minutes on a quiet machine and can pass five on a busy one,
+  // which is Stryker's own limit.
+  dryRunTimeoutMinutes: 15,
   // No such file, on purpose. Stryker rewrites the tsconfig chain in its sandbox
   // through TypeScript's JavaScript API, which TypeScript 7 no longer ships, so
   // the rewrite crashes the run (`ts.parseConfigFileTextToJson is not a

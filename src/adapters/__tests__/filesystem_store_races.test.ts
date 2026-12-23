@@ -388,10 +388,18 @@ describe('filesystem_store write lock races', () => {
     )
     const landed = vi.fn()
     const waiting = store.set('k', { v: 2 }).then(landed)
+    // The writer lets the claim go once it has seen the fresh lock, however
+    // long the disk takes to get it there.
+    await vi.waitFor(
+      () => {
+        expect(JSON.parse(readFileSync(recovery_claim(1), 'utf8'))).toMatchObject({ expires_at: 0 })
+      },
+      { timeout: 4_000 },
+    )
+    // A writer that removed the lock anyway would land right after that.
     await new Promise((resolve) => setTimeout(resolve, 60))
     expect(landed).not.toHaveBeenCalled()
     expect(existsSync(lock)).toBe(true)
-    expect(JSON.parse(readFileSync(recovery_claim(1), 'utf8'))).toMatchObject({ expires_at: 0 })
     rmSync(lock, { recursive: true })
     await waiting
     expect(await store.get('k')).toEqual({ v: 2 })
