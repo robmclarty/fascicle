@@ -3,9 +3,9 @@
  *
  * Invoked by checkride's opt-in `mutation` slot (and directly via
  * `pnpm check:mutation`). Incremental mode keeps re-runs cheap. The baseline at
- * `stryker.incremental.json` is gitignored; CI carries it forward across runs
- * via actions/cache (see .github/workflows/ci.yaml), and local runs regenerate
- * it on first invocation.
+ * `stryker.incremental.json` is gitignored, and the first run on a machine
+ * writes it. No workflow runs this, so `pnpm check:all` on your own machine is
+ * what holds the score.
  */
 export default {
   packageManager: 'pnpm',

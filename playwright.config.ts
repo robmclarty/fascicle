@@ -15,6 +15,10 @@ export default defineConfig({
   // LIVE dot pulse, a live segment's marquee, the halo pulse) is stilled
   // rather than raced.
   expect: { toHaveScreenshot: { animations: 'disabled' } },
+  // Every baseline was taken on macOS, and another system draws its text
+  // differently, so screenshots are compared only there. The rest of each
+  // spec still runs.
+  ignoreSnapshots: process.platform !== 'darwin',
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,

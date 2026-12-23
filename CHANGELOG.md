@@ -6,6 +6,12 @@
 
 - **The first example prints its answer and says how to run it.** The README and the site never showed the result, and [getting-started.md](./docs/getting-started.md) and [writing-a-harness.md](./docs/writing-a-harness.md) ran `tsx` without installing it. They all use plain `node` now, because Node 24 runs a TypeScript file as it is.
 
+### Internal
+
+- **Mutation testing runs on your machine before a tag, and not in CI.** The publish job had no saved results to start from, so it tested every mutant from scratch. That took close to five hours for v0.23.0 and ran into GitHub's six-hour limit for v0.22.1. `pnpm check:all` holds the mutation floor now, and the publish job runs every other check.
+- **The viewer's screenshots are compared only on macOS.** Every baseline was taken there, so on Linux the publish job had nothing to compare against and failed. The rest of each viewer test still runs on both.
+- **A red CI run uploads its reports.** `.check/` starts with a dot, and the upload action skips a hidden folder unless it's told not to, so it uploaded nothing.
+
 ## v0.23.0 — 2026-12-21
 
 ### Added

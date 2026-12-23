@@ -98,8 +98,12 @@ jobs:
 
       - name: Install the browser for the viewer tests
         run: pnpm exec playwright install --with-deps chromium
+      # Every slot but two. The audit runs on its own below. Mutation testing
+      # stays out because this job has no Stryker baseline to start from, so it
+      # would test every mutant from scratch, which takes about five of the six
+      # hours that GitHub allows a job. `pnpm check:all` runs it before the tag.
       - name: Verify the release commit
-        run: pnpm check:all --digest
+        run: pnpm exec checkride --all --skip security,mutation --digest
       - name: Verify changed default transports on this commit
         env:
           FASCICLE_PROBES: ${{ secrets.FASCICLE_PROBES }}
@@ -117,6 +121,7 @@ jobs:
             !.check/coverage/**
             !.check/mutation/**
           retention-days: 14
+          include-hidden-files: true
 
       # npm pack takes the dist/ the build step wrote, which the publish
       # surface check just passed.

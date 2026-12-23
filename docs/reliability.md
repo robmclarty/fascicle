@@ -357,10 +357,16 @@ Run the races against a real bucket before claiming support for that service.
 
 Keep the fast pull request checks in [CI](../.github/workflows/ci.yaml).
 In the build job of the [publish workflow](../.github/workflows/publish.yaml),
-install the locked dependencies and Chromium, then run `pnpm check:all --digest`
-on the exact commit being released. This includes mutation testing, the viewer
-in a browser, the course, the build and package checks. Remove duplicate build
-steps. Pack that build once and use the tarball for the clean project test.
+install the locked dependencies and Chromium, then run every check but
+`security` and `mutation` on the exact commit being released. This includes the
+viewer in a browser, the course, the build and package checks. Remove duplicate
+build steps. Pack that build once and use the tarball for the clean project
+test.
+
+Run `pnpm check:all` on your own machine before you push the tag. That's where
+mutation testing happens, and where the viewer's screenshots are compared. The
+publish job would have to test every mutant from scratch, which takes about
+five hours on a GitHub runner, and GitHub stops a job at six.
 
 Record the commit, package version, tarball digest, check results and skipped
 checks together. Keep the existing separation between building and publishing.

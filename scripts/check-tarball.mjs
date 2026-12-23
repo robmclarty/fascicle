@@ -50,7 +50,9 @@ if (process.argv.includes('--release')) {
   assert.equal(report.git.head, commit);
   assert.equal(commit, process.env.GITHUB_SHA ?? commit);
   assert.equal(report.ok, true);
-  const required = Object.keys(read('checkride.config.json').checks).filter((key) => key !== 'security');
+  // The publish job runs the audit on its own, and mutation testing runs before the tag.
+  const elsewhere = ['security', 'mutation'];
+  const required = Object.keys(read('checkride.config.json').checks).filter((key) => !elsewhere.includes(key));
   for (const slot of required) {
     assert.ok(report.checks.some((c) => c.name === slot && c.ok && c.exit_code === 0), 'missing check ' + slot);
   }
