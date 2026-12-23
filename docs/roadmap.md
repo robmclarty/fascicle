@@ -7,7 +7,7 @@ upgrade on purpose.
 
 ## Shipped
 
-Here's what you can use in v0.23.0. The [changelog](../CHANGELOG.md) lists the changes in each release.
+Here's what you can use in v0.23.1. The [changelog](../CHANGELOG.md) lists the changes in each release.
 
 - **Composition.** 23 primitives over a single `Step<i, o>` value type. You get
   the `chain` spine (`.step` / `.stage` / `.output`), `model_step` as the default

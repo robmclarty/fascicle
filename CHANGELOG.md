@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.23.1 — 2026-12-22
+
+Everything in v0.22.1 and v0.23.0 ships here for the first time: both were tagged but never reached npm, because their publish runs failed on the gate described below. Upgrading from v0.22.0 picks up all three sections, so follow the [format 3 migration](./docs/durable-runs.md#upgrading-the-run-store) before you start new workers over existing runs.
 
 ### Fixed
 
