@@ -16,11 +16,11 @@
  * thing.
  */
 
-import type { SendMessageRequest } from '@a2a-js/sdk'
+import type { SendMessageRequest, Task } from '@a2a-js/sdk'
 import type { A2ARequestHandler, ServerCallContext, TaskStore } from '@a2a-js/sdk/server'
 import type { DurableRuns } from '#core'
 import type { A2aServerSdk } from './sdk_loader.js'
-import { is_terminal } from './task_status.js'
+import { gate_in, is_terminal } from './task_status.js'
 import { take_hold } from './task_runner.js'
 import type { Hold, Holds } from './task_runner.js'
 
@@ -39,6 +39,15 @@ export type AdmissionConfig = {
  */
 function give_back(hold: Hold | undefined): void {
   if (hold !== undefined && !hold.taken) hold.release()
+}
+
+/**
+ * The gate that the message with this id was sent to answer, when the task's
+ * history holds it from an earlier delivery: the last gate named before it.
+ */
+function gate_answered(task: Task, message_id: string | undefined): string | undefined {
+  const at = task.history.findIndex((message) => message.messageId === message_id)
+  return task.history.slice(0, Math.max(0, at)).map(gate_in).findLast((gate) => gate !== undefined)
 }
 
 /**
@@ -66,6 +75,12 @@ export function admitting_handler(config: AdmissionConfig): A2ARequestHandler {
       const run = await runs.get(task_id)
       if (run === undefined) return refuse(task_id, 'it has no run left to resume')
       if (run.kind !== 'suspended') return refuse(task_id, "it's working, so wait until it asks for input")
+      // A message that comes again while the run still waits at its gate is
+      // taken: the agent that recorded it can have died before the run had it.
+      const answered = gate_answered(task, params.message?.messageId)
+      if (answered !== undefined && answered !== run.id) {
+        return refuse(task_id, `it already took this one, as the answer to "${answered}"`)
+      }
       if (config.gates(run.id) !== 'client') {
         return refuse(task_id, `it waits on "${run.id}", which this agent's clients don't answer`)
       }

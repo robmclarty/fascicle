@@ -834,6 +834,44 @@ describe('a2a_agent: a message the task cannot take', () => {
   })
 })
 
+describe('a2a_agent: a message that comes twice', () => {
+  it('answers one gate and not the next', async () => {
+    const runs = fresh_runs()
+    const agent = await agent_for({ flow: sequence([approval('draft'), approval('delete_old')]), card: CARD, runs })
+    const task_id = id_of(await send(agent, 'v1.2'))
+    const message = user_message('yes', { task_id, data: { approved: true } })
+    await call(agent, 'SendMessage', { message })
+    expect(await runs.get(task_id)).toMatchObject({ kind: 'suspended', id: 'delete_old' })
+
+    const { error } = await call(agent, 'SendMessage', { message })
+
+    expect(error).toMatchObject({
+      code: -32004,
+      message: `Task ${task_id} can't take a message: it already took this one, as the answer to "draft"`,
+    })
+    expect(await runs.get(task_id)).toMatchObject({ kind: 'suspended', id: 'delete_old' })
+  })
+
+  it('is taken when the agent that recorded it died before the run had it', async () => {
+    const runs = fresh_runs()
+    const base = { flow: gated_flow(), card: CARD, task_store: new InMemoryTaskStore() }
+    // Its drive never begins, and it's never closed, like a process that was killed.
+    const dying = await a2a_agent({ ...base, runs: { ...runs, resume: () => new Promise(() => {}) }, cancel_poll_ms: 0 })
+    const task_id = id_of(await send(dying, 'v1.2'))
+    const message = user_message('yes', { task_id, data: { approved: true } })
+    await call(dying, 'SendMessage', { message, configuration: { returnImmediately: true } })
+    await vi.waitFor(async () => {
+      expect(state_of(await get_task(dying, task_id))).toBe('TASK_STATE_WORKING')
+    })
+
+    const next = await agent_for({ ...base, runs })
+    const done = task_in(await call(next, 'SendMessage', { message }))
+
+    expect(state_of(done)).toBe('TASK_STATE_COMPLETED')
+    expect(artifact_texts(done)).toEqual(['published: notes on v1.2 [approved]'])
+  })
+})
+
 describe('a2a_agent: cancel', () => {
   it('aborts a running task, which ends CANCELED once the flow has seen the abort, and deletes the run', async () => {
     const runs = fresh_runs()

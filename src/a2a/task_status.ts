@@ -87,12 +87,19 @@ export function is_terminal(wire: Wire, task: Task): boolean {
 }
 
 /**
- * The gate a task's status belongs to, read from its message's metadata.
+ * The gate a status message belongs to, read from its metadata.
  */
-export function gate_of(task: Task): string | undefined {
-  const fascicle: unknown = task.status?.message?.metadata?.['fascicle']
+export function gate_in(message: Message | undefined): string | undefined {
+  const fascicle: unknown = message?.metadata?.['fascicle']
   const gate = is_record(fascicle) ? fascicle['gate'] : undefined
   return typeof gate === 'string' ? gate : undefined
+}
+
+/**
+ * The gate a task's status belongs to.
+ */
+export function gate_of(task: Task): string | undefined {
+  return gate_in(task.status?.message)
 }
 
 /**

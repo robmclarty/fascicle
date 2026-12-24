@@ -74,6 +74,7 @@ The task id is the run id. The agent drives its runs through the `runs` you hand
 | A message with no task id | Starts a task and a run, with `to_input(turn)` as the run's input |
 | A message for a task that waits on its client | Resumes the run at its gate with `to_resume(turn, gate)` |
 | A message for a task that's working, or that waits on something else | Refuses it with `UnsupportedOperationError`, before the message is recorded |
+| A message that already answered an earlier gate, with the same `messageId` | Refuses it with `UnsupportedOperationError`, so a message that's delivered twice answers one gate and not the next |
 | A message for a task that has ended | The SDK refuses it with `UnsupportedOperationError` |
 
 Where the run comes to rest decides the task's state:
