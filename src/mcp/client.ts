@@ -5,9 +5,10 @@
 
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js'
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import type { RequestOptions } from '@modelcontextprotocol/sdk/shared/protocol.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { Tool, ToolExecContext } from '#engine'
-import { is_record, json_schema_to_standard } from '#schema'
+import { as_record, is_record, json_schema_to_standard } from '#schema'
 import { mcp_auth_required_error, mcp_error } from './errors.js'
 import { create_resources, type McpResources } from './resources.js'
 import { call_result_to_output } from './result_mapping.js'
@@ -15,6 +16,14 @@ import { register_sampling, type McpSamplingConfig } from './sampling.js'
 import { load_client_sdk, type McpClientSdk } from './sdk_loader.js'
 
 const DEFAULT_CLIENT_INFO = { name: 'fascicle', version: '0.0.0' }
+
+// The SDK gives a request one minute unless it's told otherwise, and it has no
+// word for "never", so this is the longest that a timer can run: 25 days.
+const NO_LIMIT_MS = 2_147_483_647
+
+// How long a server that may be across a network can keep a tool call waiting
+// without a word. Node's own `fetch` drops a silent connection after as long.
+const SILENCE_LIMIT_MS = 300_000
 
 export type McpStdioConfig = {
   transport: 'stdio'
@@ -154,7 +163,7 @@ export async function mcp_client(
   const tools: Tool[] = []
   for (const advertised of listed.tools) {
     if (include !== undefined && !include.has(advertised.name)) continue
-    tools.push(to_fascicle_tool(client, advertised, options, translate))
+    tools.push(to_fascicle_tool(client, advertised, options, translate, call_wait(config)))
   }
 
   return {
@@ -290,6 +299,30 @@ function build_transport(
   })
 }
 
+/**
+ * How long a tool call waits for its answer, as options for the SDK.
+ *
+ * A server started over `stdio` is a child process, and once it's gone the
+ * SDK fails every call that was waiting on it. So a call to it waits for as
+ * long as the tool takes. Over HTTP the SDK tells nobody that a reply was
+ * lost with its connection, and the call would wait for good. So a call to
+ * any other server is given up after a stretch with neither an answer nor a
+ * progress message, which `onprogress` is what asks the server for.
+ */
+function call_wait(config: McpClientConfig): RequestOptions {
+  if (config.transport === 'stdio') return { timeout: NO_LIMIT_MS }
+  return { timeout: SILENCE_LIMIT_MS, resetTimeoutOnProgress: true, onprogress: () => undefined }
+}
+
+/**
+ * True for the error that the SDK raises when a call's timer runs out. A
+ * cancelled run comes back under the same code, and only the timer's error
+ * says how long it waited.
+ */
+function went_silent(err: unknown): boolean {
+  return as_record(as_record(err)?.['data'])?.['timeout'] === SILENCE_LIMIT_MS
+}
+
 type AdvertisedTool = {
   name: string
   description?: string | undefined
@@ -326,13 +359,16 @@ function resolve_needs_approval(
  * An already-aborted signal short-circuits before the wire call; otherwise the
  * signal is passed through so cancelling the run cancels the remote call. A
  * failed call goes through `translate`, so a token that expired mid-session
- * reads the same as one that was refused at connect.
+ * reads the same as one that was refused at connect. A call that `wait` gave
+ * up on says that the tool may still be running, because a model that's told
+ * it failed would run it a second time.
  */
 function to_fascicle_tool(
   client: Client,
   advertised: AdvertisedTool,
   options: McpClientOptions,
   translate: ErrorTranslator,
+  wait: RequestOptions,
 ): Tool {
   const name = advertised.name
   const description =
@@ -351,10 +387,15 @@ function to_fascicle_tool(
       }
       const result = await client
         .callTool({ name, arguments: is_record(input) ? input : undefined }, undefined, {
+          ...wait,
           signal: ctx.abort,
         })
         .catch((err: unknown) => {
-          throw translate(err)
+          if (!went_silent(err)) throw translate(err)
+          throw new mcp_error(
+            `MCP tool ${name} went five minutes without an answer or a progress message, so the wait for it ended: the server may still be working on it, so check what it did before calling it again`,
+            { tool_name: name },
+          )
         })
       return call_result_to_output(result, name)
     },
