@@ -2235,6 +2235,27 @@ describe('acp_agent: login', () => {
     await expect(agent.request('session/resume', { sessionId, cwd: tmpdir() })).resolves.toMatchObject({ modes: { currentModeId: 'manual' } })
   })
 
+  it.each(['session/close', 'session/delete'] as const)('refuses a load of an open session that %s ended while the load waited for the login', async (method) => {
+    const asked = Promise.withResolvers<void>()
+    const answer = Promise.withResolvers<boolean>()
+    let waits = false
+    const { auth } = login({
+      ready: () => {
+        if (waits) asked.resolve()
+        return waits ? answer.promise : true
+      },
+    })
+    const session_store = filesystem_session_store({ root_dir: await scratch() })
+    const { agent, session } = await open_session(await acp_agent({ name: 'test-agent', flow: reply_step(), auth, session_store }))
+    const { sessionId } = session
+    waits = true
+    const loaded = agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [] })
+    await asked.promise
+    await agent.request(method, { sessionId })
+    answer.resolve(true)
+    await expect(loaded).rejects.toMatchObject({ code: -32002, data: { sessionId } })
+  })
+
   it('answers authenticate once the login is ready, and with what to do while it is not', async () => {
     const { auth, state } = login({ ready: async () => state.ready })
     const { agent } = await initialize(auth)

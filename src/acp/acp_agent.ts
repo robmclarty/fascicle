@@ -821,6 +821,8 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       return opened
     }
     await require_login()
+    // A close or a delete that came while the login was asked has been answered.
+    if (live.life.closed) throw unknown_session(sdk, sessionId)
     if (live.session.cwd !== cwd) throw other_cwd(sdk, method, sessionId, live.session.cwd, cwd)
     const { mcpServers } = params
     if (mcpServers !== undefined) await in_turn(live, () => switch_servers(live, mcpServers))
