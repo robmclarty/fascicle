@@ -142,8 +142,9 @@ export type McpClientHandle = {
  * `execute` forwards to `callTool`, propagating the run's abort signal. For the
  * `client` transport variant the caller keeps ownership of the connection, so
  * `close` is a no-op. A connection this call opened is closed again when
- * listing its tools fails. A server that advertises no tools is not asked
- * for any, and its handle carries an empty `tools` beside its `resources`.
+ * no handle comes of it, because the listing failed or the approval policy
+ * threw. A server that advertises no tools is not asked for any, and its
+ * handle carries an empty `tools` beside its `resources`.
  *
  * The SDK checks a result's `structuredContent` against the schema that its
  * latest listing held, so with several pages it checks the last page's tools.
@@ -152,18 +153,26 @@ export async function mcp_client(
   config: McpClientConfig,
   options: McpClientOptions = {},
 ): Promise<McpClientHandle> {
-  const { client, owned, translate } = await open_connection(config, options)
+  const connection = await open_connection(config, options)
+  return build_handle(config, options, connection).catch(async (err: unknown) => {
+    // A client this call connected has no other owner yet, so it closes
+    // here, taking a spawned stdio server with it. The first failure is the
+    // one the caller sees, even if the close fails too.
+    if (connection.owned) await connection.client.close().catch(() => undefined)
+    throw connection.translate(err)
+  })
+}
 
+/** Lists the server's tools over an open connection and wraps each one. */
+async function build_handle(
+  config: McpClientConfig,
+  options: McpClientOptions,
+  { client, owned, translate }: Connection,
+): Promise<McpClientHandle> {
   const include = options.include !== undefined ? new Set(options.include) : undefined
   const pages = advertises_no_tools(client)
     ? []
-    : await every_page('tools', (params) => client.listTools(params)).catch(async (err: unknown) => {
-        // A client this call connected has no other owner yet, so it closes
-        // here, taking a spawned stdio server with it. The listing failure is
-        // the one the caller sees, even if the close fails too.
-        if (owned) await client.close().catch(() => undefined)
-        throw translate(err)
-      })
+    : await every_page('tools', (params) => client.listTools(params))
   const tools: Tool[] = []
   for (const advertised of pages.flatMap((page) => page.tools)) {
     if (include !== undefined && !include.has(advertised.name)) continue
