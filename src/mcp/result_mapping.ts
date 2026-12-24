@@ -18,7 +18,7 @@ export type McpToolResult = {
  *
  * `isError: true` marks a tool-level failure, so it throws `mcp_error` rather
  * than returning, letting the tool loop's error policy feed it back to the
- * model. `structuredContent` is preferred over joined text parts when present;
+ * model. `structuredContent` is preferred over the parts as text when present;
  * with neither, the raw `content` (or `null`) is returned.
  */
 export function call_result_to_output(result: unknown, tool_name?: string): unknown {
@@ -70,18 +70,46 @@ function build_result(text: string, structured?: Record<string, unknown>): McpTo
 }
 
 /**
- * Joins the `text` parts of an MCP content array with newlines, skipping
- * non-text parts; `undefined` when there is nothing to join.
+ * Joins the parts of an MCP content array as text, one below the other;
+ * `undefined` when none of them is a text part, so that the caller can hand
+ * on the parts themselves.
  */
 function join_text(content: unknown): string | undefined {
   if (!Array.isArray(content)) return undefined
-  const parts: string[] = []
-  for (const part of content) {
-    if (is_record(part) && part['type'] === 'text' && typeof part['text'] === 'string') {
-      parts.push(part['text'])
-    }
+  if (!content.some((part) => text_of(part) !== undefined)) return undefined
+  return content.map((part) => text_of(part) ?? stand_in(as_record(part) ?? {})).join('\n')
+}
+
+/** The text of a text part, or `undefined` for any other. */
+function text_of(part: unknown): string | undefined {
+  if (!is_record(part) || part['type'] !== 'text') return undefined
+  return typeof part['text'] === 'string' ? part['text'] : undefined
+}
+
+/**
+ * What a part that isn't plain text comes to beside one that is.
+ *
+ * An embedded resource gives its text, under its URI so that two of them can
+ * be told apart, and a link gives where it leads. A part that no text can
+ * stand for (an image, audio, a binary file) becomes a line that says what
+ * it was, since a model that's told nothing takes what it reads for all
+ * there is.
+ */
+function stand_in(part: Record<string, unknown>): string {
+  const resource = as_record(part['resource'])
+  if (typeof resource?.['text'] === 'string') {
+    return `[resource ${listed(resource['uri'])}]\n${resource['text']}`
   }
-  return parts.length > 0 ? parts.join('\n') : undefined
+  if (part['type'] === 'resource_link') {
+    return `[link to ${listed(part['uri'], part['name'], part['description'])}]`
+  }
+  const source = resource ?? part
+  return `[${listed(part['type'])} left out, since it isn't text: ${listed(source['uri'], source['mimeType'])}]`
+}
+
+/** The strings among `values` as a list, since a server may leave any of them out. */
+function listed(...values: ReadonlyArray<unknown>): string {
+  return values.filter((value) => typeof value === 'string').join(', ')
 }
 
 /**
