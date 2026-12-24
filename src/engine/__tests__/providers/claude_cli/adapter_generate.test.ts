@@ -381,6 +381,29 @@ describe('claude_cli adapter generate', () => {
     expect(result.content).toEqual({ answer: 'ok' })
   })
 
+  it('takes what a session had cost before off a call that needed a repair run', async () => {
+    const session_at = (text: string, total_cost_usd: number) => ({
+      lines: success_lines(text, { total_cost_usd, version: '2.1.336' }),
+      close: ZERO_CLOSE,
+    })
+    hooks.responses = [
+      session_at('first', 0.1),
+      session_at('not json', 0.15),
+      session_at('{"answer":"ok"}', 0.17),
+    ]
+    const adapter = create_claude_cli_adapter({})
+    await adapter.generate(gen({}), RESOLVED)
+    const result = await adapter.generate(
+      gen<{ answer: string }>({
+        schema: z.object({ answer: z.string() }),
+        provider_options: { claude_cli: { session_id: 'sess-1' } },
+      }),
+      RESOLVED,
+    )
+    expect(hooks.spawn_calls).toHaveLength(3)
+    expect(result.cost?.total_usd).toBeCloseTo(0.07)
+  })
+
   it('throws schema_validation_error when repair is disabled', async () => {
     hooks.responses = [{ lines: success_lines('not json'), close: ZERO_CLOSE }]
     const adapter = create_claude_cli_adapter({})

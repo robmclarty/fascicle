@@ -330,6 +330,12 @@ export function classify_close_error(
   return new claude_cli_error('subprocess_exit', message, metadata)
 }
 
+/** What a session had come to, over all its runs, when the last of them ended. */
+type SessionTotals = {
+  readonly cost_usd: number
+  readonly api_ms: number
+}
+
 type RunArgs = {
   readonly model_id: string
   readonly provider_config: ClaudeCliProviderConfig
@@ -349,6 +355,8 @@ type RunArgs = {
     | ((chunk: StreamChunk) => Promise<void>)
     | undefined
   readonly trajectory: GenerateOptions<unknown>['trajectory']
+  /** The totals of the sessions that this adapter has run, by session id. */
+  readonly session_totals: Map<string, SessionTotals>
   /** The step that the run's first turn is, for a repair run that follows others. */
   readonly first_step_index?: number
 }
@@ -366,7 +374,8 @@ type RunOutcome = {
  * the process can still be flushing stdout while it exits, so waiting for
  * close first would drop those trailing lines. Throws if the process
  * exits non-zero or closes without ever emitting a terminal `result`
- * event.
+ * event. A run that succeeds leaves its session's totals in
+ * `session_totals`, for the next call that resumes the session.
  */
 async function run_cli(
   spawn_runtime: ReturnType<typeof create_spawn_runtime>,
@@ -427,6 +436,12 @@ async function run_cli(
   }
   if (!parsed.received_result) {
     throw no_result_error(close_outcome.stderr.slice(0, 512))
+  }
+  if (parsed.session_id !== undefined && carries_session_totals(parsed)) {
+    args.session_totals.set(parsed.session_id, {
+      cost_usd: parsed.total_cost_usd ?? 0,
+      api_ms: parsed.duration_api_ms ?? 0,
+    })
   }
 
   return { parsed, chunks }
@@ -672,6 +687,25 @@ function join_runs(before: ParsedStream, latest: ParsedStream): ParsedStream {
   }
 }
 
+/** What a running total grew by since it stood at `then`, or all of it when it started again. */
+function added_since(then: number, now: number): number {
+  return now >= then ? now - then : now
+}
+
+/**
+ * Take what a session had come to before this call off the totals that its
+ * runs report, so the result holds the cost and API time of this call alone.
+ */
+function less_earlier_calls(parsed: ParsedStream, earlier: SessionTotals | undefined): ParsedStream {
+  if (earlier === undefined) return parsed
+  const { total_cost_usd: cost_usd, duration_api_ms: api_ms } = parsed
+  return {
+    ...parsed,
+    ...(cost_usd !== undefined ? { total_cost_usd: added_since(earlier.cost_usd, cost_usd) } : {}),
+    ...(api_ms !== undefined ? { duration_api_ms: added_since(earlier.api_ms, api_ms) } : {}),
+  }
+}
+
 /**
  * Validate the CLI's answer against `schema`, re-invoking the CLI with a
  * repair prompt on failure, up to `max_repairs` times.
@@ -867,6 +901,7 @@ export function create_claude_cli_adapter(init: ProviderInit): ExternalAgentAdap
   const spawn_runtime = create_spawn_runtime()
   let disposed = false
   const in_flight: Set<AbortController> = new Set()
+  const session_totals: Map<string, SessionTotals> = new Map()
 
   const resolved_binary = typeof config.binary === 'string' && config.binary.length > 0
     ? config.binary
@@ -949,7 +984,11 @@ export function create_claude_cli_adapter(init: ProviderInit): ExternalAgentAdap
         abort: controller.signal,
         dispatch_chunk,
         trajectory,
+        session_totals,
       }
+      // Read before the run, since another call on the session can end during it.
+      const earlier =
+        call_opts.session_id !== undefined ? session_totals.get(call_opts.session_id) : undefined
 
       try {
         await sandbox_cli_gate?.ensure(env, controller.signal)
@@ -961,7 +1000,12 @@ export function create_claude_cli_adapter(init: ProviderInit): ExternalAgentAdap
           first_outcome.parsed,
         )
 
-        const result = assemble_result<T>(parsed, resolved, opts.schema, parsed_content)
+        const result = assemble_result<T>(
+          less_earlier_calls(parsed, earlier),
+          resolved,
+          opts.schema,
+          parsed_content,
+        )
         record_provider_costs(trajectory, result.steps)
         close_step_spans(trajectory, spans, result.steps)
         end_generate_span(trajectory, spans.generate, {

@@ -185,6 +185,8 @@ const first = await engine.generate({ provider: 'claude_cli', model: 'claude-son
 const session_id = claude_cli_reported(first)?.session_id;
 ```
 
+A session's cost adds up in the CLI, so a resumed run reports what the whole session has come to. The engine remembers where each session stood when its last call ended and takes that off, so `cost` and `duration_api_ms` are what the call itself added, and the calls of a conversation add up to what it spent. An engine can't know what another process spent on a session, so its first call on one that it didn't start reports the session's whole cost so far.
+
 The CLI's `duration_api_ms` also gives each step a blended `timing`, which is what lets `throughput()` report a rate for a `claude_cli` call (see [Timing and Tokens per Second](./api-reference.md#timing-and-tokens-per-second)).
 
 ## Tool Bridging

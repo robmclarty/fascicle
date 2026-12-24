@@ -100,13 +100,20 @@ export function success_ops(
     cached_input_tokens?: number
     cache_write_tokens?: number
     duration_ms?: number
+    version?: string
   } = {},
 ): MockOp[] {
   const session_id = opts.session_id ?? 'sess-1'
   return [
     {
       op: 'line',
-      data: { type: 'system', subtype: 'init', session_id, model: 'mock' },
+      data: {
+        type: 'system',
+        subtype: 'init',
+        session_id,
+        model: 'mock',
+        ...(opts.version !== undefined ? { claude_code_version: opts.version } : {}),
+      },
     },
     {
       op: 'line',
