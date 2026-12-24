@@ -92,7 +92,7 @@ export function create_resources(
     update_handler ??= load_client_sdk().then((sdk) => {
       client.setNotificationHandler(sdk.ResourceUpdatedNotificationSchema, (notification) => {
         const uri = notification.params.uri
-        notify_all(subscriptions.get(uri)?.callbacks ?? [], (on_update) => on_update(uri))
+        return notify_all(subscriptions.get(uri)?.callbacks ?? [], (on_update) => on_update(uri))
       })
     })
     return update_handler
@@ -100,9 +100,9 @@ export function create_resources(
 
   const listen_for_list_changes = async (): Promise<void> => {
     list_handler ??= load_client_sdk().then((sdk) => {
-      client.setNotificationHandler(sdk.ResourceListChangedNotificationSchema, () => {
-        notify_all(list_listeners, (on_change) => on_change())
-      })
+      client.setNotificationHandler(sdk.ResourceListChangedNotificationSchema, () =>
+        notify_all(list_listeners, (on_change) => on_change()),
+      )
     })
     return list_handler
   }
@@ -225,20 +225,15 @@ function described(entry: {
 }
 
 /**
- * Calls every callback, then rethrows the first failure.
+ * Calls every callback, in the order they subscribed, and rejects with the
+ * first failure.
  *
- * One subscriber that throws does not keep the rest from hearing the
- * notification. The rethrown failure lands in the SDK's notification
- * dispatch, which hands it to the client's `onerror`.
+ * One subscriber that fails does not keep the rest from hearing the
+ * notification, and an async one that rejects counts as one that throws. The
+ * rejection lands in the SDK's notification dispatch, which hands it to the
+ * client's `onerror`. A later failure is dropped, and none is left unhandled,
+ * which would end the process.
  */
-function notify_all<f>(callbacks: Iterable<f>, call: (callback: f) => void): void {
-  const failures: unknown[] = []
-  for (const callback of callbacks) {
-    try {
-      call(callback)
-    } catch (err: unknown) {
-      failures.push(err)
-    }
-  }
-  if (failures.length > 0) throw failures[0]
+async function notify_all<f>(callbacks: Iterable<f>, call: (callback: f) => unknown): Promise<void> {
+  await Promise.all([...callbacks].map(async (callback) => call(callback)))
 }

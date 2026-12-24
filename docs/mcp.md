@@ -167,7 +167,7 @@ await resources.subscribe('file:///project/README.md', async (uri) => {
 
 An update carries the URI and nothing else. Fascicle doesn't read the resource again for you, because whether to read at once, wait for the changes to settle, or ignore the update is your call. No content is cached either, so two reads make two requests.
 
-Several callbacks on one URI share a single subscription on the server. When a callback throws, the others are still called, and the first failure goes to the client's `onerror`.
+Several callbacks on one URI share a single subscription on the server. When a callback throws, or returns a promise that rejects, the others are still called, and the first failure goes to the client's `onerror`.
 
 Nothing is registered on the connection until the first `subscribe` or `on_list_changed`, so an app that only wants tools pays nothing for this. On a client that you passed in, that registration replaces any handler of your own for the same two notifications.
 
