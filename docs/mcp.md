@@ -59,7 +59,7 @@ A stdio server gets the variables in `env` on top of the SDK's short default lis
 
 The `http` fields beyond `url` each reach the SDK's transport only when you set them:
 
-- `headers` go on every request. A fixed `Authorization` header is the whole of auth for a server that takes an API key.
+- `headers` go on every request. A fixed `Authorization` header is the whole of auth for a server that takes an API key. A value that can't go in a header, such as a token with a line break inside it, makes `mcp_client` throw an `mcp_error` that names the header without repeating the value.
 - `auth_provider` is the SDK's `OAuthClientProvider`, for a token that expires. See [Servers That Want Credentials](#servers-that-want-credentials).
 - `fetch` replaces the global `fetch` for every request the transport makes, its OAuth requests included. Use it for a proxy, for a recorder, or for a double in a test.
 - `session_id` rejoins a session that the server already knows. The SDK skips the handshake on a rejoin, so this connection never learns the server's capabilities, and the capability checks that `resources` makes are skipped with it.

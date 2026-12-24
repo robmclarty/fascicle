@@ -267,6 +267,24 @@ function auth_translator(sdk: McpClientSdk, url: string): ErrorTranslator {
 }
 
 /**
+ * Throws `mcp_error` for a header that can't be sent, such as one whose token
+ * has a line break inside it. The first request would fail on it with an
+ * error that quotes the whole value, so this names the header and leaves the
+ * value out.
+ */
+function refuse_unsendable_headers(headers: Record<string, string>): void {
+  for (const [name, value] of Object.entries(headers)) {
+    try {
+      new Headers().set(name, value)
+    } catch {
+      throw new mcp_error(
+        `the MCP header "${name}" holds a line break or another character that can't go in a header: check where its value is read from`,
+      )
+    }
+  }
+}
+
+/**
  * Constructs the SDK transport matching the config: a spawned child process
  * for `stdio`, a Streamable HTTP connection for `http`. Each option reaches
  * the SDK only when the config sets it, so the SDK's own defaults hold for
@@ -285,6 +303,7 @@ function build_transport(
     })
   }
   const reconnection = config.reconnection
+  refuse_unsendable_headers(config.headers ?? {})
   return new sdk.StreamableHTTPClientTransport(new URL(config.url), {
     ...(config.headers !== undefined ? { requestInit: { headers: config.headers } } : {}),
     ...(config.auth_provider !== undefined ? { authProvider: config.auth_provider } : {}),
