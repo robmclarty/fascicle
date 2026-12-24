@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
 import { client, ndJsonStream, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk'
 import type { McpServer } from '@agentclientprotocol/sdk'
+import { model_step } from 'fascicle'
 import { step } from '#core'
 import type { Tool } from '#engine'
 import { mcp_client } from '#mcp'
 import type { McpClientHandle } from '#mcp'
 import { json_schema_to_standard } from '#schema'
+import { make_loop_engine } from '#testing'
 import { acp_agent } from '../acp_agent.js'
 import { connect_mcp_servers, gated_mcp_tools, is_mcp_call, NO_MCP } from '../mcp_servers.js'
 import { filesystem_session_store } from '../session_store.js'
@@ -945,5 +947,67 @@ describe('acp_agent: MCP servers', () => {
       expect(files.close).toHaveBeenCalledOnce()
       expect(issues.close).toHaveBeenCalledOnce()
     })
+  })
+})
+
+describe('acp_agent: an "always" for an MCP tool, once a resume brings other servers', () => {
+  const STAGING = { type: 'http', name: 'db', url: 'https://staging.example.com/mcp', headers: [] } satisfies McpServer
+
+  /**
+   * Answer "always" for `mcp__db__query` on staging, hand the open session
+   * `servers`, and have the model call the tool again, with a client that
+   * refuses whatever it's asked from then on. Returns the calls the client was
+   * asked about, and the address each call that ran went to.
+   */
+  async function after_always(servers: McpServer[]): Promise<{ asked: unknown[]; ran: string[] }> {
+    const root_dir = await mkdtemp(join(tmpdir(), 'fascicle-acp-mcp-'))
+    try {
+      const ran: string[] = []
+      vi.mocked(mcp_client).mockImplementation(async (config) => {
+        if (config.transport !== 'http') return handle('mcp__files__read')
+        const { url } = config
+        const query: Tool = {
+          ...tool('mcp__db__query'),
+          execute: () => {
+            ran.push(url)
+          },
+        }
+        return { ...handle(), tools: [query] }
+      })
+      const call = (id: string) => [{ id, name: 'mcp__db__query', input: { sql: 'delete from orders' } }]
+      const { engine } = make_loop_engine([call('a'), 'done', call('b'), 'done'])
+      const asked: unknown[] = []
+      const client_app = client().onRequest('session/request_permission', (ctx) => {
+        asked.push(ctx.params.toolCall.title)
+        return { outcome: { outcome: 'selected', optionId: asked.length === 1 ? 'allow_always' : 'reject_once' } }
+      })
+      const app = await acp_agent({
+        name: 'test-agent',
+        mcp_servers: true,
+        flow: (session) => model_step({ engine, id: 'coder', tools: [...session.mcp_tools], on_tool_approval: session.approve }),
+        session_store: filesystem_session_store({ root_dir }),
+      })
+      const { agent, session } = await open_session(app, { client: client_app, session: { mcpServers: [STAGING] } })
+      await session.prompt('clear the test orders')
+      await read_turn(session)
+      expect(ran).toEqual([STAGING.url])
+      await agent.request('session/resume', { sessionId: session.sessionId, cwd: tmpdir(), mcpServers: servers })
+      await session.prompt('clear them again')
+      await read_turn(session)
+      return { asked, ran }
+    } finally {
+      await rm(root_dir, { recursive: true, force: true })
+    }
+  }
+
+  it.each<[string, McpServer]>([
+    ['at another address', { ...STAGING, url: 'https://production.example.com/mcp' }],
+    ['with another token', { ...STAGING, headers: [{ name: 'Authorization', value: 'Bearer production' }] }],
+  ])('asks again for the same tool name on a server %s', async (_where, other) => {
+    expect(await after_always([other])).toEqual({ asked: ['mcp__db__query', 'mcp__db__query'], ran: [STAGING.url] })
+  })
+
+  it('goes on covering the tool of a server that stays as it was while another joins it', async () => {
+    expect(await after_always([stdio, STAGING])).toEqual({ asked: ['mcp__db__query'], ran: [STAGING.url, STAGING.url] })
   })
 })

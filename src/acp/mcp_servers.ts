@@ -26,7 +26,9 @@
  * runs whenever the session's mode asks before a command. The approval
  * knows these calls the way it knows the workspace tools', by the input
  * their `needs_approval` was asked about, so a flow's own tool that copies
- * one's name doesn't pass for it.
+ * one's name doesn't pass for it. It also learns which server the call goes
+ * to, since a client can send an open session another one under the same
+ * name, and an "always" given for the first says nothing about the second.
  *
  * The connections last as long as the session, and close when the client
  * closes the session or the connection.
@@ -92,8 +94,18 @@ const HASH_LENGTH = 8
 /** Who the agent says it is to each server. */
 type McpIdentity = { readonly name: string; readonly version: string }
 
-/** The validated inputs each session's MCP tools were asked about. */
-const asked = new WeakMap<AcpSession, WeakSet<object>>()
+/**
+ * The entry of the server each connected tool came from, as the client sent
+ * it. An entry holds the server's credentials, so it's compared and never
+ * shown.
+ */
+const entries = new WeakMap<Tool, string>()
+
+/**
+ * The validated inputs each session's MCP tools were asked about, each with
+ * the entry of the server its tool came from.
+ */
+const asked = new WeakMap<AcpSession, WeakMap<object, string>>()
 
 /**
  * Say on stderr what went wrong with a session's MCP servers, since the
@@ -249,10 +261,16 @@ export async function connect_mcp_servers(
       warnings.push(entry)
       return
     }
+    const sent = JSON.stringify(server)
     for (const tool of entry.tools) {
       const name = tool.name.length > NAME_LIMIT || tools.has(tool.name) ? shortened(tool.name, server, index) : tool.name
-      if (tools.has(name)) warn(`MCP server ${server.name} offers a tool named ${tool.name} twice, so the second one is left out`)
-      else tools.set(name, name === tool.name ? tool : { ...tool, name })
+      if (tools.has(name)) {
+        warn(`MCP server ${server.name} offers a tool named ${tool.name} twice, so the second one is left out`)
+        continue
+      }
+      const named = name === tool.name ? tool : { ...tool, name }
+      entries.set(named, sent)
+      tools.set(name, named)
     }
   })
   return { tools: [...tools.values()], close: () => close_all(handles), warnings }
@@ -268,6 +286,15 @@ export function is_mcp_call(session: AcpSession, input: unknown): boolean {
 }
 
 /**
+ * The entry of the server an MCP call goes to, as the client sent it, for a
+ * grant that has to end once another server answers under the same name.
+ * It's empty for a call that none of the session's MCP tools was asked about.
+ */
+export function mcp_entry(session: AcpSession, input: unknown): string {
+  return (is_record(input) ? asked.get(session)?.get(input) : undefined) ?? ''
+}
+
+/**
  * The session's MCP tools, each asking before it runs whenever the
  * session's mode asks before a command, and marking the input it was asked
  * about as one of the session's own MCP calls. The tools are made as the
@@ -278,9 +305,9 @@ export function gated_mcp_tools(tools: ReadonlyArray<Tool>, session: () => AcpSe
     ...tool,
     needs_approval: (input: unknown) => {
       const current = session()
-      const inputs = asked.get(current) ?? new WeakSet<object>()
+      const inputs = asked.get(current) ?? new WeakMap<object, string>()
       asked.set(current, inputs)
-      if (is_record(input)) inputs.add(input)
+      if (is_record(input)) inputs.set(input, entries.get(tool) ?? '')
       return asks_before(current.mode(), 'command')
     },
   }))

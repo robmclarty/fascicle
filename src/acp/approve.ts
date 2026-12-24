@@ -20,7 +20,8 @@
  * Only the session's own workspace tools get the diff and the "always",
  * known by the input their `needs_approval` marked rather than by name. The
  * tools of the MCP servers the client sent ask as a command does, and their
- * "always" covers that one tool for the session. A tool of a flow's own
+ * "always" covers that one tool for the session, for as long as the server
+ * behind it is the one the user was asked about. A tool of a flow's own
  * that shares a name with either gets the plain request, and no grant
  * covers it.
  *
@@ -55,7 +56,7 @@ import type { ToolApprovalRequest } from '#engine'
 import { as_record } from '#schema'
 import { asks_before } from './modes.js'
 import type { SessionModes } from './modes.js'
-import { is_mcp_call } from './mcp_servers.js'
+import { is_mcp_call, mcp_entry } from './mcp_servers.js'
 import { input_fields, opening_fields } from './presentation.js'
 import { edit_file_change } from './tools/edit_file.js'
 import { keep_approved, write_file_change } from './tools/write_file.js'
@@ -127,7 +128,7 @@ type Grant = { readonly key: string; readonly name: string }
  */
 type Gate = {
   readonly change?: (session: AcpSession, input: unknown) => Promise<ShownChange>
-  readonly grant?: (request: ToolApprovalRequest) => Grant | undefined
+  readonly grant?: (request: ToolApprovalRequest, session: AcpSession) => Grant | undefined
 }
 
 const GATES: ReadonlyMap<string, Gate> = new Map<string, Gate>([
@@ -144,9 +145,17 @@ const GATES: ReadonlyMap<string, Gate> = new Map<string, Gate>([
   ],
 ])
 
-/** The gate every MCP tool's call goes through: it asks as a command does, and the grant covers the tool. */
+/**
+ * The gate every MCP tool's call goes through: it asks as a command does, and
+ * the grant covers the tool on the server it has now. The server's entry is
+ * in the key, so the same name on another server asks again, while the tools
+ * of a server that stayed as it was keep their grants.
+ */
 const MCP_GATE: Gate = {
-  grant: (request) => ({ key: `tool ${request.tool_name}`, name: `Always allow ${request.tool_name} this session` }),
+  grant: (request, session) => ({
+    key: `tool ${request.tool_name}\0${mcp_entry(session, request.input)}`,
+    name: `Always allow ${request.tool_name} this session`,
+  }),
 }
 
 /**
@@ -410,7 +419,7 @@ export function session_approver({ modes, cards, ask }: ApproverDeps): SessionAp
   const granted = new Set<string>()
   return async (session, request) => {
     const gate = gate_for(session, request)
-    const grant = gate?.grant?.(request)
+    const grant = gate?.grant?.(request, session)
     // Stryker disable next-line ConditionalExpression: only grants' keys are ever granted, so has() answers false without one either way; the check narrows the type.
     if (grant !== undefined && granted.has(grant.key)) return true
     const always = always_for(gate, grant, modes, granted)
