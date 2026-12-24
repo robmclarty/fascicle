@@ -126,11 +126,17 @@ export function command_env(env: NodeJS.ProcessEnv): Record<string, string> {
 
 export type CoderConfig = {
   /**
-   * The engine, or a function that builds it, which runs once, as the first
-   * session starts. An agent with a login passes the function, since the key
-   * the engine needs may arrive after launch.
+   * The engine, or a function that builds it, which runs once for each key,
+   * as the first session on that key starts. An agent with a login passes the
+   * function, since the key the engine needs may arrive after launch.
    */
   readonly engine: Engine | (() => Engine)
+  /**
+   * The key the engine is built with, for an agent with a login. It's read as
+   * each session starts, since a user can log in again with another key while
+   * the agent runs.
+   */
+  readonly key?: () => string | undefined
   /** How a user logs in from the client. Left out, the agent offers no login. */
   readonly auth?: AcpAuth
   /** The models Zed's picker offers, in order; a thread starts on the first. */
@@ -153,12 +159,18 @@ export type CoderConfig = {
  * tools and the tools of its MCP servers, and asking the client before an
  * edit, a command, or an MCP call whenever the session's mode says to. Zed
  * rebuilds the flow when the user picks another model. It hands `serve_acp`
- * its engine, so the engine is disposed once Zed disconnects, when one was
- * built.
+ * every engine it built, so each is disposed once Zed disconnects.
  */
 export function coder_agent(config: CoderConfig): ServeAcpConfig<AcpTurn, string> {
-  let built: Engine | undefined
-  const engine_now = (): Engine => (built ??= typeof config.engine === 'function' ? config.engine() : config.engine)
+  // One engine for each key. The engine of an earlier key stays until the
+  // agent ends, since a thread that's still open may be running on it.
+  const engines = new Map<string | undefined, Engine>()
+  const engine_now = (): Engine => {
+    const key = config.key?.()
+    const engine = engines.get(key) ?? (typeof config.engine === 'function' ? config.engine() : config.engine)
+    engines.set(key, engine)
+    return engine
+  }
   return {
     name: 'fascicle-coder',
     models: config.models.map((id) => ({ id })),
@@ -185,7 +197,11 @@ export function coder_agent(config: CoderConfig): ServeAcpConfig<AcpTurn, string
     ...(config.context_window === undefined ? {} : { context_window: config.context_window }),
     ...(config.session_store === undefined ? {} : { session_store: config.session_store }),
     ...(config.auth === undefined ? {} : { auth: config.auth }),
-    engine: { dispose: async () => built?.dispose() },
+    engine: {
+      dispose: async () => {
+        await Promise.all(Array.from(engines.values(), (engine) => engine.dispose()))
+      },
+    },
   }
 }
 
@@ -262,9 +278,9 @@ if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
   const context_window = parse_context_window(flag('--context-window'))
   await serve_acp(
     coder_agent({
-      // Built as the first session starts, by which time the login has a key.
+      // Built as the first session on a key starts, by which time the login has it.
       engine: () => engine_for(provider, engine_env(provider, login)),
-      ...(login === undefined ? {} : { auth: login.auth }),
+      ...(login === undefined ? {} : { auth: login.auth, key: login.key }),
       models: chosen_models(provider),
       ...(effort === undefined ? {} : { effort }),
       cache_for: (model) => cache_for(provider, model),

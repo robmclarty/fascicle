@@ -1,10 +1,11 @@
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import { client, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import { describe, expect, it, vi } from 'vitest'
 import { describe as describe_flow, step } from 'fascicle'
-import { acp_agent } from 'fascicle/acp'
+import { acp_agent, api_key_login } from 'fascicle/acp'
 import type { AcpTurn } from 'fascicle/acp'
 import { make_loop_engine } from 'fascicle/testing'
 import { build_notes_flow, run_a2a_agent } from '../examples/a2a-agent/main.js'
@@ -232,6 +233,47 @@ describe('examples smoke', () => {
     await expect(
       agent.request('session/prompt', { sessionId: first.sessionId, prompt: [{ type: 'text', text: 'hello' }] }),
     ).resolves.toEqual({ stopReason: 'end_turn' })
+  })
+
+  it.each([
+    ['logging out and in again', true],
+    ['logging in again without a log out', false],
+  ])('acp_coder runs the next thread on the key entered by %s, and disposes the engine of each key', async (_how, logs_out) => {
+    const dir = await mkdtemp(join(tmpdir(), 'acp-coder-login-'))
+    try {
+      const file = join(dir, 'credentials.json')
+      const login = api_key_login({ name: 'Example API key', variable: 'EXAMPLE_API_KEY', file, env: {} })
+      const enter = async (key: string): Promise<void> => {
+        const input = Object.assign(new PassThrough(), { isTTY: true })
+        const done = login.run({ input, output: { write: () => true } })
+        input.write(`${key}\r`)
+        expect(await done).toBe(0)
+      }
+      const dispose = vi.fn(async (_key: string | undefined) => {})
+      const config = coder_agent({
+        engine: () => {
+          const key = login.key()
+          return { ...make_loop_engine([`on ${String(key)}`]).engine, dispose: () => dispose(key) }
+        },
+        key: login.key,
+        auth: login.auth,
+        models: ['loop'],
+        command_env: {},
+      })
+      await enter('a-key-with-a-typo')
+      const { agent, session } = await open_session(await acp_agent(config))
+      await session.prompt('hello')
+      expect(JSON.stringify((await read_turn(session)).updates)).toContain('on a-key-with-a-typo')
+      if (logs_out) await agent.request('logout', {})
+      await enter('the-right-key')
+      const next = await agent.buildSession({ cwd: tmpdir(), mcpServers: [] }).start()
+      await next.prompt('hello')
+      expect(JSON.stringify((await read_turn(next)).updates)).toContain('on the-right-key')
+      await config.engine?.dispose()
+      expect(dispose.mock.calls).toEqual([['a-key-with-a-typo'], ['the-right-key']])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it('acp_coder answers on the model picked in Zed, asking for the cache that model takes', async () => {

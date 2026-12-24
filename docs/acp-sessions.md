@@ -226,22 +226,33 @@ const login = api_key_login({
 })
 if (process.argv.includes('--login')) process.exit(await login.run({ input: process.stdin, output: process.stderr }))
 
-let engine: Engine | undefined
-const engine_now = (): Engine =>
-  (engine ??= create_engine({
-    providers: { openrouter: { api_key: login.key() ?? '', transport: 'native' } },
-    defaults: { model: 'anthropic/claude-sonnet-5.5' },
-  }))
+// One engine for each key, since a user can log in again with another one.
+const engines = new Map<string, Engine>()
+const engine_now = (): Engine => {
+  const key = login.key() ?? ''
+  const engine =
+    engines.get(key) ??
+    create_engine({
+      providers: { openrouter: { api_key: key, transport: 'native' } },
+      defaults: { model: 'anthropic/claude-sonnet-5.5' },
+    })
+  engines.set(key, engine)
+  return engine
+}
 
 await serve_acp({
   name: 'chat',
   flow: () => model_step({ engine: engine_now() }),
   auth: login.auth,
-  engine: { dispose: async () => engine?.dispose() },
+  engine: {
+    dispose: async () => {
+      await Promise.all(Array.from(engines.values(), (engine) => engine.dispose()))
+    },
+  },
 })
 ```
 
-`login.key()` reads the variable first, so a key in the agent server's `env` keeps working, and then the file. The engine is built inside the flow builder, which runs only once the login is ready, so the key is there by the time anything needs it.
+`login.key()` reads the variable first, so a key in the agent server's `env` keeps working, and then the file. The engine is built inside the flow builder, which runs only once the login is ready, so the key is there by the time anything needs it. The key can also change while the agent runs, when a user logs out, or runs the login again, and enters another one. An engine keeps the key that it was built with, so this agent builds one for each key, and the next thread that opens runs on the new one.
 
 ACP has two kinds of login, and the agent offers both where it can:
 

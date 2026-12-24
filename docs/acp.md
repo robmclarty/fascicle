@@ -216,7 +216,7 @@ Everything in the [writing-a-harness checklist](./writing-a-harness.md#checklist
 - [ ] A builder that starts a child keeps it in a `Map` by `session.id`, stops it in `session.on_close`, and forwards none of its `config_option_update` or `usage_update`.
 - [ ] An agent with `mcp_servers` puts `session.mcp_tools` in its model call's tools.
 - [ ] An agent people come back to has a `session_store`, in a directory outside the workspace.
-- [ ] An agent that offers a login builds its engine inside the flow builder, and runs its terminal login before it serves.
+- [ ] An agent that offers a login builds its engine inside the flow builder, builds another when the login's key changes, and runs its terminal login before it serves.
 
 ## Every `serve_acp` Option
 

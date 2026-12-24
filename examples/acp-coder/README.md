@@ -91,7 +91,8 @@ for the key without showing what you type and writes it to
 `$XDG_CONFIG_HOME` when that's set, and named for the provider under
 `--provider`). The file holds the key in plain text, readable by you alone,
 the way `~/.aws/credentials` does. The key in `env` wins when both are there,
-and the login's Log out deletes the file.
+and the login's Log out deletes the file. Log in again with another key, and
+the next thread that you open runs on that one.
 
 You can run the same login yourself:
 

@@ -54,7 +54,12 @@ export type LoginTerminal = {
 }
 
 export type ApiKeyLogin = {
-  /** The key now: the variable when it's set, and the file otherwise. */
+  /**
+   * The key now: the variable when it's set, and the file otherwise. It can
+   * change while the agent runs, when the user logs out or runs the login
+   * again, and an engine keeps the key it was built with. So an agent builds
+   * an engine for each key it finds here, rather than one for good.
+   */
   readonly key: () => string | undefined
   /** The login for `serve_acp`'s `auth`, with a terminal login under `--login`. */
   readonly auth: AcpAuth
