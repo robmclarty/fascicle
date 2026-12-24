@@ -128,10 +128,11 @@ variable is set and passed into the config:
 | `bedrock`    | `region` (required) plus an AWS credential path              |
 | `ollama` / `lmstudio` | no key; a reachable local `base_url`               |
 
-A key that picked up a line break along the way, from a paste that wrapped or a
-file that holds two keys, can't go in a request header. `create_engine` throws
+A key with a line break in the middle, from a paste that wrapped or a file that
+holds two keys, can't go in a request header. `create_engine` throws
 `engine_config_error` for it, and the message names the setting without
-repeating the key.
+repeating the key. A line break or a space at either end of a key does no harm,
+since `create_engine` takes it off.
 
 Neither `ollama` nor `lmstudio` sends credentials, so a 401 from either comes
 from something in front of the server, such as a proxy, and its message says

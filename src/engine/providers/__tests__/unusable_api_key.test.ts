@@ -5,7 +5,7 @@
  */
 
 import { inspect } from 'node:util'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { create_engine } from '../../create_engine.js'
 import type { ProviderInit, TrajectoryLogger } from '../../types.js'
 
@@ -59,5 +59,58 @@ describe.each<[string, string, string, ProviderInit]>([
     const seen = inspect({ thrown, events }, { depth: 10 })
     expect(seen).not.toContain('first-half')
     expect(seen).not.toContain('second-half')
+  })
+})
+
+it('takes an api_key of nothing but space for a missing one', () => {
+  expect(() => create_engine({ providers: { openai: { api_key: ' \n' } } })).toThrow(
+    'openai provider requires a non-empty api_key',
+  )
+})
+
+// A key with a line break around it is a whole key, so it's sent without the
+// break. Anthropic and Google send a key alone, and there `fetch` trims it.
+describe.each([
+  ['openai', 'native', 'authorization', 'Bearer sk-whole-key'],
+  ['openai', 'ai_sdk', 'authorization', 'Bearer sk-whole-key'],
+  ['openrouter', 'native', 'authorization', 'Bearer sk-whole-key'],
+  ['openrouter', 'ai_sdk', 'authorization', 'Bearer sk-whole-key'],
+  ['bedrock', 'ai_sdk', 'authorization', 'Bearer sk-whole-key'],
+  ['anthropic', 'native', 'x-api-key', 'sk-whole-key'],
+  ['anthropic', 'ai_sdk', 'x-api-key', 'sk-whole-key'],
+  ['google', 'ai_sdk', 'x-goog-api-key', 'sk-whole-key'],
+])('an api_key with a line break at its start, for %s on %s', (provider, transport, header, value) => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('goes out without the break, and is in no error', async () => {
+    const sent: Array<string | null> = []
+    vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
+      // Building the request refuses a header with a line break in it, as
+      // sending it does.
+      sent.push(new Request(url, init).headers.get(header))
+      return new Response('{}', { status: 401 })
+    })
+    const engine = create_engine({
+      providers: {
+        [provider]: {
+          api_key: '\nsk-whole-key\r\n',
+          transport,
+          region: 'us-east-1',
+          base_url: 'http://127.0.0.1:9/v1',
+        },
+      },
+    })
+    const thrown: unknown = await engine
+      .generate({
+        model: `${provider}:m`,
+        prompt: 'hi',
+        retry: { max_attempts: 1, initial_delay_ms: 0, max_delay_ms: 0, retry_on: [] },
+      })
+      .catch((err: unknown) => err)
+    expect(thrown).toBeInstanceOf(Error)
+    expect(inspect(thrown, { depth: 10 })).not.toContain('sk-whole-key')
+    expect(sent).toEqual([value])
   })
 })

@@ -10,6 +10,7 @@ import {
   refuse_unsendable_credentials,
   resolve_transport,
   translate_effort_to_sdk_reasoning,
+  trim_credentials,
   type EffortTranslation,
 } from '../types.js'
 
@@ -212,6 +213,21 @@ describe('refuse_unsendable_credentials', () => {
   it('leaves a key that is absent or not a string to the provider', () => {
     for (const api_key of [undefined, 42, null]) {
       expect(refused('openai', { api_key })).toBeUndefined()
+    }
+  })
+})
+
+describe('trim_credentials', () => {
+  it('takes a line break or a space off both ends of a key and of a session token', () => {
+    const init = { api_key: '\nsk-whole\r\n', session_token: ' token ', region: 'us-east-1' }
+    expect(trim_credentials(init)).toEqual({ api_key: 'sk-whole', session_token: 'token', region: 'us-east-1' })
+    expect(init.api_key).toBe('\nsk-whole\r\n')
+  })
+
+  it('gives back the init itself when there is no space to take off', () => {
+    for (const api_key of ['sk-whole', 'sk-first-half\nsecond-half', '', undefined, 42]) {
+      const init = { api_key } as ProviderInit
+      expect(trim_credentials(init), JSON.stringify(api_key)).toBe(init)
     }
   })
 })

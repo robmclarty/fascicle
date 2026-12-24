@@ -323,11 +323,31 @@ export function refuse_credentials_in_base_url(provider: string, init: ProviderI
 const HEADER_CREDENTIALS = ['api_key', 'session_token'] as const
 
 /**
+ * A provider's init with the space around its key and session token taken
+ * off, or the init itself when none is there.
+ *
+ * A key that was pasted, or read from a file, can bring a line break along at
+ * either end. `fetch` trims a header, which is enough for a key that is sent
+ * alone. One that goes after `Bearer ` has the break in the middle, and the
+ * header is refused with an error that quotes the whole key.
+ */
+export function trim_credentials(init: ProviderInit): ProviderInit {
+  let trimmed = init
+  for (const field of HEADER_CREDENTIALS) {
+    const value: unknown = init[field]
+    if (typeof value !== 'string' || value === value.trim()) continue
+    trimmed = { ...trimmed, [field]: value.trim() }
+  }
+  return trimmed
+}
+
+/**
  * Throw `engine_config_error` for a built-in provider whose key or session
  * token can't go in a header, such as one with a line break inside it. A
  * header refuses such a value with an error that quotes the whole of it, on
  * either transport, so the engine refuses it as it's built, without
- * repeating it. A line break at either end is harmless, since fetch trims it.
+ * repeating it. A line break at either end is off by then, since the engine
+ * calls `trim_credentials` first.
  */
 export function refuse_unsendable_credentials(provider: string, init: ProviderInit): void {
   for (const field of HEADER_CREDENTIALS) {
