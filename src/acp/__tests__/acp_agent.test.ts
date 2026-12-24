@@ -18,7 +18,16 @@ import { acp_send, acp_stop } from '../relay.js'
 import { filesystem_session_store } from '../session_store.js'
 import { to_session_updates } from '../to_session_updates.js'
 import { connect_client, is_session_info, open_session, read_chat, read_turn, read_until } from '../test/connect_client.js'
-import type { AcpAuth, AcpHistoryEntry, AcpSession, AcpSessionSummary, AcpStoredSession, AcpTurn, ServeAcpConfig } from '../types.js'
+import type {
+  AcpAuth,
+  AcpHistoryEntry,
+  AcpSession,
+  AcpSessionStore,
+  AcpSessionSummary,
+  AcpStoredSession,
+  AcpTurn,
+  ServeAcpConfig,
+} from '../types.js'
 import { workspace_tools } from '../workspace_tools.js'
 
 // No server is spawned: a test that sends one says what connecting gives back.
@@ -2071,6 +2080,90 @@ describe('acp_agent: a delete that arrives while the session closes or opens', (
     release.resolve()
     await deleted
     expect(await loaded).toMatchObject({ code: -32002, data: { sessionId } })
+  })
+})
+
+describe('acp_agent: a pick that ends after its session has closed', () => {
+  /**
+   * An agent whose flow for the model `slow` waits for `release`, with a
+   * session that has had one turn and has picked it. The flow is being built
+   * by the time this returns.
+   */
+  async function picking_slow(session_store: AcpSessionStore) {
+    const building = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const app = await acp_agent({
+      name: 'test-agent',
+      models: [{ id: 'first' }, { id: 'slow' }],
+      flow: async (session) => {
+        if (session.model() === 'slow') {
+          building.resolve()
+          await release.promise
+        }
+        return reply_step()
+      },
+      session_store,
+    })
+    const { agent, session } = await open_session(app)
+    const { sessionId } = session
+    await session.prompt('my private question')
+    const picked = agent.request('session/set_config_option', { sessionId, configId: 'model', value: 'slow' })
+    await building.promise
+    return { agent, sessionId, picked, release: release.resolve }
+  }
+
+  it('keeps nothing of a session deleted before the flow for its new model was built', async () => {
+    const root_dir = await scratch()
+    const { agent, sessionId, picked, release } = await picking_slow(filesystem_session_store({ root_dir }))
+    await agent.request('session/close', { sessionId })
+    await agent.request('session/delete', { sessionId })
+    release()
+    await picked
+    expect(await readdir(root_dir)).toEqual([])
+  })
+
+  it('keeps every turn of a session opened again before the flow for its new model was built', async () => {
+    const session_store = filesystem_session_store({ root_dir: await scratch() })
+    const { agent, sessionId, picked, release } = await picking_slow(session_store)
+    await agent.request('session/close', { sessionId })
+    await agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [] })
+    await agent.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'and another' }] })
+    release()
+    await picked
+    expect(await session_store.load(sessionId)).toMatchObject({ model: 'first', turns: 2 })
+  })
+
+  it('keeps nothing of a session deleted while its client was being told of a new mode', async () => {
+    const root_dir = await scratch()
+    const files = filesystem_session_store({ root_dir })
+    const removed = Promise.withResolvers<void>()
+    const session_store = {
+      ...files,
+      delete: async (id: string) => {
+        await files.delete(id)
+        removed.resolve()
+      },
+    }
+    const app = await acp_agent({ name: 'test-agent', flow: reply_step(), session_store })
+    // A wire on which the news of the mode takes as long as the delete does.
+    const client_to_agent = new TransformStream<Uint8Array, Uint8Array>()
+    const agent_to_client = new TransformStream<Uint8Array, Uint8Array>({
+      transform: async (chunk, controller) => {
+        if (new TextDecoder().decode(chunk).includes('current_mode_update')) await removed.promise
+        controller.enqueue(chunk)
+      },
+    })
+    app.connect(ndJsonStream(agent_to_client.writable, client_to_agent.readable))
+    const { agent } = client().connect(ndJsonStream(client_to_agent.writable, agent_to_client.readable))
+    await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+    const { sessionId } = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [] })
+    await agent.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'my private question' }] })
+    await Promise.all([
+      agent.request('session/set_mode', { sessionId, modeId: 'auto' }),
+      agent.request('session/close', { sessionId }),
+      agent.request('session/delete', { sessionId }),
+    ])
+    expect(await readdir(root_dir)).toEqual([])
   })
 })
 

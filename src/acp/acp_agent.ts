@@ -869,6 +869,13 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       throw internal_error(sdk, err)
     }
   }
+  // A pick can end after its session has closed, by which time the session
+  // may be deleted, or open again from the store with newer turns. Saving it
+  // then would bring back the one and write over the other, so only a
+  // session that's still open keeps its pick.
+  const save_pick = async (record: AgentSession<i, o>): Promise<void> => {
+    if (!record.life.closed) await save_session(config, record)
+  }
   // Closing cancels the session's turn as session/cancel does, and waits for
   // its run to settle before the close hooks run and the MCP servers close,
   // so no tool call is left talking to a server and no hook stops something
@@ -1058,7 +1065,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       const { sessionId, modeId } = ctx.params
       const record = session_of(sessionId)
       await record.modes.switch_to(requested_mode(sdk, offer, record.modes, modeId, 'modeId'))
-      await save_session(config, record)
+      await save_pick(record)
       return {}
     })
     .onRequest('session/set_config_option', async (ctx) => {
@@ -1076,7 +1083,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       } else {
         throw sdk.RequestError.invalidParams({ configId }, unknown_option_message(configId, options_of(record)))
       }
-      await save_session(config, record)
+      await save_pick(record)
       return { configOptions: options_of(record) }
     })
     .onNotification('session/cancel', (ctx) => {

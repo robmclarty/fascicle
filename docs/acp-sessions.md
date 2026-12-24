@@ -37,7 +37,7 @@ await serve_acp({
 })
 ```
 
-A model call takes its model as it's built, so the agent builds the session's flow again whenever the user picks another model, and the pick holds from the next turn on. A turn that's running keeps the flow it started with. When the builder throws for the new model, the session stays on the model it had, and the editor gets the error. So `models` needs `flow` to be a function of the session, and a config that pairs it with a flow built once fails at launch. State that a flow keeps across turns belongs outside the flow, since a pick builds a new one.
+A model call takes its model as it's built, so the agent builds the session's flow again whenever the user picks another model, and the pick holds from the next turn on. A turn that's running keeps the flow it started with. When the builder throws for the new model, the session stays on the model it had, and the editor gets the error. A session that closes before the new flow is built stays on that model too. So `models` needs `flow` to be a function of the session, and a config that pairs it with a flow built once fails at launch. State that a flow keeps across turns belongs outside the flow, since a pick builds a new one.
 
 `session.model()` is undefined only for an agent that offers no models, which is why the snippet falls back to the first. A stored session keeps its model and starts on it again when it's loaded, unless the agent has stopped offering it, and then it starts on `default_model`. In Zed, `default_config_options` is keyed by the option's id, so `"default_config_options": { "model": "openai/gpt-5.5" }` on the agent server entry starts each thread on another model, as it does for the mode (see [Modes](./acp-coding.md#modes)).
 
