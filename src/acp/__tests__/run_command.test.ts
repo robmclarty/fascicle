@@ -310,6 +310,34 @@ describe('run_command', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('closes the output when the turn is cancelled after the shell exited, though something outside the group still holds it', async () => {
+    const pipes = (): number => process.getActiveResourcesInfo().filter((kind) => kind === 'PipeWrap').length
+    const before = pipes()
+    const controller = new AbortController()
+    const shell_file = join(cwd, 'exited-shell.pid')
+    const escaped_file = join(cwd, 'escaped.pid')
+    const call = settled(
+      run(
+        { command: `'${process.execPath}' escape.cjs > ${escaped_file}; echo $$ > ${shell_file}.tmp; mv ${shell_file}.tmp ${shell_file}` },
+        { abort: controller.signal },
+      ),
+    )
+    const shell = await job_pid(shell_file)
+    const escaped = Number(await readFile(escaped_file, 'utf8'))
+    try {
+      await until(() => !alive(shell), 'the shell to exit')
+      expect(pipes()).toBeGreaterThan(before)
+      const reason = new Error('the turn was cancelled')
+      controller.abort(reason)
+      expect(await call).toBe(reason)
+      // Past the grace, so a timer that was left to close it has had its time.
+      await sleep(1500)
+      expect(pipes()).toBeLessThanOrEqual(before)
+    } finally {
+      process.kill(-escaped, 'SIGKILL')
+    }
+  })
+
   it('starts nothing when the turn is already cancelled', async () => {
     const controller = new AbortController()
     const reason = new Error('cancelled before the call')

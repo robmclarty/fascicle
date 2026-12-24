@@ -292,6 +292,10 @@ async function run_shell(
     settled = true
     clearTimeout(timer)
     clearTimeout(grace)
+    // An abort can settle the call after the shell's exit and before the
+    // grace has run out. The timer that would have closed the output is gone
+    // then, so it closes here, whatever still holds the other end.
+    if (grace !== undefined) stop_reading()
     abort.removeEventListener('abort', on_abort)
   }
 }
