@@ -235,7 +235,11 @@ export type A2aAgent = {
 export type ServeA2aConfig<i, o> = A2aAgentConfig<i, o> & {
   /** The port to listen on, or 0 for any free one. */
   readonly port: number
-  /** Default: `'127.0.0.1'`. */
+  /**
+   * The address to listen on; default: `'127.0.0.1'`. On a loopback address,
+   * the server takes messages only for a loopback name or for the host of the
+   * card's `url`, and answers 403 to any other.
+   */
   readonly host?: string | undefined
   /** Disposed once the server has closed. */
   readonly engine?: { readonly dispose: () => Promise<void> } | undefined

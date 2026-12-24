@@ -1,3 +1,4 @@
+import { request as http_request } from 'node:http'
 import { createServer } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Role, TaskState } from '@a2a-js/sdk'
@@ -608,7 +609,34 @@ describe('a chain of agents, streamed', () => {
   })
 })
 
+// The status that `port` on this machine answers a browser with when the page's own `host` points here:
+// for a message, or for the card.
+function status_for(host: string, port: number, asked: 'message' | 'card' = 'message'): Promise<number | undefined> {
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'GetTask', params: { id: 'x' } })
+  const headers = { host, 'content-type': 'application/json', 'a2a-version': '1.0' }
+  const [method, path] = asked === 'card' ? ['GET', '/.well-known/agent-card.json'] : ['POST', '/']
+  return new Promise((resolve, reject) => {
+    const sent = http_request({ host: '127.0.0.1', port, method, path, headers }, (response) => {
+      response.resume()
+      resolve(response.statusCode)
+    })
+    sent.on('error', reject)
+    sent.end(asked === 'card' ? undefined : body)
+  })
+}
+
 describe('serve_a2a', () => {
+  it('takes no message from a page whose own name points at this machine, and shows it only the card', async () => {
+    const port = await free_port()
+    await serve(step('echo', (text: string) => text), { port, card: { ...CARD, url: 'https://agents.example.com/' } })
+
+    expect(await status_for(`pages.example:${port}`, port)).toBe(403)
+    expect(await status_for(`pages.example:${port}`, port, 'card')).toBe(200)
+    expect(await status_for(`127.0.0.1:${port}`, port)).toBe(200)
+    expect(await status_for(`localhost:${port}`, port)).toBe(200)
+    expect(await status_for('agents.example.com', port)).toBe(200)
+  })
+
   it('answers 500 with a message, and no error field, when the handler throws', async () => {
     const server = await serve(step('echo', (text: string) => text), {
       authenticate: () => {

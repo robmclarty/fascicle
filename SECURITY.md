@@ -264,7 +264,10 @@ your tools and your model calls, on your bill.
   `max_drives` (8 at once). The JSON-RPC path takes only a body that says
   it's `application/json`. A web page can't send that to localhost without
   the browser asking first, so a page you happen to visit can't start tasks
-  on an agent that's listening on your machine.
+  on an agent that's listening on your machine. A page that points a domain of
+  its own at your machine gets a 403, because `serve_a2a` on a loopback
+  address takes messages only for a loopback name or for the host of the
+  card's `url`.
 - **`a2a_step` keeps your headers on the origin you named.** Its `headers` go
   only to the origin of its `url`. A remote card that names another origin
   gets its requests without them, and so does a redirect to one, so your token

@@ -5,6 +5,8 @@
  * with its body streamed, and the agent's `Response` is piped back out,
  * server-sent events included. The server binds to `127.0.0.1` unless
  * `host` says otherwise, so reaching the network is a choice someone makes.
+ * On such an address it answers 403 to a message for a `Host` that it doesn't
+ * go by (see host.ts).
  *
  * SIGTERM and SIGINT stop new connections, close the agent (which aborts
  * every drive and waits for each to settle), dispose the engine, and exit
@@ -25,6 +27,7 @@ import type { AddressInfo } from 'node:net'
 import { constants } from 'node:os'
 import { Readable } from 'node:stream'
 import { a2a_agent } from './a2a_agent.js'
+import { takes_host } from './host.js'
 import type { A2aAgent, A2aServer, ServeA2aConfig } from './types.js'
 
 const DEFAULT_HOST = '127.0.0.1'
@@ -92,6 +95,15 @@ async function answer(agent: A2aAgent, incoming: IncomingMessage, outgoing: Serv
 }
 
 /**
+ * Refuse a message that was sent to a host the server doesn't go by.
+ */
+function refuse_host(outgoing: ServerResponse): void {
+  const message = "this agent listens on its own machine only: send the message to a loopback address or to the host in the card's url"
+  outgoing.writeHead(403, { 'content-type': 'application/json' })
+  outgoing.end(JSON.stringify({ message }))
+}
+
+/**
  * Start listening, and resolve once the server has its address.
  */
 function listen(server: Server, port: number, host: string): Promise<AddressInfo> {
@@ -118,6 +130,11 @@ export async function serve_a2a<i, o>(config: ServeA2aConfig<i, o>): Promise<A2a
   const host = config.host ?? DEFAULT_HOST
   let base = `http://${host}`
   const server = createServer((incoming, outgoing) => {
+    // JSON-RPC is all that takes a POST, and the card is there for anyone to read.
+    if (incoming.method === 'POST' && !takes_host(base, config.card.url, incoming.headers.host)) {
+      refuse_host(outgoing)
+      return
+    }
     void answer(agent, incoming, outgoing, base)
   })
   const address = await listen(server, config.port, host)

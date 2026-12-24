@@ -251,6 +251,8 @@ An answer to a waiting task isn't held to `max_drives`, since refusing it would 
 
 The JSON-RPC path takes only a body that says it's `application/json`. A web page can post to localhost without the browser asking first, but it can't post a body with that content type, so a page you happen to visit can't start tasks on an agent that's listening on your machine.
 
+A page can also point a domain of its own at your machine, and the browser then lets it post whatever it likes. So while `serve_a2a` listens on a loopback address, it takes a message only when the request's `Host` names a loopback address too, or the host of the card's `url`, and it answers 403 to any other. A proxy on the same machine has to pass one of those on. When nginx's `proxy_pass` names an `upstream` block it sends the block's name, so add `proxy_set_header Host localhost;` there. A container that calls the agent as `host.docker.internal` needs that name in the card's `url`. `a2a_agent` leaves the `Host` to the server you run it under.
+
 ## Without the Server
 
 `serve_a2a` is process glue around `a2a_agent`, which builds the same agent with its handlers ready and nothing listening:
