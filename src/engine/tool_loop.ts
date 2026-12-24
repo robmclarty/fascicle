@@ -1346,7 +1346,9 @@ async function approve_call(
 /**
  * Execute an approved call and record the outcome: a success record with
  * output (flipping terminal_fired for an ends_turn tool), or the error path
- * via record_execute_failure.
+ * via record_execute_failure. Whatever `execute` returns is awaited, since a
+ * query builder returns a thenable that isn't a Promise and does its work only
+ * once something awaits it.
  */
 async function execute_approved_call(
   ctx: StepContext,
@@ -1367,8 +1369,7 @@ async function execute_approved_call(
   let thrown: unknown
   try {
     const execute = tool.execute
-    const maybe = execute(input, tool_ctx)
-    output = maybe instanceof Promise ? await maybe : maybe
+    output = await execute(input, tool_ctx)
   } catch (err: unknown) {
     thrown = err
     err_message = serialize_error(err)

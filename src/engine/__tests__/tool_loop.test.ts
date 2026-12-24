@@ -2836,6 +2836,43 @@ describe('run_tool_loop approval takes only true for a yes', () => {
   })
 })
 
+describe('run_tool_loop waits for a thenable that is not a Promise', () => {
+  // What a query builder returns: the query runs once something awaits it.
+  const lazy_query = (run_query: () => Promise<string>): PromiseLike<string> => ({
+    then: (on_done, on_failed) => run_query().then(on_done, on_failed),
+  })
+  const insert_turn = { tool_calls: [call('c1', 'insert', { value: 'x' })], finish_reason: 'tool_calls' } as const
+
+  it('runs the query before the model hears that it ran', async () => {
+    let rows = 0
+    const messages: Message[] = [{ role: 'user', content: 'go' }]
+    const insert = make_tool({
+      name: 'insert',
+      execute: () =>
+        lazy_query(async () => {
+          rows += 1
+          return '1 row inserted'
+        }),
+    })
+    const out = await run_tool_loop(base_config({ invoke: [insert_turn, { text: 'done' }], messages, tools: [insert] }))
+    expect(rows).toBe(1)
+    expect(out.tool_calls[0]?.output).toBe('1 row inserted')
+    expect(tool_message(messages)?.content).toBe('1 row inserted')
+  })
+
+  it("feeds the query's failure back as the call's error", async () => {
+    const insert = make_tool({
+      name: 'insert',
+      execute: () =>
+        lazy_query(async () => {
+          throw new Error('duplicate key')
+        }),
+    })
+    const out = await run_tool_loop(base_config({ invoke: [insert_turn, { text: 'done' }], tools: [insert] }))
+    expect(out.tool_calls[0]?.error).toEqual({ message: 'duplicate key' })
+  })
+})
+
 describe('run_tool_loop assistant content (reasoning and provider data)', () => {
   const thought = (text: string, signature: string): AssistantContentPart => ({
     type: 'reasoning',
