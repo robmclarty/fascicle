@@ -64,7 +64,14 @@ function segment(key: string): string {
 
 type Change = (saved: SavedValues) => SavedValues
 
-/** A logical scope addresses its own keys and can forget an entire subtree. */
+/**
+ * A logical scope addresses its own keys and can forget an entire subtree.
+ *
+ * `latest` holds the last call to `set` on each key. A value is written before
+ * the record names it, and an attempt that timed out can leave such a write
+ * behind it. So a key goes to the call made last, and never back to the one
+ * whose write took longest.
+ */
 function logical_scope(
   path: string,
   old: ScopedCheckpointStore,
@@ -72,6 +79,7 @@ function logical_scope(
   change: (edit: Change) => Promise<void>,
   store: Storage,
   nonce: string,
+  latest: Map<string, symbol>,
 ): ScopedCheckpointStore {
   const address = (key: string): string => `${path}k${segment(key)}`
   return {
@@ -83,16 +91,25 @@ function logical_scope(
       return old.get(key)
     },
     set: async (key, value) => {
+      const call = Symbol(key)
+      latest.set(address(key), call)
       const ref = await write_value(store, nonce, value)
+      if (latest.get(address(key)) !== call) return
       await change((s) => ({ ...s, values: { ...s.values, [address(key)]: ref } }))
     },
-    delete: (key) => change((s) => ({ ...s, values: { ...s.values, [address(key)]: null } })),
-    clear: () => change((s) => ({
-      ...s,
-      cleared: [...s.cleared.filter((p) => !p.startsWith(path)), path],
-      values: Object.fromEntries(Object.entries(s.values).filter(([k]) => !k.startsWith(path))),
-    })),
-    scope: (key) => logical_scope(`${path}s${segment(key)}`, old.scope(key), current, change, store, nonce),
+    delete: (key) => {
+      latest.delete(address(key))
+      return change((s) => ({ ...s, values: { ...s.values, [address(key)]: null } }))
+    },
+    clear: () => {
+      for (const k of latest.keys()) if (k.startsWith(path)) latest.delete(k)
+      return change((s) => ({
+        ...s,
+        cleared: [...s.cleared.filter((p) => !p.startsWith(path)), path],
+        values: Object.fromEntries(Object.entries(s.values).filter(([k]) => !k.startsWith(path))),
+      }))
+    },
+    scope: (key) => logical_scope(`${path}s${segment(key)}`, old.scope(key), current, change, store, nonce, latest),
   }
 }
 
@@ -119,7 +136,7 @@ export function durable_values(
     return write
   }
   const checkpoints: CheckpointStore = {
-    ...logical_scope('', store.scope('flow'), () => saved, change, store, nonce),
+    ...logical_scope('', store.scope('flow'), () => saved, change, store, nonce, new Map()),
     approval: {
       remember: async (id, value) => {
         const cached = saved.values[`k${segment(`gate:${id}`)}`]
