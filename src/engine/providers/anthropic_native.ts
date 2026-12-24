@@ -41,6 +41,7 @@ import {
 import {
   constrained_schema,
   consume_framed_stream,
+  error_field_message,
   invoke_http_turn,
   network_failure,
   protocol_error,
@@ -865,13 +866,21 @@ function carries_provider_data(parts: ReadonlyArray<AssistantContentPart>): bool
  * so both paths share one parser. A turn that carries provider data (see
  * carries_provider_data) gets `content`, every block in order, and any other
  * turn stays as it was. A `pause_turn` stop sets `paused` beside its
- * `'stop'` finish, so the loop continues the turn.
+ * `'stop'` finish, so the loop continues the turn. A body with no `content`
+ * isn't a message, so it fails: a gateway can send its own error with a 200,
+ * and a server at the wrong `base_url` can send anything.
  */
 export function parse_messages_response(payload: unknown): TurnResult {
   if (payload === null || typeof payload !== 'object') {
     throw protocol_error('anthropic', 'response payload is not a JSON object')
   }
-  const { text_parts, tool_calls, parts } = collect_content_blocks(Reflect.get(payload, 'content'))
+  if (Reflect.get(payload, 'type') === 'error') throw reported_error(payload, 'API')
+  const content: unknown = Reflect.get(payload, 'content')
+  if (content === undefined) {
+    const said = error_field_message(payload)
+    throw protocol_error('anthropic', `response has no content${said === undefined ? '' : ` (${said})`}`)
+  }
+  const { text_parts, tool_calls, parts } = collect_content_blocks(content)
   const stop_reason: unknown = Reflect.get(payload, 'stop_reason')
   const result: TurnResult = {
     text: text_parts.join(''),
@@ -884,16 +893,17 @@ export function parse_messages_response(payload: unknown): TurnResult {
 }
 
 /**
- * Mid-stream `error` events reuse the HTTP status classification:
- * overloaded_error is the SSE analog of a 529, api_error of a 500, and
- * rate_limit_error of a 429, so classify_provider_error sees the transients
- * it already retries. Anything else is a permanent provider_error. Whether a
- * retry actually happens stays retry_turn's call: once chunks have reached an
- * on_chunk consumer it refuses, exactly as on the ai_sdk path. Either error
- * carries the event's message alone as `provider_message`.
+ * An `error` that arrived under a 200, as an event in a stream or as the
+ * whole body, reuses the HTTP status classification: overloaded_error is the
+ * analog of a 529, api_error of a 500, and rate_limit_error of a 429, so
+ * classify_provider_error sees the transients it already retries. Anything
+ * else is a permanent provider_error. Whether a retry actually happens stays
+ * retry_turn's call: once chunks have reached an on_chunk consumer it
+ * refuses, exactly as on the ai_sdk path. Either error carries the server's
+ * message alone as `provider_message`.
  */
-function stream_event_error(event: object): Error {
-  const error: unknown = Reflect.get(event, 'error')
+function reported_error(envelope: object, source: 'stream' | 'API'): Error {
+  const error: unknown = Reflect.get(envelope, 'error')
   let error_type = 'unknown'
   let own: string | undefined
   if (error !== null && typeof error === 'object') {
@@ -902,7 +912,7 @@ function stream_event_error(event: object): Error {
     const raw_message: unknown = Reflect.get(error, 'message')
     if (typeof raw_message === 'string' && raw_message.length > 0) own = raw_message
   }
-  const detail = `anthropic stream error (${error_type}): ${own ?? '(no message)'}`
+  const detail = `anthropic ${source} error (${error_type}): ${own ?? '(no message)'}`
   let status: number | undefined
   if (error_type === 'overloaded_error') status = 529
   else if (error_type === 'api_error') status = 500
@@ -1199,7 +1209,7 @@ function create_stream_aggregator(
           })
           break
         case 'error':
-          throw stream_event_error(event)
+          throw reported_error(event, 'stream')
         // ping and unrecognized future event types are dropped on purpose.
         default:
           break

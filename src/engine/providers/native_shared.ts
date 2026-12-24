@@ -147,7 +147,7 @@ function non_empty_string(value: unknown): string | undefined {
  * top-level `message`, or undefined when the shape carries none worth
  * surfacing.
  */
-function error_field_message(parsed: unknown): string | undefined {
+export function error_field_message(parsed: unknown): string | undefined {
   if (parsed === null || typeof parsed !== 'object') return undefined
   const error: unknown = Reflect.get(parsed, 'error')
   if (typeof error === 'string' && error.length > 0) return error

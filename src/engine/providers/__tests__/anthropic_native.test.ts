@@ -1080,6 +1080,34 @@ describe('parse_messages_response', () => {
     })
   })
 
+  it.each([
+    [{ message: 'no upstream is available' }, 'response has no content (no upstream is available)'],
+    [{ status: 'ok' }, 'response has no content'],
+  ])('refuses a body with no content, in the words of the server that sent it: %j', (body, what) => {
+    expect(() => parse_messages_response(body)).toThrow(
+      new provider_error(`anthropic native: ${what}: check that base_url points at the anthropic API`),
+    )
+  })
+
+  it.each([
+    ['overloaded_error', 529],
+    ['api_error', 500],
+    ['rate_limit_error', 429],
+    ['invalid_request_error', undefined],
+  ])('throws an error body of type %s as the error that its own reply would have been', (type, status) => {
+    let thrown: unknown
+    try {
+      parse_messages_response({ type: 'error', error: { type, message: 'Not now' } })
+    } catch (err: unknown) {
+      thrown = err
+    }
+    expect(thrown).toMatchObject({
+      message: `anthropic API error (${type}): Not now`,
+      provider_message: 'Not now',
+      ...(status !== undefined ? { status } : {}),
+    })
+  })
+
   it('skips null and non-object content blocks, keeping the valid one', () => {
     // The block guard skips both a null entry (the `block === null` operand) and a
     // primitive entry (the `typeof block !== 'object'` operand); the valid text
@@ -1781,7 +1809,7 @@ describe("OpenRouter's [DONE] trailer", () => {
 
 /**
  * Boundary coverage for the streaming aggregator (create_stream_aggregator,
- * stream_event_error, read_block_index). The streamed-equals-non-streamed
+ * reported_error, read_block_index). The streamed-equals-non-streamed
  * tests above prove the happy paths; these pin the exact error/status
  * strings and drive every malformed-event guard branch. The recurring trick: a guard of the form
  * `x === null || typeof x !== 'object'` is exercised by feeding `undefined` (a
@@ -1835,7 +1863,7 @@ describe('streaming aggregator boundaries', () => {
       .catch((e: unknown) => e)
   }
 
-  describe('stream_event_error', () => {
+  describe('reported_error', () => {
     it('falls back to (unknown)/(no message) when the error object is absent', async () => {
       // No `error` key: the `error !== null && typeof error === 'object'` guard
       // stays false, so both defaults are used verbatim.
