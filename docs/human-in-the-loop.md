@@ -90,7 +90,9 @@ Three things to know before you ship this:
   - **The same gate on a new input (`reached_twice`).** A run that reaches one
     `suspend` again on a different input fails there, because the answer it
     holds was about the first input. Reaching it again on the same input is
-    fine, which is what a `retry` does when it runs the step again.
+    fine, which is what a `retry` does when it runs the step again. Inputs are
+    compared by what they hold, so a copy counts as the same one. An object
+    that doesn't show what it holds, such as a `File`, only matches itself.
   - **Inside a `map`.** A `suspend` or `gate` there fails at the second item
     with `reached_twice`. For one decision that covers every item, approve
     the batch at a gate before the `map`.

@@ -628,6 +628,17 @@ describe('a gate that one run reaches again on another input', () => {
     expect(await store.get('gate:approve')).toBe('draft of launch')
   })
 
+  it('fails a map of files at the second one too, though JSON writes both alike', async () => {
+    const store = durable_memory_store()
+    const draft = vi.fn((file: File) => `notes on ${file.name}`)
+    const flow = map({ items: (files: File[]) => files, do: gate(step('draft', draft), { id: 'approve' }) })
+    const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]
+
+    expect(await rejection(run(flow, files, { ...QUIET, checkpoint_store: store }))).toMatchObject(REACHED_TWICE)
+    expect(draft).toHaveBeenCalledTimes(1)
+    expect(await store.get('gate:approve')).toBe('notes on a.txt')
+  })
+
   it('suspends a settling map on the first item, and its resume serves that item its own result and settles the second', async () => {
     const store = durable_memory_store()
     const draft = vi.fn((brief: string) => `draft of ${brief}`)

@@ -138,43 +138,85 @@ export function check_suspend_ids(root: AnyStep): void {
   }
 }
 
+// Stands in the JSON for a part that JSON has no words for.
+const UNWRITTEN = '\u0000unwritten'
+
 /**
- * Sort an object's keys as `JSON.stringify` meets it, so two objects that
- * hold the same entries in another order write the same JSON. An array keeps
- * its order, since its order is its content.
+ * What an object holds, in a form that JSON can write: its own entries with
+ * the keys sorted, so two objects that hold the same entries in another order
+ * write the same JSON. An array keeps its order, since its order is its
+ * content.
+ *
+ * JSON writes a `Map`, a `Set`, and an `Error` as `{}` whatever is in them, so
+ * those are spelled out. An error goes without its stack, which says where it
+ * was made and not what it is.
  */
-function sort_keys(_: string, value: unknown): unknown {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
-  return Object.fromEntries(Object.keys(value).toSorted().map((key) => [key, Reflect.get(value, key)]))
+function contents_of(value: object): object {
+  if (Array.isArray(value)) return value
+  if (value instanceof Map) return { Map: [...value] }
+  if (value instanceof Set) return { Set: [...value] }
+  const keys =
+    value instanceof Error
+      ? ['name', 'message', ...Object.getOwnPropertyNames(value).filter((key) => key !== 'stack')]
+      : Object.keys(value)
+  return Object.fromEntries(keys.toSorted().map((key) => [key, Reflect.get(value, key)]))
 }
 
 /**
- * The stable JSON of `value`, its keys sorted, or `undefined` when JSON
- * can't hold it: `JSON.stringify` throws (a `BigInt`, a cycle) or writes
- * nothing (`undefined`, a function).
+ * True for an object literal, or one that `JSON.parse` made, in any realm: it
+ * has no prototype, or one that has none of its own.
  */
-function stable_json(value: unknown): string | undefined {
-  try {
-    return JSON.stringify(value, sort_keys)
-  } catch {
-    // A value that makes JSON.stringify throw has no stable JSON.
+function is_plain(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value)
+  return proto === null || Object.getPrototypeOf(proto) === null
+}
+
+/**
+ * What `value` is now, to compare by: its stable JSON, and after it each part
+ * that JSON has no words for, in the order they come up.
+ *
+ * JSON leaves out a function, writes `null` for `NaN`, and writes `{}` for an
+ * object that doesn't show what it holds, such as a `File`. Two values that
+ * differ only there read the same, so those parts are compared as they are.
+ * A value that JSON can't hold at all (a `BigInt`, a cycle, `undefined`) is
+ * its own snapshot.
+ */
+function snapshot_of(value: unknown): ReadonlyArray<unknown> {
+  const unwritten: unknown[] = []
+  const set_aside = (part: unknown): string => {
+    unwritten.push(part)
+    return UNWRITTEN
   }
-  return undefined
+  const write = (_: string, part: unknown): unknown => {
+    if (typeof part === 'function' || typeof part === 'symbol') return set_aside(part)
+    if (typeof part === 'number') return Number.isFinite(part) ? part : set_aside(part)
+    if (typeof part !== 'object' || part === null) return part
+    const contents = contents_of(part)
+    const shown = Array.isArray(part) || is_plain(part) || Object.keys(contents).length > 0
+    return shown ? contents : set_aside(part)
+  }
+  try {
+    const json: string | undefined = JSON.stringify(value, write)
+    return json === undefined ? [value] : [json, ...unwritten]
+  } catch {
+    return [value]
+  }
 }
 
 /**
  * A test of whether a later input is the same as `first`, which a resume
  * datum taken for `first` answers as well.
  *
- * `first` is snapshotted now, as stable JSON with its keys sorted, and a
- * later input matches when its stable JSON is the same, so a `retry` that
- * reaches a step again on a copy of its input passes, while an object that
- * a `loop` changed in place since doesn't, since the datum answered what the
- * object held then. When JSON can't hold `first`, a later input matches
- * only when it's the same value by `Object.is`.
+ * `first` is snapshotted now, and a later input matches when its snapshot is
+ * the same. So a `retry` that reaches a step again on a copy of its input
+ * passes, while an object that a `loop` changed in place since doesn't, since
+ * the datum answered what the object held then. A part that doesn't show what
+ * it holds matches only itself, and a change inside it goes unseen.
  */
 export function same_input_as(first: unknown): (next: unknown) => boolean {
-  const snapshot = stable_json(first)
-  if (snapshot === undefined) return (next) => Object.is(next, first)
-  return (next) => stable_json(next) === snapshot
+  const kept = snapshot_of(first)
+  return (next) => {
+    const now = snapshot_of(next)
+    return now.length === kept.length && now.every((part, i) => Object.is(part, kept[i]))
+  }
 }

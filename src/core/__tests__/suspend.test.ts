@@ -349,6 +349,76 @@ describe('a suspend that one run reaches again', () => {
     await expect(run(reach_twice(first, second), null, APPROVED)).rejects.toMatchObject(REACHED_TWICE)
   })
 
+  it('fails a map of files at the second one, though JSON writes both alike', async () => {
+    const published: string[] = []
+    const flow = map({
+      items: (files: File[]) => files,
+      do: suspend({
+        id: 'approve',
+        on: () => {},
+        resume_schema: z.boolean(),
+        combine: (file: File) => {
+          published.push(file.name)
+          return file.name
+        },
+      }),
+    })
+    const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]
+
+    await expect(run(flow, files, APPROVED)).rejects.toMatchObject(REACHED_TWICE)
+    expect(published).toEqual(['a.txt'])
+  })
+
+  // An object that keeps what it holds where nobody can read it.
+  class Sealed {
+    readonly #content: string
+    constructor(content: string) {
+      this.#content = content
+    }
+    open(): string {
+      return this.#content
+    }
+  }
+  const file = new File(['a'], 'a.txt')
+  const send = () => 'sent'
+
+  it.each<[string, unknown, unknown]>([
+    ['another file in the same place', { file, title: 'a' }, { file: new File(['b'], 'b.txt'), title: 'a' }],
+    ['the same file in another place', { a: file, b: null }, { a: null, b: file }],
+    ['another object that shows nothing', new Sealed('a'), new Sealed('b')],
+    ['another map', new Map([['a', 1]]), new Map([['a', 2]])],
+    ['another set', [new Set(['a'])], [new Set(['b'])]],
+    ['another error', { error: new Error('a') }, { error: new Error('b') }],
+    ['an error with another cause', new Error('a', { cause: 'x' }), new Error('a', { cause: 'y' })],
+    ['an error whose message is no key of its own', new DOMException('a'), new DOMException('b')],
+    ['another number that JSON writes as null', { n: Number.NaN }, { n: Number.POSITIVE_INFINITY }],
+    ['another function', { send }, { send: () => 'sent' }],
+    ['a set that turned empty', new Set(['a']), new Set()],
+  ])('fails a second reach on %s', async (_, first, second) => {
+    await expect(run(reach_twice(first, second), null, APPROVED)).rejects.toMatchObject(REACHED_TWICE)
+  })
+
+  it.each<[string, unknown, unknown]>([
+    ['the same file and function in an object built anew', { file, send }, { send, file }],
+    ['an equal map and set', [new Map([['a', { n: 1 }]]), new Set([1])], [new Map([['a', { n: 1 }]]), new Set([1])]],
+    ['an equal error, made somewhere else', { error: new TypeError('a') }, { error: new TypeError('a') }],
+    ['NaN again', [Number.NaN], [Number.NaN]],
+    ['an object without a prototype', Object.create(null), {}],
+  ])('passes a second reach on %s', async (_, first, second) => {
+    expect(await run(reach_twice(first, second), null, APPROVED)).toBe(second)
+  })
+
+  it('fails when a map changes in place between two reaches', async () => {
+    const seen = new Map([['a', 1]])
+    const approve = pass_through<unknown>()
+    const flow = step('twice', async (_: null, ctx: RunContext) => {
+      await ctx.call(approve, seen)
+      seen.set('b', 2)
+      return ctx.call(approve, seen)
+    })
+    await expect(run(flow, null, APPROVED)).rejects.toMatchObject(REACHED_TWICE)
+  })
+
   it('keeps the notes of two runs of one flow apart', async () => {
     const flow = pass_through<string>()
 
