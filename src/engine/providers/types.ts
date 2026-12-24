@@ -319,6 +319,31 @@ export function refuse_credentials_in_base_url(provider: string, init: ProviderI
   )
 }
 
+/** The config fields that go out in a header and that nobody should see. */
+const HEADER_CREDENTIALS = ['api_key', 'session_token'] as const
+
+/**
+ * Throw `engine_config_error` for a built-in provider whose key or session
+ * token can't go in a header, such as one with a line break inside it. A
+ * header refuses such a value with an error that quotes the whole of it, on
+ * either transport, so the engine refuses it as it's built, without
+ * repeating it. A line break at either end is harmless, since fetch trims it.
+ */
+export function refuse_unsendable_credentials(provider: string, init: ProviderInit): void {
+  for (const field of HEADER_CREDENTIALS) {
+    const value: unknown = init[field]
+    if (typeof value !== 'string') continue
+    try {
+      new Headers().set('authorization', value)
+    } catch {
+      throw new engine_config_error(
+        `${provider} provider's ${field} holds a line break or another character that can't go in a header: check where providers.${provider}.${field} is read from`,
+        provider,
+      )
+    }
+  }
+}
+
 /**
  * Build the standard missing-peer error: names the package and the install
  * command so a missing peer is diagnosable from the message alone. Shared so

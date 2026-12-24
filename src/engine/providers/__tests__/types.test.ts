@@ -7,6 +7,7 @@ import {
   missing_config_error,
   missing_peer_error,
   refuse_credentials_in_base_url,
+  refuse_unsendable_credentials,
   resolve_transport,
   translate_effort_to_sdk_reasoning,
   type EffortTranslation,
@@ -174,6 +175,43 @@ describe('refuse_credentials_in_base_url', () => {
   it('passes a base_url that is absent or not a string', () => {
     for (const base_url of [undefined, 42, null]) {
       expect(refused('openai', base_url)).toBeUndefined()
+    }
+  })
+})
+
+describe('refuse_unsendable_credentials', () => {
+  const refused = (provider: string, init: Record<string, unknown>): unknown => {
+    try {
+      refuse_unsendable_credentials(provider, init)
+    } catch (err: unknown) {
+      return err
+    }
+    return undefined
+  }
+
+  it.each([
+    ['openai', 'api_key', 'sk-first-half\nsecond-half'],
+    ['claude_cli', 'api_key', 'sk-first-half\r\nsecond-half'],
+    ['bedrock', 'session_token', 'first-half\nsecond-half'],
+    ['google', 'api_key', 'first-half\u2026'],
+  ])("refuses a %s %s that can't go in a header, never repeating it", (provider, field, value) => {
+    const err = refused(provider, { [field]: value })
+    expect(err).toBeInstanceOf(engine_config_error)
+    expect((err as engine_config_error).provider).toBe(provider)
+    expect((err as Error).message).toBe(
+      `${provider} provider's ${field} holds a line break or another character that can't go in a header: check where providers.${provider}.${field} is read from`,
+    )
+  })
+
+  it('passes a key that fetch can send, with a line break at its end or without one', () => {
+    for (const api_key of ['sk-whole', 'sk-whole\n', '']) {
+      expect(refused('openai', { api_key }), JSON.stringify(api_key)).toBeUndefined()
+    }
+  })
+
+  it('leaves a key that is absent or not a string to the provider', () => {
+    for (const api_key of [undefined, 42, null]) {
+      expect(refused('openai', { api_key })).toBeUndefined()
     }
   })
 })

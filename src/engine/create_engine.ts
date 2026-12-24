@@ -25,7 +25,7 @@ import {
   engine_disposed_error,
 } from './errors.js'
 import { get_provider_factory, list_builtin_providers } from './providers/registry.js'
-import { refuse_credentials_in_base_url } from './providers/types.js'
+import { refuse_credentials_in_base_url, refuse_unsendable_credentials } from './providers/types.js'
 import type { ProviderAdapter, ProviderFactory } from './providers/types.js'
 import {
   assert_cache_setting,
@@ -70,7 +70,10 @@ function build_provider_adapters(
         ? custom_providers[name]
         : undefined
     const factory = custom ?? get_provider_factory(name)
-    if (custom === undefined) refuse_credentials_in_base_url(name, init)
+    if (custom === undefined) {
+      refuse_credentials_in_base_url(name, init)
+      refuse_unsendable_credentials(name, init)
+    }
     const adapter = factory(init)
     adapters.set(name, adapter)
   }

@@ -61,6 +61,33 @@ describe('create_engine refuses a base_url that holds credentials', () => {
   })
 })
 
+describe("create_engine refuses a key that can't go in a header", () => {
+  const WRAPPED = 'sk-first-half\nsecond-half'
+
+  it('refuses it as the engine is built, without repeating it', () => {
+    expect(() => create_engine({ providers: { openai: { api_key: WRAPPED } } })).toThrow(
+      "openai provider's api_key holds a line break or another character that can't go in a header",
+    )
+  })
+
+  it("leaves a custom provider's key to the custom adapter", () => {
+    const engine = create_engine({
+      providers: { acme: { api_key: WRAPPED } },
+      custom_providers: {
+        acme: () => ({
+          kind: 'native',
+          name: 'acme',
+          invoke_turn: async () => {
+            throw new Error('unused')
+          },
+          supports: () => false,
+        }),
+      },
+    })
+    expect(engine).toBeDefined()
+  })
+})
+
 describe('create_engine', () => {
   it('rejects an empty Anthropic api_key at construction', () => {
     expect(() =>
