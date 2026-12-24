@@ -3751,6 +3751,73 @@ describe('acp_agent: close hooks', () => {
     expect(log).toEqual(['built', 'stopped', 'built'])
   })
 
+  /** A store that holds one session, which has had a turn, and that session's id. */
+  async function stored_session() {
+    const session_store = filesystem_session_store({ root_dir: await scratch() })
+    const { session } = await open_session(await acp_agent({ name: 'test-agent', flow: reply_step(), session_store }))
+    await session.prompt('keep me')
+    return { session_store, sessionId: session.sessionId }
+  }
+
+  it('closes a session that a load is still opening when its close arrives, hooks then MCP servers', async () => {
+    const { session_store, sessionId } = await stored_session()
+    const building = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { config, log } = await hooked(
+      async (session, lines) => {
+        session.on_close(slow(lines, 'child stopped'))
+        building.resolve()
+        await release.promise
+        lines.push('built')
+      },
+      { mcp_servers: true, session_store },
+    )
+    log_mcp_close(log)
+    const { agent } = await connect_collecting(await acp_agent(config))
+    const loaded = agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [files] })
+    await building.promise
+    const closed = agent.request('session/close', { sessionId })
+    // A round trip after the close, so the agent has had it before the load goes on.
+    await agent.request('session/list', {})
+    release.resolve()
+    await Promise.all([loaded, closed])
+    expect(log).toEqual(['built', 'child stopped', 'mcp closed'])
+  })
+
+  it('closes a session whose load is still waiting for the login when its close arrives', async () => {
+    const { session_store, sessionId } = await stored_session()
+    const checking = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const { config, log } = await hooked(
+      (session, lines) => {
+        lines.push('built')
+        session.on_close(() => {
+          lines.push('stopped')
+        })
+      },
+      {
+        session_store,
+        auth: {
+          name: 'Example API key',
+          instructions: 'set EXAMPLE_API_KEY',
+          ready: async () => {
+            checking.resolve()
+            await release.promise
+            return true
+          },
+        },
+      },
+    )
+    const { agent } = await connect_collecting(await acp_agent(config))
+    const loaded = agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [] })
+    await checking.promise
+    const closed = agent.request('session/close', { sessionId })
+    await agent.request('session/list', {})
+    release.resolve()
+    await Promise.all([loaded, closed])
+    expect(log).toEqual(['built', 'stopped'])
+  })
+
   it('settles the drain of a connection that held no session, and only once it has closed', async () => {
     const { app, drained } = await acp_agent_with_drain({ name: 'test-agent', flow: step('echo', (text: string) => text) })
     const { agent, agent_connection } = connect_client(app)

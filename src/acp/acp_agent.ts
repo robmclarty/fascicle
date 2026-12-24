@@ -776,6 +776,9 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     session_store: AcpSessionStore,
   ): Promise<AgentSession<i, o>> => {
     const { sessionId, cwd } = request
+    // The login is asked here, so that a load counts as opening from the
+    // moment it arrives, and a close that comes behind it finds it.
+    await require_login()
     const stored = await session_store.load(sessionId).catch((err: unknown) => {
       throw internal_error(sdk, err)
     })
@@ -805,7 +808,6 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     },
   ): Promise<AgentSession<i, o>> => {
     if (store === undefined) throw sdk.RequestError.methodNotFound(method)
-    await require_login()
     const { sessionId, cwd } = params
     const additional_directories = requested_directories(sdk, config, method, params.additionalDirectories)
     for (let pending = in_flight_for(sessionId); pending !== undefined; pending = in_flight_for(sessionId)) {
@@ -818,6 +820,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       opening.set(sessionId, opened)
       return opened
     }
+    await require_login()
     if (live.session.cwd !== cwd) throw other_cwd(sdk, method, sessionId, live.session.cwd, cwd)
     const { mcpServers } = params
     if (mcpServers !== undefined) await in_turn(live, () => switch_servers(live, mcpServers))
@@ -1035,7 +1038,14 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       return {}
     })
     .onRequest('session/close', async (ctx) => {
-      await close_session(session_of(ctx.params.sessionId))
+      const { sessionId } = ctx.params
+      // A session that is still opening isn't in `sessions`. Answering that
+      // there's no such session would leave it to open once its client had
+      // let go of it, with MCP servers that nobody closes.
+      for (let pending = in_flight_for(sessionId); pending !== undefined; pending = in_flight_for(sessionId)) {
+        await pending.catch(() => {})
+      }
+      await close_session(session_of(sessionId))
       return {}
     })
     .onRequest('session/prompt', async (ctx) => {
