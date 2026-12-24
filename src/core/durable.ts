@@ -574,6 +574,10 @@ function is_same_run(record: RunRecord, nonce: string): boolean {
  * unless a datum already waits there, the run has already passed the gate,
  * or the run is gone.
  *
+ * The gate that the run last stopped at counts as passed only once the run
+ * has come to rest beyond it. Until then the gate may still refuse the datum
+ * it was given, so one more waits behind that one.
+ *
  * All the checks read one version of the record, and the write lands only
  * on that version, so no claim guards it. A write that conflicts reads the
  * record again and decides again. So of two resumes that race for one gate,
@@ -594,7 +598,8 @@ async function deliver(scope: RunScope, nonce: string, gate_id: string, data: un
     const read = await scope.get_versioned(RECORD)
     const record = as_record(read?.value)
     if (read === undefined || record === undefined || !is_same_run(record, nonce)) return
-    if (Object.hasOwn(record.resume_data, gate_id) || Object.hasOwn(record.inbox, gate_id)) return
+    const passed = Object.hasOwn(record.resume_data, gate_id) && record.suspended?.id !== gate_id
+    if (passed || Object.hasOwn(record.inbox, gate_id)) return
     const next: RunRecord = { ...record, inbox: { ...record.inbox, [gate_id]: { data } } }
     if (await scope.set_if(RECORD, next, read.version)) return
   }
@@ -725,7 +730,12 @@ async function drive_once<i, o>(
     throw err
   }
   const saved = await values.finish(outcome.kind === 'suspended' ? outcome.id : undefined)
-  return save(drive.scope, lease, after_outcome({ ...record, saved }, outcome))
+  const passed = record.resume_data
+  // The run is past the gates it has data for, so what still waits there came
+  // too late.
+  return save(drive.scope, lease, after_outcome({ ...record, saved }, outcome), (inbox) =>
+    Object.fromEntries(Object.entries(inbox).filter(([id]) => !Object.hasOwn(passed, id))),
+  )
 }
 
 /**
@@ -777,6 +787,37 @@ async function bring_to_rest<i, o>(
     if (outcome.kind !== 'suspended') return outcome
     const record = as_record(await drive.scope.get(RECORD))
     if (record === undefined || !Object.hasOwn(record.inbox, outcome.id)) return outcome
+  }
+}
+
+/**
+ * Whether the run waits at `gate_id` with an answer in its inbox. A store
+ * that can't say counts as a no.
+ */
+async function answer_waits(scope: RunScope, gate_id: string): Promise<boolean> {
+  const record = as_record(await scope.get(RECORD).catch(() => undefined))
+  return record?.status === 'suspended' && record.suspended.id === gate_id && Object.hasOwn(record.inbox, gate_id)
+}
+
+/**
+ * Bring the run to rest, and go on when its gate refused an answer while
+ * another one waited behind it.
+ *
+ * The call then reports where that one takes the run, and not the refusal,
+ * even when it brought the refused answer itself. Whoever sent the next one
+ * was told `busy`, so this call is the only one that can report the outcome.
+ */
+async function drive_past_refusals<i, o>(
+  drive: Drive<i, o>,
+  load: (lease: Lease) => Promise<RunRecord>,
+): Promise<DurableOutcome<o>> {
+  for (;;) {
+    try {
+      return await bring_to_rest(drive, load)
+    } catch (err) {
+      const gate = err instanceof resume_validation_error ? err.suspend_id : undefined
+      if (gate === undefined || !(await answer_waits(drive.scope, gate))) throw err
+    }
   }
 }
 
@@ -835,7 +876,7 @@ async function start_run<i, o>(
   options: DurableRunOptions,
 ): Promise<DurableOutcome<o>> {
   const drive = drive_for(driver, run_id, flow, options)
-  return bring_to_rest(drive, async (lease) => {
+  return drive_past_refusals(drive, async (lease) => {
     const read = await drive.scope.get_versioned(RECORD)
     const existing = as_record(read?.value)
     if (existing !== undefined) return existing
@@ -872,14 +913,15 @@ async function start_run<i, o>(
  * it up. Data for a gate the run has already passed is dropped, because
  * changing it would change the replay, and so is data for a run that's gone,
  * and data for a gate whose inbox already holds some: the first datum to
- * reach a gate is the one it gets. Each datum is checked against one version
- * of the run's record and written only on that version, so the rules hold
- * when two calls race for one gate, and when another call moves the run past
- * the gate or deletes the run at any point before the write, even when the
- * run is started again under the same id. The data go in
- * one after another, since they all write the same record. `undefined`
- * resumes nothing. A call with no new data still drives a run that failed,
- * or whose drive died, once more.
+ * reach a gate is the one it gets, and one that arrives while the gate checks
+ * that one is only used if the gate refuses it. Each datum is checked against
+ * one version of the run's record and written only on that version, so the
+ * rules hold when two calls race for one gate, and when another call moves
+ * the run past the gate or deletes the run at any point before the write,
+ * even when the run is started again under the same id. The data go in one
+ * after another, since they all write the same record. `undefined` resumes
+ * nothing. A call with no new data still drives a run that failed, or whose
+ * drive died, once more.
  */
 async function resume_run<i, o>(
   driver: Driver,
@@ -894,7 +936,7 @@ async function resume_run<i, o>(
   for (const [id, data] of Object.entries(resume_data)) {
     if (data !== undefined) await deliver(drive.scope, record.nonce, id, data)
   }
-  return bring_to_rest(drive, () => existing_record(run_id, drive.scope))
+  return drive_past_refusals(drive, () => existing_record(run_id, drive.scope))
 }
 
 /**

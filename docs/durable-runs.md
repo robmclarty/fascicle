@@ -127,8 +127,10 @@ Here's what the driver takes care of so that your handlers don't have to:
   changes nothing.
 - **A bad event doesn't wedge the run.** When a gate's `resume_schema` refuses
   the data you sent, `resume` throws `resume_validation_error` and the run goes
-  back to waiting at that gate. A step that throws marks the run failed, and
-  the next event drives it again.
+  back to waiting at that gate. If a corrected answer came in while the gate
+  was still checking the bad one, the run goes on with that instead, and
+  `resume` reports where it got to. A step that throws marks the run failed,
+  and the next event drives it again.
 - **A changed flow fails loudly.** Each run records a fingerprint of its flow's
   shape, meaning the kinds, the ids you chose, and how they nest. If a deploy
   changes that shape while a run waits, the next drive throws

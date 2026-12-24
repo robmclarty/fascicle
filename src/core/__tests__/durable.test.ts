@@ -808,6 +808,132 @@ describe('durable: one drive at a time', () => {
   })
 })
 
+describe('durable: an answer that corrects a refused one', () => {
+  const malformed = { ok: 'yes' }
+
+  // A flow whose `gather` holds its second drive, the one that checks the
+  // first answer, until `go` is called.
+  function held_replay(rest: Step<string, string>) {
+    const replaying = Promise.withResolvers<void>()
+    const held = Promise.withResolvers<void>()
+    let drives = 0
+    const gather = step('gather', async (s: string) => {
+      drives += 1
+      if (drives === 2) {
+        replaying.resolve()
+        await held.promise
+      }
+      return s
+    })
+    return { flow: sequence([gather, rest]), replaying: replaying.promise, go: () => held.resolve() }
+  }
+
+  it('is used when it arrives while the gate still checks the first one, whose call reports the outcome', async () => {
+    const runs = durable({ store: memory_store() })
+    const { flow, replaying, go } = held_replay(gate('approve'))
+    await runs.start('r', flow, 'in', QUIET)
+    const first = runs.resume('r', flow, { approve: malformed }, QUIET)
+    await replaying
+    // Busy means that the answer waits for the drive that holds the run.
+    expect(await runs.resume('r', flow, { approve: { ok: true } }, QUIET)).toEqual({ kind: 'busy', run_id: 'r' })
+    go()
+    // Nobody else can report the outcome, now that the second call has gone.
+    const done = { kind: 'done', run_id: 'r', output: 'in+approve' }
+    expect(await first).toEqual(done)
+    expect(await runs.get('r')).toEqual(done)
+  })
+
+  it('is used when the drive that was to check the first one failed before it reached the gate', async () => {
+    const runs = durable({ store: memory_store() })
+    let broken = false
+    const gather = step('gather', (s: string) => {
+      if (broken) throw new Error('registry down')
+      return s
+    })
+    const flow = sequence([gather, gate('approve')])
+    await runs.start('r', flow, 'in', QUIET)
+    broken = true
+    await expect(runs.resume('r', flow, { approve: malformed }, QUIET)).rejects.toThrow('registry down')
+    broken = false
+    expect(await runs.resume('r', flow, { approve: { ok: true } }, QUIET)).toEqual({
+      kind: 'done',
+      run_id: 'r',
+      output: 'in+approve',
+    })
+  })
+
+  it('is used by a call without an answer that takes over from a worker that died', async () => {
+    const store = memory_store()
+    const runs = durable({ store })
+    const flow = sequence([gate('approve')])
+    await runs.start('r', flow, 'in', QUIET)
+    const record = (await record_of(store, 'r')) as Record<string, unknown>
+    await store.scope('r').set('record', { ...record, status: 'running', resume_data: { approve: malformed } })
+    await store.scope('r').claim('lease', 'the dying worker', 60_000)
+    expect(await runs.resume('r', flow, { approve: { ok: true } }, QUIET)).toEqual({ kind: 'busy', run_id: 'r' })
+    await store.scope('r').release('lease', 'the dying worker')
+    expect(await runs.resume('r', flow, {}, QUIET)).toMatchObject({ kind: 'done', output: 'in+approve' })
+  })
+
+  it('is used when it lands as the drive that refused the first one lets the run go', async () => {
+    const base = memory_store()
+    let late: unknown
+    const store: DurableStore = {
+      scope: (prefix) => {
+        const scope = base.scope(prefix)
+        return {
+          ...scope,
+          release: async (key, owner) => {
+            if (late !== undefined) {
+              const record = (await scope.get('record')) as Record<string, unknown>
+              await scope.set('record', { ...record, inbox: { approve: { data: late } } })
+              late = undefined
+            }
+            await scope.release(key, owner)
+          },
+        }
+      },
+    }
+    const runs = durable({ store })
+    const flow = sequence([gate('approve')])
+    await runs.start('r', flow, 'in', QUIET)
+    late = { ok: true }
+    expect(await runs.resume('r', flow, { approve: malformed }, QUIET)).toEqual({
+      kind: 'done',
+      run_id: 'r',
+      output: 'in+approve',
+    })
+  })
+
+  it('leaves the run waiting when it is refused as well', async () => {
+    const store = memory_store()
+    const runs = durable({ store })
+    const { flow, replaying, go } = held_replay(gate('approve'))
+    await runs.start('r', flow, 'in', QUIET)
+    const before = await runs.get('r')
+    const refused = runs.resume('r', flow, { approve: malformed }, QUIET).catch((err: unknown) => err)
+    await replaying
+    await runs.resume('r', flow, { approve: { ok: 'no' } }, QUIET)
+    go()
+    expect(await refused).toBeInstanceOf(resume_validation_error)
+    expect(await runs.get('r')).toEqual(before)
+    expect(await record_of(store, 'r')).toMatchObject({ inbox: {}, resume_data: {} })
+  })
+
+  it('goes unused, and is gone, once the gate has taken the first one', async () => {
+    const store = memory_store()
+    const runs = durable({ store })
+    const { flow, replaying, go } = held_replay(sequence([gate('first'), gate('second')]))
+    await runs.start('r', flow, 'go', QUIET)
+    const taken = runs.resume('r', flow, { first: { ok: true } }, QUIET)
+    await replaying
+    expect(await runs.resume('r', flow, { first: { ok: false } }, QUIET)).toEqual({ kind: 'busy', run_id: 'r' })
+    go()
+    expect(await taken).toMatchObject({ kind: 'suspended', id: 'second', payload: { input: 'go+first' } })
+    expect(await record_of(store, 'r')).toMatchObject({ inbox: {}, resume_data: { first: { ok: true } } })
+  })
+})
+
 describe('durable: leases', () => {
   it('claims each run for sixty seconds by default, renewing every third of that', async () => {
     const base = memory_store()
