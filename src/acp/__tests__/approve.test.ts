@@ -1,5 +1,5 @@
 import { getEventListeners } from 'node:events'
-import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -550,6 +550,24 @@ describe('approve: a file that changes while the request is open', () => {
     expect(run.asked[0]?.toolCall.content).toEqual([{ type: 'diff', path, oldText: null, newText: 'from the model\n' }])
     expect(await readFile(path, 'utf8')).toBe('from the user\n')
     expect(tool_result(run.requests, 'w')).toContain(changed('notes.md'))
+  })
+
+  it.each([
+    ['deleted', (path: string) => rm(path), {}],
+    ['renamed', (path: string) => rename(path, join(cwd, 'b.txt')), { 'b.txt': 'one\ntwo\n' }],
+    ['saved with other line endings', (path: string) => writeFile(path, 'one\r\ntwo\r\n'), { 'a.txt': 'one\r\ntwo\r\n' }],
+  ])('writes nothing when the file the user was shown has been %s', async (_what, change, left) => {
+    const run = await wire_run(
+      [[{ id: 'w', name: 'write_file', input: { path: 'a.txt', content: 'ONE\nTWO\n' } }], 'done'],
+      async () => {
+        await change(join(cwd, 'a.txt'))
+        return choose('allow_once')
+      },
+    )
+    const names = await readdir(cwd)
+    const held = await Promise.all(names.map(async (name) => [name, await readFile(join(cwd, name), 'utf8')]))
+    expect(Object.fromEntries(held)).toEqual(left)
+    expect(tool_result(run.requests, 'w')).toContain(changed('a.txt'))
   })
 
   it.each([

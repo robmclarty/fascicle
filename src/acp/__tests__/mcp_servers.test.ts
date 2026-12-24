@@ -16,7 +16,7 @@ import { acp_agent } from '../acp_agent.js'
 import { connect_mcp_servers, gated_mcp_tools, is_mcp_call, NO_MCP } from '../mcp_servers.js'
 import { filesystem_session_store } from '../session_store.js'
 import { connect_client, open_session, read_turn } from '../test/connect_client.js'
-import type { AcpMode, AcpSession, AcpTurn } from '../types.js'
+import type { AcpMode, AcpSession, AcpStoredSession, AcpTurn } from '../types.js'
 
 // No server is spawned and no socket opened: each test says what connecting
 // to a server gives back.
@@ -817,11 +817,12 @@ describe('acp_agent: MCP servers', () => {
      * A session whose one server fails to connect, over a wire that takes a
      * timer tick for each message the agent writes, so the first prompt's
      * notice is still going out when the message behind it arrives. `log`
-     * holds the text of every turn that ran.
+     * holds the text of every turn that ran, and `saved` each save.
      */
     async function slow_session() {
       vi.mocked(mcp_client).mockRejectedValueOnce(new Error('spawn ENOENT'))
       const log: string[] = []
+      const saved: AcpStoredSession[] = []
       const app = await acp_agent({
         name: 'test-agent',
         mcp_servers: true,
@@ -830,6 +831,13 @@ describe('acp_agent: MCP servers', () => {
           return 'done'
         }),
         to_input: (turn) => turn,
+        session_store: {
+          save: async (session) => {
+            saved.push(session)
+          },
+          load: async () => undefined,
+          list: async () => [],
+        },
       })
       const client_to_agent = new TransformStream<Uint8Array, Uint8Array>()
       const agent_to_client = new TransformStream<Uint8Array, Uint8Array>({
@@ -843,13 +851,22 @@ describe('acp_agent: MCP servers', () => {
       await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: { session: { notices: {} } } })
       const { sessionId } = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [stdio] })
       const prompt = (text: string) => agent.request('session/prompt', { sessionId, prompt: [{ type: 'text', text }] })
-      return { agent, sessionId, prompt, log }
+      return { agent, sessionId, prompt, log, saved }
     }
 
     it('cancels the prompt, and runs nothing, when it is a cancel', async () => {
       const { agent, sessionId, prompt, log } = await slow_session()
       const answered = prompt('go')
       await agent.notify('session/cancel', { sessionId })
+      expect(await answered).toEqual({ stopReason: 'cancelled' })
+      expect(log).toEqual([])
+    })
+
+    it('keeps the prompt as a cancelled turn, and runs nothing, when it is a close', async () => {
+      const { agent, sessionId, prompt, log, saved } = await slow_session()
+      const answered = prompt('go')
+      await agent.request('session/close', { sessionId })
+      expect(saved.at(-1)).toMatchObject({ title: 'go', history: [{ role: 'user', text: 'go', cancelled: true }] })
       expect(await answered).toEqual({ stopReason: 'cancelled' })
       expect(log).toEqual([])
     })
