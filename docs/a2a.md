@@ -180,7 +180,7 @@ A blocking `SendMessage` gets the same events, folded into the task that it retu
 
 ## Cancel
 
-`CancelTask` aborts a task that's running in this process. The agent waits for the flow to settle (even when the flow ignores the abort), ends the task `CANCELED`, and deletes the run. A task that waits at a gate is canceled where it stands.
+`CancelTask` aborts a task that's running in this process. The agent waits for the flow to settle (even when the flow ignores the abort), ends the task `CANCELED`, and deletes the run. A task that waits at a gate is canceled where it stands. A cancel that comes once the flow has finished changes nothing, so the task keeps its result and the caller hears that it can't be canceled.
 
 After a restart, or when another process is driving the task, the task record still goes `CANCELED` at once and the run is deleted as soon as nothing holds it. The process that holds the drive finds out by reading. Every drive reads its task's record every `cancel_poll_ms` (2,000 by default), and aborts itself once the record says `CANCELED`, so a drive in another process stops within that interval and its result is dropped. Each read is one `load` on the task store. An agent that is the only one over its stores can set `cancel_poll_ms: 0` to turn the reads off, and a drive that another process cancels then runs on to its next resting place.
 

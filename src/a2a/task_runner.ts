@@ -52,13 +52,18 @@ import { create_a2a_mapper_state, end_task_events, has_streamed, to_task_events 
 import type { A2aAgentConfig, A2aHistoryEntry, A2aResumeOptions, A2aTurn, A2aUser } from './types.js'
 
 /**
- * One task's hold on this process: the drive that has it, or the message
- * that's about to start one.
+ * One task's hold on this process: the drive that has it, the message that's
+ * about to start one, or the cancel that's being written.
  */
 export type Hold = {
   readonly abort: AbortController
   /** Set by a cancel, so the drive ends the task `CANCELED` however it settles. */
   canceled: boolean
+  /**
+   * Set by the drive as it ends the task `CANCELED`. It stays unset when the
+   * cancel came once the flow was over, too late to stop anything.
+   */
+  stopped: boolean
   /** Set once a drive has taken the hold a message was admitted with. */
   taken: boolean
   /**
@@ -126,13 +131,15 @@ const SAVE_WAIT_MS = 2_000
 const DEFAULT_CANCEL_POLL_MS = 2_000
 
 /**
- * Take a hold on `task_id` for a drive, or for a message on its way to one.
+ * Take a hold on `task_id` for a drive, for a message on its way to one, or
+ * for a cancel.
  */
 export function take_hold(holds: Holds, task_id: string): Hold {
   const { promise, resolve } = Promise.withResolvers<void>()
   const hold: Hold = {
     abort: new AbortController(),
     canceled: false,
+    stopped: false,
     taken: false,
     gate: undefined,
     settled: promise,
@@ -352,7 +359,10 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
     } finally {
       unwatch()
     }
-    if (hold.canceled) rest = { kind: 'canceled' }
+    if (hold.canceled) {
+      hold.stopped = true
+      rest = { kind: 'canceled' }
+    }
     if (rest?.kind === 'failed') report_failure(ids, rest.error, hold)
     // Text that streamed is the output already, unless the output is more
     // than text, in which case its parts close the artifact.
@@ -419,14 +429,35 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
       hold.canceled = true
       hold.abort.abort(new aborted_error('the task was canceled'))
       await hold.settled
+      const sighting = records.seen.get(task_id)
+      if (sighting === undefined) return
+      // The store hasn't been told yet that the task ended. When the cancel
+      // stopped the drive, that word was lost or is late, and it's written
+      // below, whatever state the run was left in. Any other drive was done
+      // with the flow by then, and the load brings the record up to date with
+      // where it went. A task that finished keeps its result, and one that
+      // waits at a gate is still to be canceled.
+      if (!hold.stopped) {
+        const task = await store.load(task_id, sighting.context)
+        if (task === undefined || is_terminal(sdk.wire, task)) return
+      }
+      await cancel(task_id, bus)
       return
     }
-    // No drive holds the task, so it waits at a client gate with its bus
-    // kept open, and the cancel is this one event.
+    // No drive holds the task, so it waits at a gate, and the cancel is this
+    // one event. It's written here as well as published, since the bus of a
+    // drive that has just come to rest can be closed by now. The cancel holds
+    // the task meanwhile, so no answer and no outside event drives it on.
     const sighting = records.seen.get(task_id)
     const ids: TaskIds = { task_id, context_id: sighting?.context_id ?? '' }
     const status = status_for(sdk.wire, hooks, ids, { kind: 'canceled' })
-    if (status !== undefined) bus.publish(status_event(ids, status))
+    if (status === undefined) return
+    const event = status_event(ids, status)
+    if (sighting !== undefined) {
+      const { release } = take_hold(holds, task_id)
+      await new sdk.server.ResultManager(store, sighting.context).processEvent(event).finally(release)
+    }
+    bus.publish(event)
     if (sighting !== undefined) buses.cleanupByTaskId(task_id, sighting.context)
   }
 

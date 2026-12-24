@@ -11,7 +11,7 @@ import { a2a_agent } from '../a2a_agent.js'
 import { data_part, text_part } from '../parts.js'
 import { load_a2a_server } from '../sdk_loader.js'
 import { sqlite_task_store } from '../sqlite_task_store.js'
-import { failure_message } from '../task_status.js'
+import { failure_message, gate_of } from '../task_status.js'
 import { to_task_events } from '../to_task_events.js'
 import type { A2aAgent, A2aTurn } from '../types.js'
 import { approval, CARD, gated_flow, latched, say, speaker } from './support/flows.js'
@@ -77,6 +77,28 @@ async function agent_for(config: Parameters<typeof a2a_agent<string, unknown>>[0
 
 function fresh_runs(): DurableRuns {
   return durable({ store: memory_store() })
+}
+
+// A task store that keeps each save of a task that `is_slow` picks waiting until the test says go.
+function slow_store(is_slow: (task: Parameters<InMemoryTaskStore['save']>[0]) => boolean) {
+  const task_store = new InMemoryTaskStore()
+  const save = task_store.save.bind(task_store)
+  const reached = Promise.withResolvers<void>()
+  const go = Promise.withResolvers<void>()
+  vi.spyOn(task_store, 'save').mockImplementation(async (task, context) => {
+    if (is_slow(task)) {
+      reached.resolve()
+      await go.promise
+    }
+    await save(task, context)
+  })
+  return {
+    task_store,
+    reached: reached.promise,
+    go: () => {
+      go.resolve()
+    },
+  }
 }
 
 const id_of = (task: Json): string => task['id'] as string
@@ -976,6 +998,104 @@ describe('a2a_agent: cancel', () => {
       message: user_message('', { task_id: id_of(waiting), data: { approved: true } }),
     })
     expect(error).toMatchObject({ code: -32004 })
+  })
+
+  it.each(['client', 'external'] as const)('cancels a task that is just coming to rest at a gate, one for the %s side', async (side) => {
+    // The disk is slow to take the status that names the gate.
+    const { task_store, reached, go } = slow_store((task) => gate_of(task) !== undefined)
+    const runs = fresh_runs()
+    const agent = await agent_for({ flow: gated_flow(), card: CARD, runs, task_store, gates: () => side })
+    const opening = { message: user_message('v1.2'), configuration: { returnImmediately: true } }
+    const task_id = id_of(task_in(await call(agent, 'SendMessage', opening)))
+    await reached
+    const canceled = call(agent, 'CancelTask', { id: task_id })
+    // By the end of this wait the cancel has found the drive, which is done with the flow.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    go()
+
+    const answer = await Promise.race([canceled, new Promise<undefined>((resolve) => setTimeout(resolve, 1_000, undefined))])
+    expect(answer?.result).toMatchObject({ id: task_id, status: { state: 'TASK_STATE_CANCELED' } })
+    expect(state_of(await get_task(agent, task_id))).toBe('TASK_STATE_CANCELED')
+    expect(await runs.get(task_id)).toBeUndefined()
+  })
+
+  it('takes no answer while it writes the cancel of a task that waits at a gate', async () => {
+    const { task_store, reached, go } = slow_store((task) => task.status?.message !== undefined && gate_of(task) === undefined)
+    const published: string[] = []
+    const publish = step('publish', (notes: string) => {
+      published.push(notes)
+      return notes
+    })
+    const agent = await agent_for({ flow: sequence([approval(), publish]), card: CARD, task_store, cancel_poll_ms: 0 })
+    const task_id = id_of(await send(agent, 'v1.2'))
+    const canceled = call(agent, 'CancelTask', { id: task_id })
+    await reached
+    const answered = call(agent, 'SendMessage', { message: user_message('yes', { task_id, data: { approved: true } }) })
+    // A drive that the answer started would have published by the end of this wait.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    go()
+
+    expect((await canceled).result).toMatchObject({ status: { state: 'TASK_STATE_CANCELED' } })
+    expect((await answered).error).toMatchObject({ message: expect.stringContaining("can't take a message") })
+    expect(published).toEqual([])
+  })
+
+  it('lets a task that finished keep its result when the write of it failed', async () => {
+    // The SDK reports the failed write on the console.
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const task_store = new InMemoryTaskStore()
+    const saves = vi.spyOn(task_store, 'save')
+    const publish = step('publish', (notes: string) => {
+      saves.mockRejectedValueOnce(new Error('database is locked'))
+      return `published: ${notes}`
+    })
+    const agent = await agent_for({ flow: sequence([approval(), publish]), card: CARD, task_store })
+    const task_id = id_of(await send(agent, 'v1.2'))
+    const answer = { message: user_message('yes', { task_id, data: { approved: true } }) }
+    expect((await call(agent, 'SendMessage', answer)).error).toBeDefined()
+
+    // The answer looks lost, so whoever gave it cancels, while the drive still waits for its last write.
+    const { error } = await call(agent, 'CancelTask', { id: task_id })
+
+    expect(error).toMatchObject({ code: -32002 })
+    const task = await get_task(agent, task_id)
+    expect(state_of(task)).toBe('TASK_STATE_COMPLETED')
+    expect(artifact_texts(task)).toEqual(['published: v1.2 [approved]'])
+  })
+
+  // A drive waits two seconds for its last write, and then lets go of the task.
+  const until_let_go = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2_200))
+
+  it('lets a task that finished keep its result while a slow store still writes it', async () => {
+    const { task_store, reached, go } = slow_store((task) => task.artifacts.length > 0)
+    const agent = await agent_for({ flow: step('publish', (notes: string) => `published: ${notes}`), card: CARD, task_store })
+    const opening = { message: user_message('v1.2'), configuration: { returnImmediately: true } }
+    const task_id = id_of(task_in(await call(agent, 'SendMessage', opening)))
+    await reached
+    const canceled = call(agent, 'CancelTask', { id: task_id })
+    await until_let_go()
+    go()
+
+    expect((await canceled).error).toMatchObject({ code: -32002 })
+    const task = await get_task(agent, task_id)
+    expect(state_of(task)).toBe('TASK_STATE_COMPLETED')
+    expect(artifact_texts(task)).toEqual(['published: v1.2'])
+  })
+
+  it('cancels a task whose work it stopped while a slow store still writes its text', async () => {
+    const { task_store, reached, go } = slow_store((task) => task.artifacts.length > 0)
+    const { flow, latch } = latched()
+    // This agent keeps its runs to itself, so one that was stopped is stored as failed.
+    const agent = await agent_for({ flow: sequence([speaker('draft', ['notes ', 'on it']), flow]), card: CARD, task_store })
+    const opening = { message: user_message('v1.2'), configuration: { returnImmediately: true } }
+    const task_id = id_of(task_in(await call(agent, 'SendMessage', opening)))
+    await Promise.all([latch.started, reached])
+    const canceled = call(agent, 'CancelTask', { id: task_id })
+    await until_let_go()
+    go()
+
+    expect((await canceled).result).toMatchObject({ status: { state: 'TASK_STATE_CANCELED' } })
+    expect(state_of(await get_task(agent, task_id))).toBe('TASK_STATE_CANCELED')
   })
 
   it('cancels after a restart through the SDK\'s own path, and still deletes the run', async () => {
