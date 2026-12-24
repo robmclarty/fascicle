@@ -444,7 +444,9 @@ async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | un
     end: async () => {
       clearInterval(timer)
       await renewals
-      await scope.release(LEASE, owner)
+      // How the drive went is settled by now, and a lease that the store fails
+      // to let go runs out by itself.
+      await scope.release(LEASE, owner).catch(() => {})
     },
   }
 }

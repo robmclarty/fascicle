@@ -1643,6 +1643,38 @@ describe('durable: failures', () => {
   })
 })
 
+describe('durable: a lease that the store fails to let go', () => {
+  function store_that_keeps_leases(): DurableStore {
+    const base = memory_store()
+    return {
+      scope: (prefix) => ({
+        ...base.scope(prefix),
+        release: async () => {
+          throw new Error('the store is unreachable')
+        },
+      }),
+    }
+  }
+
+  it("doesn't hide where the run came to rest", async () => {
+    const runs = durable({ store: store_that_keeps_leases() })
+    expect(await runs.start('waits', sequence([gate('approve')]), 'in', QUIET)).toMatchObject({
+      kind: 'suspended',
+      id: 'approve',
+    })
+    const double = step('double', (n: number) => n * 2)
+    expect(await runs.start('ends', double, 21, QUIET)).toEqual({ kind: 'done', run_id: 'ends', output: 42 })
+  })
+
+  it("doesn't hide the error of the step that failed", async () => {
+    const runs = durable({ store: store_that_keeps_leases() })
+    const send = step('send', () => {
+      throw new Error('no such address')
+    })
+    await expect(runs.start('r', send, 'in', QUIET)).rejects.toThrow('no such address')
+  })
+})
+
 describe('durable: get and delete', () => {
   it('knows nothing of a run that never started', async () => {
     expect(await durable({ store: memory_store() }).get('ghost')).toBeUndefined()
