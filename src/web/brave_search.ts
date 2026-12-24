@@ -156,8 +156,10 @@ function to_results(body: Record<string, unknown>): ReadonlyArray<WebSearchResul
  * one fails at startup and not on the model's first search.
  */
 export function brave_search(config: BraveSearchConfig): WebSearch {
-  const api_key = config.api_key
-  if (api_key.trim() === '') {
+  // fetch trims a header's value before it quotes one it can't send, so
+  // `scrub` has to look for the key as fetch would quote it.
+  const api_key = config.api_key.trim()
+  if (api_key === '') {
     throw new Error("brave_search needs an api_key; pass the key for Brave's Search API")
   }
   return async (request, ctx) => {

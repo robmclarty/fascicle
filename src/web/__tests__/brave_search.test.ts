@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brave_search } from '../brave_search.js'
 
@@ -284,6 +285,20 @@ describe('brave_search', () => {
       'could not reach Brave search: Headers.append: "[api_key]" is an invalid header value.',
     )
     expect(error.cause).toBeUndefined()
+  })
+
+  it('keeps out a key with a line break inside it and one at its end, which fetch quotes trimmed', async () => {
+    // fetch reads the headers before it connects, and that's where it refuses this key.
+    const mock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) =>
+      json_response(Object.fromEntries(new Headers(init?.headers))),
+    )
+    vi.stubGlobal('fetch', mock)
+    const search = brave_search({ api_key: 'first-half\nsecond-half\n' })
+    const error = await failure(search({ query: 'q', limit: 8 }, ctx()))
+    const seen = inspect(error)
+    expect(seen).toContain('[api_key]')
+    expect(seen).not.toContain('first-half')
+    expect(seen).not.toContain('second-half')
   })
 
   it.each([
