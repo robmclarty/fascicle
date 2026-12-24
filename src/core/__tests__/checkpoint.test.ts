@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { checkpoint } from '../checkpoint.js'
 import { run } from '../runner.js'
+import { sequence } from '../sequence.js'
 import { step } from '../step.js'
+import { suspend } from '../suspend.js'
 import type { AnyStep, CheckpointStore, Step } from '../types.js'
+import { memory_store as store_with_set_if } from '../../../test/fixtures/memory_store.js'
 import { recording_logger } from '../../../test/fixtures/trajectory.js'
 
 function memory_store(): CheckpointStore & { data: Map<string, unknown> } {
@@ -429,4 +433,65 @@ it('does not start work on a cache miss after cancellation during the read', asy
   read.resolve(null)
   await expect(result).rejects.toBe(abort.signal.reason)
   expect(work).not.toHaveBeenCalled()
+})
+
+describe('checkpoint in a cancelled run', () => {
+  const quiet = { install_signal_handlers: false }
+
+  // Its first draft takes until `finish` and ignores its signal, and the ones
+  // after that are done at once.
+  function drafting() {
+    const begun = Promise.withResolvers<void>()
+    const first = Promise.withResolvers<string>()
+    const write = vi.fn((): string | Promise<string> => 'draft B').mockImplementationOnce(() => {
+      begun.resolve()
+      return first.promise
+    })
+    const flow = sequence([
+      checkpoint(step('write', write), { key: 'draft' }),
+      suspend({ id: 'approve', on: () => {}, resume_schema: z.boolean(), combine: (draft: string) => `sent ${draft}` }),
+    ])
+    return { flow, write, begun: begun.promise, finish: () => first.resolve('draft A') }
+  }
+
+  it.each([
+    ['get and set alone', memory_store],
+    ['set_if', store_with_set_if],
+  ] as const)('never replaces what a later run kept, in a store with %s', async (_, make) => {
+    const store = make()
+    const { flow, begun, finish } = drafting()
+    const abort = new AbortController()
+    const cancelled = run(flow, null, { ...quiet, checkpoint_store: store, abort: abort.signal })
+    await begun
+    abort.abort(new Error('never mind'))
+
+    // Someone starts over while the cancelled run is still in its step.
+    const asked = await run.until_suspended(flow, null, { ...quiet, checkpoint_store: store })
+    if (asked.kind !== 'suspended') throw new Error('expected a suspension')
+    expect(asked.payload).toEqual({ input: 'draft B' })
+    finish()
+    await expect(cancelled).rejects.toThrow('never mind')
+
+    expect(await asked.resume(true)).toEqual({ kind: 'done', output: 'sent draft B' })
+  })
+
+  it.each([
+    ['get and set alone', memory_store],
+    ['set_if', store_with_set_if],
+  ] as const)('still keeps what it paid for when nothing is stored yet, in a store with %s', async (_, make) => {
+    const store = make()
+    const { flow, write, begun, finish } = drafting()
+    const abort = new AbortController()
+    const cancelled = run(flow, null, { ...quiet, checkpoint_store: store, abort: abort.signal })
+    await begun
+    abort.abort(new Error('never mind'))
+    finish()
+    await expect(cancelled).rejects.toThrow('never mind')
+
+    expect(await run.until_suspended(flow, null, { ...quiet, checkpoint_store: store })).toMatchObject({
+      kind: 'suspended',
+      payload: { input: 'draft A' },
+    })
+    expect(write).toHaveBeenCalledTimes(1)
+  })
 })

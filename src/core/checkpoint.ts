@@ -146,6 +146,24 @@ async function look_up(
 }
 
 /**
+ * Write the result of a cancelled run, unless something is stored at `key`.
+ *
+ * The run has paid for it, so the next one shouldn't have to. But whoever
+ * cancelled the run may have started over on the same store without waiting
+ * for this step to end, and the new run may have kept its own result and
+ * shown it to an approver, so that one stays. A store with `set_if` decides
+ * it in one step, and any other is read first.
+ */
+async function set_if_free(store: CheckpointStore, key: string, result: unknown): Promise<void> {
+  if (store.set_if !== undefined) {
+    await store.set_if(key, result, null)
+    return
+  }
+  const stored = await store.get(key)
+  if (stored === null || stored === undefined) await store.set(key, result)
+}
+
+/**
  * Write `result` to `store` at `key`. A throwing `store.set` records
  * `status: 'write_error'` and leaves the result to the caller, since the
  * inner step that produced it has already run, unless `fail_on_write` says
@@ -160,7 +178,7 @@ async function keep(
   fail_on_write: boolean,
 ): Promise<void> {
   try {
-    await store.set(key, result)
+    await (ctx.abort.aborted ? set_if_free(store, key, result) : store.set(key, result))
   } catch (err) {
     ctx.trajectory.record(store_failure('write_error', err, meta))
     throw_if_aborted(ctx)
