@@ -509,7 +509,9 @@ function parse_tool_call(raw: unknown, provider: string): TurnResult['tool_calls
 /**
  * The one response parser every path feeds: non-stream parses the payload
  * directly, and the streaming aggregator (create_chat_stream_aggregator)
- * rebuilds this same payload shape from deltas before calling it.
+ * rebuilds this same payload shape from deltas before calling it. An error
+ * in the payload throws before anything else is read, since a reply that
+ * broke off holds one beside the part of the answer that came first.
  */
 export function parse_chat_completion(
   payload: unknown,
@@ -520,6 +522,9 @@ export function parse_chat_completion(
   }
   const choices: unknown = Reflect.get(payload, 'choices')
   const choice: unknown = Array.isArray(choices) ? choices[0] : undefined
+  const error: unknown =
+    Reflect.get(payload, 'error') ?? (is_record(choice) ? choice['error'] : undefined)
+  if (is_record(error)) throw reported_error(error, dialect.name, 'in its reply')
   if (choice === null || choice === undefined || typeof choice !== 'object') {
     throw protocol_error(dialect.name, 'response has no choices')
   }
@@ -572,22 +577,27 @@ function with_reasoning_content(result: TurnResult, reasoning: ReasoningPart[]):
 }
 
 /**
- * The error a compatible server reports after its stream began under HTTP
- * 200: a frame whose top-level `error` holds the server's message and, on
- * OpenRouter, the HTTP status the failure would have had as a numeric
- * `code`. Carrying that code as `status` lets the engine's retry ladder treat
- * it as it treats the same error at the start of a response, so a 429 or a
- * 5xx retries unless a chunk has reached an on_chunk consumer, and any error
- * after one has fails the turn as a stream interruption that names the
- * message. The server's message also rides alone as `provider_message`.
+ * The error a compatible server reports under HTTP 200, once it has accepted
+ * the request: a frame of the stream whose top-level `error` holds the
+ * server's message and, on OpenRouter, the HTTP status the failure would have
+ * had as a numeric `code`, or the same object in a whole reply. Carrying that
+ * code as `status` lets the engine's retry ladder treat it as it treats the
+ * same error at the start of a response, so a 429 or a 5xx retries unless a
+ * chunk has reached an on_chunk consumer, and any error after one has fails
+ * the turn as a stream interruption that names the message. The server's
+ * message also rides alone as `provider_message`.
  */
-function stream_error_frame(error: Record<string, unknown>, provider: string): provider_error {
+function reported_error(
+  error: Record<string, unknown>,
+  provider: string,
+  where: 'mid-stream' | 'in its reply',
+): provider_error {
   const message = error['message']
   const code = error['code']
   const own = typeof message === 'string' && message.length > 0 ? message : undefined
   const label = code === undefined ? '' : ` (code ${JSON.stringify(code)})`
   return new provider_error(
-    `${provider} native: the server reported an error mid-stream${label}: ${own ?? '(no message)'}`,
+    `${provider} native: the server reported an error ${where}${label}: ${own ?? '(no message)'}`,
     {
       ...(typeof code === 'number' ? { status: code } : {}),
       provider_message: own,
@@ -817,7 +827,7 @@ export function create_chat_stream_aggregator(
       // Read before the choice, which repeats the failure as
       // finish_reason 'error' and would otherwise read as a stop.
       const error: unknown = Reflect.get(frame, 'error')
-      if (is_record(error)) throw stream_error_frame(error, dialect.name)
+      if (is_record(error)) throw reported_error(error, dialect.name, 'mid-stream')
       const raw_usage: unknown = Reflect.get(frame, 'usage')
       if (raw_usage !== null && typeof raw_usage === 'object') usage = raw_usage
       const choices: unknown = Reflect.get(frame, 'choices')

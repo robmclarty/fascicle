@@ -2501,3 +2501,40 @@ describe('an error frame mid-stream', () => {
     ])
   })
 })
+
+// OpenRouter answers 200 as soon as a provider accepts the request, so a
+// failure after that comes in the body: alone, or on the choice beside the
+// part of the answer that the provider had written.
+describe('an error in a whole reply that came with a 200', () => {
+  const ERROR = { code: 502, message: 'Bad gateway' }
+  const BROKEN_OFF = {
+    index: 0,
+    message: { role: 'assistant', content: 'The answer is' },
+    finish_reason: 'error',
+    error: ERROR,
+  }
+
+  it.each([
+    ['alone in the body', { error: ERROR }],
+    ['on a choice that broke off', { ...TEXT_FIXTURE, choices: [BROKEN_OFF] }],
+  ])('is thrown as the server reported it, so the turn can be tried again: %s', (_where, body) => {
+    let thrown: unknown
+    try {
+      parse_chat_completion(body, make_dialect({ name: 'openrouter' }))
+    } catch (err: unknown) {
+      thrown = err
+    }
+    expect(thrown).toBeInstanceOf(provider_error)
+    expect(thrown).toMatchObject({
+      message: 'openrouter native: the server reported an error in its reply (code 502): Bad gateway',
+      status: 502,
+      provider_message: 'Bad gateway',
+    })
+    expect(classify_provider_error(thrown)).toMatchObject({ kind: 'provider_5xx' })
+  })
+
+  it('is no error when the field holds null', () => {
+    const result = parse_chat_completion({ ...TEXT_FIXTURE, error: null }, make_dialect())
+    expect(result.text).toBe('Hello there')
+  })
+})
