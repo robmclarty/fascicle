@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { InMemoryTaskStore } from '@a2a-js/sdk/server'
 import type { TaskStore } from '@a2a-js/sdk/server'
 import { memory_store, sqlite_store } from '#adapters'
@@ -1219,6 +1219,47 @@ describe('a2a_agent: stores that outlive the agent', () => {
     expect(state_of(failed)).toBe('TASK_STATE_FAILED')
     expect(status_text(failed)).toBe('failed: the drive blew up')
     expect(await runs.get(id_of(asked))).toBeUndefined()
+  })
+})
+
+describe('a2a_agent: a task store that fails while an outside event drives the task', () => {
+  it('fails the resume and nothing else, and ends the stream of a client that watches', async () => {
+    const unhandled: unknown[] = []
+    const note = (reason: unknown): void => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', note)
+    onTestFinished(() => {
+      process.off('unhandledRejection', note)
+    })
+    const task_store = new InMemoryTaskStore()
+    const save = task_store.save.bind(task_store)
+    let locked = false
+    vi.spyOn(task_store, 'save').mockImplementation(async (task, context) => {
+      if (locked) throw new Error('database is locked')
+      await save(task, context)
+    })
+    const { flow: work, latch } = latched()
+    const flow = sequence([approval('ci'), work, approval('qa')])
+    const agent = await agent_for({ flow, card: CARD, task_store, gates: () => 'external' })
+    const task_id = id_of(await send(agent, 'build'))
+
+    locked = true
+    const resumed = agent.resume(task_id, { ci: { approved: true } }).catch((err: unknown) => err)
+    await latch.started
+    // The first write has failed by the end of this wait, and the flow is still at work.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const watching = frames_of(await agent.fetch(rpc_request('SubscribeToTask', { id: task_id })))
+    locked = false
+    latch.open()
+
+    expect(await resumed).toMatchObject({ message: 'database is locked' })
+    // Node ends the process on one of these, and every other task with it.
+    expect(unhandled).toEqual([])
+    const watched = await Promise.race([watching, new Promise((resolve) => setTimeout(resolve, 500, 'still waiting'))])
+    expect(watched).not.toBe('still waiting')
+    // The run got where it was going, so the next read shows it there.
+    expect(status_message(await get_task(agent, task_id))['metadata']).toEqual({ fascicle: { gate: 'qa' } })
   })
 })
 

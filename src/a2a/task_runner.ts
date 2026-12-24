@@ -470,20 +470,26 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
     let writes: Promise<void> = Promise.resolve()
     const publish: Publish = (event) => {
       writes = writes.then(() => writer.processEvent(event))
+      // A write can fail while the flow still runs, long before `writes` is
+      // awaited below, and Node ends the process on a rejection that nobody
+      // has taken. The await still hands the error to whoever called this.
+      void writes.catch(() => {})
       bus.publish(event)
     }
+    let status: TaskStatus | undefined
     try {
       publish(status_event(ids, status_of(state.TASK_STATE_WORKING)))
-      const status = await drive(ids, hold, context, publish, (run_options) =>
+      status = await drive(ids, hold, context, publish, (run_options) =>
         runs.resume(task_id, config.flow, resume_data, run_options),
       )
       await writes
-      // A bus stays open only for a task that waits on its client.
+    } finally {
+      // A bus stays open only for a task that waits on its client. A drive
+      // that failed closes it too, or a client that watches would wait on.
       if (status?.state !== state.TASK_STATE_INPUT_REQUIRED) {
         bus.finished()
         buses.cleanupByTaskId(task_id, context)
       }
-    } finally {
       await finish(ids, context, hold)
     }
   }

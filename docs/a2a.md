@@ -156,7 +156,7 @@ A task at an external gate rests `WORKING`, and a message for it is refused. The
 await server.resume(task_id, { ci: { green: true } })
 ```
 
-`resume` drives the run the way a message does and writes what follows to the task store, so the next `GetTask` reports it. The client's stream ended when the task came to rest at the gate, so a client that wants to watch the drive calls `SubscribeToTask` while `resume` is running, and it reads the drive from there to the end. A `CancelTask` that arrives in that time aborts the drive, as it does for any task that's running. An agent with an `authenticate` hook keeps each caller's tasks apart, so after a restart `resume` needs to be told whose task it is, with `{ user }` as its third argument.
+`resume` drives the run the way a message does and writes what follows to the task store, so the next `GetTask` reports it. The client's stream ended when the task came to rest at the gate, so a client that wants to watch the drive calls `SubscribeToTask` while `resume` is running, and it reads the drive from there to the end. A `CancelTask` that arrives in that time aborts the drive, as it does for any task that's running. When the task store fails a write during the drive, `resume` rejects with the store's error once the drive is over, and the next `GetTask` brings the record up to date with the run. An agent with an `authenticate` hook keeps each caller's tasks apart, so after a restart `resume` needs to be told whose task it is, with `{ user }` as its third argument.
 
 A process that only holds the store (a webhook worker, say) can call `runs.resume` directly instead. The next `GetTask` picks up the change, and so does a `ListTasks` whose page holds the task.
 
