@@ -970,6 +970,13 @@ describe('durable: leases', () => {
     }
   })
 
+  it('renews a lease of months as seldom as a timer can wait', async () => {
+    const interval = vi.spyOn(globalThis, 'setInterval')
+    const lease_ms = 90 * 24 * 60 * 60 * 1_000
+    await durable({ store: memory_store(), lease_ms }).start('r', step('one', () => 1), null, QUIET)
+    expect(interval.mock.calls.map(([, ms]) => ms)).toEqual([2_147_483_647])
+  })
+
   it('keeps the run while a long step outlasts the lease, by renewing it', async () => {
     const store = memory_store()
     const runs = durable({ store, lease_ms: 100 })

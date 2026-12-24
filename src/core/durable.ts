@@ -237,6 +237,8 @@ const RECORD = 'record'
 const LEASE = 'lease'
 const INBOX = 'inbox'
 const DEFAULT_LEASE_MS = 60_000
+// About 25 days. Node fires a timer that's set for longer every millisecond.
+const LONGEST_TIMER_MS = 2_147_483_647
 const STATUSES: ReadonlySet<unknown> = new Set(['running', 'suspended', 'done', 'failed'])
 
 /**
@@ -431,7 +433,7 @@ async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | un
       },
       () => {},
     )
-  }, lease_ms / 3)
+  }, Math.min(lease_ms / 3, LONGEST_TIMER_MS))
   timer.unref()
   return {
     owner,
