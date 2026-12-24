@@ -345,6 +345,30 @@ describe('send_round: a question and a failure', () => {
     })
   })
 
+  it('throws for a streamed task that wants credentials, and leaves the stream that stays open for them', async () => {
+    let left = false
+    const { remote } = remote_for(
+      {
+        stream: async function* () {
+          try {
+            yield task_event(task(STATE.TASK_STATE_WORKING))
+            yield status_event(STATE.TASK_STATE_AUTH_REQUIRED, [text_part('sign in first')])
+            await new Promise(() => {})
+          } finally {
+            left = true
+          }
+        },
+      },
+      true,
+    )
+    const round = send_round(remote, 'ask', FIRST, context().ctx).catch((err: unknown) => err)
+    const outcome = await Promise.race([round, new Promise((resolve) => setTimeout(resolve, 500, 'still waiting'))])
+
+    expect(outcome).toBeInstanceOf(a2a_error)
+    expect(outcome).toMatchObject({ state: 'TASK_STATE_AUTH_REQUIRED', status_text: 'sign in first', task_id: 'task-1' })
+    expect(left).toBe(true)
+  })
+
   it('leaves the colon out when the task ended with no status text, and names a missing state', async () => {
     const silent = remote_for({ answer: task(STATE.TASK_STATE_FAILED) }, false)
     await expect(send_round(silent.remote, 'ask', FIRST, context().ctx)).rejects.toMatchObject({

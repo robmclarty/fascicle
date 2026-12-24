@@ -274,6 +274,10 @@ export async function send_round(remote: Remote, step_id: string, outgoing: Outg
     if (payload.$case === 'artifactUpdate' && payload.value.artifact !== undefined) {
       see_chunk(payload.value.artifact, payload.value.append)
     }
+    // A server on the SDK keeps the stream open while its task waits for
+    // credentials. The step has none to give, so its round ends here, with
+    // the error that `rest_of` throws for that state.
+    if (seen.state === remote.sdk.wire.TaskState.TASK_STATE_AUTH_REQUIRED) rest_of(remote, seen)
   }
 
   // The task as it stands, when it has used this answer already or no longer
