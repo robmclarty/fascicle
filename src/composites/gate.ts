@@ -151,7 +151,9 @@ function resume_aware<i, o>(checkpointed: Step<i, o>, id: string, key: string): 
     }
     if (!is_resuming(ctx, id)) {
       const result = await checkpointed.run(input, ctx)
-      await ctx.checkpoint_store?.approval?.remember(id, result)
+      // An attempt that was given up while its result was saved never gets to
+      // show it, and a later attempt may have shown its own.
+      if (!ctx.abort.aborted) await ctx.checkpoint_store?.approval?.remember(id, result)
       return result
     }
     const store = ctx.checkpoint_store

@@ -244,6 +244,8 @@ A SIGINT surfaces as the runner's own `aborted_error('received SIGINT')`, and a 
 
 Abandoned work isn't free. A `model_call` step that outlives its `timeout` keeps the underlying HTTP request open and the provider keeps generating (and billing) tokens for a response nothing will read; a subprocess or socket that was never wired to `ctx.abort` keeps holding its resource. Fascicle has no scheduler that can preempt a promise it doesn't control, because that would require the language-level cancellation that Node/JS doesn't offer.
 
+What such a step returns after its deadline is dropped. A `checkpoint` inside the `timeout` doesn't save it either, because by then a `retry` may have saved another result under the same key, and a person may be reading that one.
+
 The fix is yours as the step author. Thread `ctx.abort` into every long-running operation that a step performs, not just the outermost one. Pass it to `fetch`'s `signal` option, to `child_process` spawn options, and check `ctx.abort.aborted` between iterations of any loop that doesn't otherwise await an abortable call. A step that never touches `ctx.abort` isn't wrong, but it isn't cancellable, so treat that as a property to design for, not an edge case to patch later. See [troubleshooting.md](./troubleshooting.md#a-cancelled-run-keeps-consuming-tokens-or-holding-resources) for how to spot this in practice.
 
 ## Named State: Chain First

@@ -29,9 +29,16 @@
  * A hit stands in for every `suspend` gate inside `inner` as well. Those gates
  * ran when the result was stored, so a resumed run that skips them has still
  * reached them, and the steps after the checkpoint aren't replays.
+ *
+ * An attempt that a `timeout` gave up on keeps nothing. When `inner` ignores
+ * its signal and finishes late, a `retry` may have kept another result under
+ * the key by then, and an approver may be reading that one. So the late result
+ * is dropped, and the attempt ends with the `timeout_error` it's already known
+ * for.
  */
 
 import { description_meta } from './display_name.js'
+import { timeout_error } from './errors.js'
 import { dispatch_step, mark_gates_reached, register_traced_kind, throw_if_aborted } from './runner.js'
 import type { AnyStep, CheckpointStore, RunContext, Step, TrajectoryEvent } from './types.js'
 
@@ -197,6 +204,10 @@ export function checkpoint<i, o>(inner: Step<i, o>, config: CheckpointConfig<i>)
     }
 
     const result = await dispatch_step(inner, input, ctx)
+    // A timeout has moved on, perhaps to another attempt. A cancelled run makes
+    // no other attempt, so what it paid for is still worth keeping.
+    const reason: unknown = ctx.abort.reason
+    if (reason instanceof timeout_error) throw reason
     await keep(store, key, result, meta, ctx, fail_on_write)
     return result
   }
