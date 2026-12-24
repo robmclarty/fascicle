@@ -593,12 +593,14 @@ this error says that your flow asks it for two. Its `reason` says how:
   or through a `ctx.call` that the flow's tree doesn't show. Its datum
   answered a question about the first input, so it can't answer this one. A
   `retry` that runs the step again on the same input still passes. An input
-  counts as the same when its JSON, with the keys sorted, reads the same as it
-  did the first time, so an object that was changed in place in between
-  counts as another. To decide once for all of them, approve a map's batch at
-  a gate before the `map`, or a loop's result at a gate after the `loop`. A
-  `map` with `settle: true` settles the second item as this error instead of
-  failing the run.
+  counts as the same when it holds the same as it did the first time. So an
+  object that was changed in place in between counts as another, and so does a
+  new `File` or a new function, since neither shows what it holds. Make such a
+  part once, before the `retry`, and each try reaches the gate with the same
+  one. To decide once for all of them, approve a map's batch at a gate before
+  the `map`, or a loop's result at a gate after the `loop`. A `map` with
+  `settle: true` settles the second item as this error instead of failing the
+  run.
 
 ## Durable Run Problems
 

@@ -55,7 +55,7 @@ You import everything below from `fascicle`. The primitives live in
 | `run_not_found_error` | error | thrown by `durable` when a run is resumed before it started |
 | `gate_result_error` | error | thrown by a resumed `gate` that can't serve the result it stored, with a `reason` of `read_error`, `missing`, or `no_store` |
 | `duplicate_suspend_id_error` | error | thrown before a run starts when its flow holds one `suspend` id in two places (`declared_twice`), or when the run reaches one `suspend` or `gate` again on another input (`reached_twice`) |
-| `same_input_as` | function | the test that a `suspend` and a `gate` hold a later input to: the same JSON with its keys sorted, or the same value when JSON can't hold it |
+| `same_input_as` | function | the test that a `suspend` and a `gate` hold a later input to: the input holds what the first one held, and a part that doesn't show what it holds, such as a `File` or a function, is the same value |
 | `resolve_display_name` | function | the label a step renders under, resolving `config.display_name`, then `meta.name`, then a caller fallback |
 | `bench_suspend_error` | error | thrown when a benched flow suspends (`bench` has no resume path) |
 | `RunContext` | type | per-run execution context |

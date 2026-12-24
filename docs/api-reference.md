@@ -913,9 +913,11 @@ factories call. `resolve_display_name(node, fallback)` gives the label that a
 step, or a `describe.json` node, renders under, and `flow_schema` is the JSON
 Schema for the YAML form of a flow (see [composition.md](./composition.md)).
 `same_input_as(first)` returns the test that a `suspend` and a `gate`
-hold a later input to, which passes when the input's JSON, with its keys
-sorted, reads the same as `first`'s did when the test was made, or, when JSON
-can't hold `first`, when the input is the same value.
+hold a later input to. It passes when the input holds what `first` held when
+the test was made: the same JSON with its keys sorted, with a `Map`, a `Set`,
+and an `Error` read by what's in them. A part that doesn't show what it holds,
+such as a `File` or a function, has to be the same value, and so does the whole
+input when JSON can't hold `first`.
 The durable driver adds `DurableConfig`, `DurableStore`, `DurableRuns`,
 `DurableRunOptions`, `DurableOutcome`, and `DurableRunState`, and
 `fascicle/adapters` names what `filesystem_store` returns as `FilesystemStore`
