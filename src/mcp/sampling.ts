@@ -66,6 +66,10 @@ const DEFAULT_SAMPLING_MAX_TOKENS = 4096
  * completion, and none of that is the server's to use. A call's keys replace
  * the engine's, and an empty one counts as unset. `env` stays, since the CLI
  * may need it to log in. No other provider reads this record.
+ *
+ * Two things in a prompt need no tool, and the last two arguments stop them:
+ * the CLI puts in a file that the text names with `@`, unless a rule denies
+ * reading it, and runs a skill or a command when the text starts with `/name`.
  */
 const NO_CLI_SETUP = {
   allowed_tools: [],
@@ -73,7 +77,7 @@ const NO_CLI_SETUP = {
   append_system_prompt: '',
   output_json_schema: '',
   session_id: '',
-  extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*'],
+  extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', 'Read(//**)', '--disable-slash-commands'],
 } satisfies Record<Exclude<keyof ClaudeCliCallOptions, 'env' | 'tool_bridge'>, unknown>
 
 type Refuse = (code: number, message: string) => Error

@@ -103,7 +103,7 @@ const NO_CLI_SETUP = {
     append_system_prompt: '',
     output_json_schema: '',
     session_id: '',
-    extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*'],
+    extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', 'Read(//**)', '--disable-slash-commands'],
   },
 }
 
