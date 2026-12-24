@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { setTimeout as wait } from 'node:timers/promises'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { aborted_error } from '../errors.js'
 import { parallel } from '../parallel.js'
+import { retry } from '../retry.js'
 import { run } from '../runner.js'
 import { scope, stash, use } from '../scope.js'
 import { step } from '../step.js'
+import { timeout } from '../timeout.js'
 import { remove_signal_listeners } from '../../../test/fixtures/signal_listeners.js'
 
 describe('scope / stash / use', () => {
@@ -96,6 +99,26 @@ describe('scope / stash / use', () => {
     ])
     const result = await run(flow, null, { install_signal_handlers: false })
     expect(result).toBe('outer')
+  })
+
+  it('keeps the value of the attempt that counted when one that timed out ends late', async () => {
+    const late = Promise.withResolvers<string>()
+    const write = vi.fn((): string | Promise<string> => 'draft B').mockImplementationOnce(() => late.promise)
+    const flow = scope([
+      retry(timeout(stash('draft', step('write', write)), 20), { max_attempts: 2, backoff_ms: 1 }),
+      step('review', async (draft: string) => {
+        // The first attempt ignored its signal, and it ends during the review.
+        late.resolve('draft A')
+        await wait(5)
+        return draft
+      }),
+      use(['draft'], (s, reviewed: string) => ({ reviewed, sent: s.draft })),
+    ])
+
+    expect(await run(flow, null, { install_signal_handlers: false })).toEqual({
+      reviewed: 'draft B',
+      sent: 'draft B',
+    })
   })
 
   it('does not run the next child once the context is aborted', async () => {

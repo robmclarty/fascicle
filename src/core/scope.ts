@@ -144,7 +144,9 @@ export function stash<i, v>(
     const value = await dispatch_step(source, input, ctx)
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const state = ctx.state as Map<string, unknown>
-    state.set(key, value)
+    // An attempt that timed out can end after a `retry` has stashed its own
+    // value, and a cancelled run reads its state no more.
+    if (!ctx.abort.aborted) state.set(key, value)
     return value
   }
 
