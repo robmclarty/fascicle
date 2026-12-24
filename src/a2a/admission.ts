@@ -22,7 +22,7 @@ import type { DurableRuns } from '#core'
 import type { A2aServerSdk } from './sdk_loader.js'
 import { gate_in, is_terminal } from './task_status.js'
 import { take_hold } from './task_runner.js'
-import type { Hold, Holds } from './task_runner.js'
+import type { Hold, Holds, References } from './task_runner.js'
 
 export type AdmissionConfig = {
   readonly sdk: A2aServerSdk
@@ -30,6 +30,7 @@ export type AdmissionConfig = {
   readonly store: TaskStore
   readonly runs: DurableRuns
   readonly holds: Holds
+  readonly references: References
   readonly gates: (gate: string) => 'client' | 'external'
 }
 
@@ -56,7 +57,7 @@ function gate_answered(task: Task, message_id: string | undefined): string | und
  * straight through.
  */
 export function admitting_handler(config: AdmissionConfig): A2ARequestHandler {
-  const { sdk, inner, store, runs, holds } = config
+  const { sdk, inner, store, runs, holds, references } = config
 
   const refuse = (task_id: string, why: string): never => {
     throw new sdk.errors.UnsupportedOperationError(`Task ${task_id} can't take a message: ${why}`)
@@ -92,13 +93,26 @@ export function admitting_handler(config: AdmissionConfig): A2ARequestHandler {
     }
   }
 
+  // The SDK loads every task that a message refers to, one by one, and holds
+  // on to each copy until the request is over. A small body can name one big
+  // task thousands of times, and nothing here reads the copies. So the SDK
+  // gets the message without its references, and the runner puts them back.
+  const without_references = (params: SendMessageRequest, context: ServerCallContext): SendMessageRequest => {
+    const { message } = params
+    const named = message?.referenceTaskIds ?? []
+    // Set for every message, since a program can use one context for several.
+    references.set(context, named)
+    if (message === undefined || named.length === 0) return params
+    return { ...params, message: { ...message, referenceTaskIds: [] } }
+  }
+
   return {
     getAgentCard: () => inner.getAgentCard(),
     getAuthenticatedExtendedAgentCard: (params, context) => inner.getAuthenticatedExtendedAgentCard(params, context),
     sendMessage: async (params, context) => {
       const hold = await admit(params, context)
       try {
-        return await inner.sendMessage(params, context)
+        return await inner.sendMessage(without_references(params, context), context)
       } finally {
         give_back(hold)
       }
@@ -106,7 +120,7 @@ export function admitting_handler(config: AdmissionConfig): A2ARequestHandler {
     sendMessageStream: async function* (params, context) {
       const hold = await admit(params, context)
       try {
-        yield* inner.sendMessageStream(params, context)
+        yield* inner.sendMessageStream(without_references(params, context), context)
       } finally {
         give_back(hold)
       }

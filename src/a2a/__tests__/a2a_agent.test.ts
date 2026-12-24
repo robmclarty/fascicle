@@ -9,6 +9,7 @@ import { durable, sequence, step } from '#core'
 import type { DurableRuns, TrajectoryEvent, TrajectoryLogger } from '#core'
 import { a2a_agent } from '../a2a_agent.js'
 import { data_part, text_part } from '../parts.js'
+import { load_a2a_server } from '../sdk_loader.js'
 import { sqlite_task_store } from '../sqlite_task_store.js'
 import { failure_message } from '../task_status.js'
 import { to_task_events } from '../to_task_events.js'
@@ -956,6 +957,65 @@ describe('a2a_agent: cancel', () => {
     expect(state_of(result as Json)).toBe('TASK_STATE_CANCELED')
     expect(await runs.get(id_of(waiting))).toBeUndefined()
     expect(store.dump()).toEqual({})
+  })
+})
+
+describe('a2a_agent: a message that refers to other tasks', () => {
+  it('loads none of them, however many it names', async () => {
+    const task_store = new InMemoryTaskStore()
+    const agent = await agent_for({ flow: step('echo', (text: string) => text), card: CARD, task_store })
+    const earlier = id_of(await send(agent, 'hello'))
+    const loads = vi.spyOn(task_store, 'load')
+
+    const referenceTaskIds = Array.from({ length: 5_000 }, () => earlier)
+    const { result } = await call(agent, 'SendMessage', { message: { ...user_message('again'), referenceTaskIds } })
+
+    expect(result).toBeDefined()
+    expect(loads.mock.calls.filter(([task_id]) => task_id === earlier).length).toBe(0)
+  })
+
+  it('hands the flow their ids as sent, and keeps them in the history', async () => {
+    const turns: A2aTurn[] = []
+    const agent = await agent_for({
+      flow: gated_flow(),
+      card: CARD,
+      to_input: (turn) => {
+        turns.push(turn)
+        return turn.text
+      },
+      to_resume: (turn) => {
+        turns.push(turn)
+        return turn.data[0]
+      },
+    })
+    const opening: Json = { ...user_message('v1.2'), referenceTaskIds: ['task-a'] }
+    const task_id = id_of(task_in(await call(agent, 'SendMessage', { message: opening })))
+    const answer: Json = { ...user_message('yes', { task_id, data: { approved: true } }), referenceTaskIds: ['task-b', 'task-c'] }
+    const done = task_in(await call(agent, 'SendMessage', { message: answer }))
+
+    expect(state_of(done)).toBe('TASK_STATE_COMPLETED')
+    expect(turns.map((turn) => turn.message.referenceTaskIds)).toEqual([['task-a'], ['task-b', 'task-c']])
+    expect(history_of(done).flatMap((held) => held['referenceTaskIds'] ?? [])).toEqual(['task-a', 'task-b', 'task-c'])
+    expect(history_of(done).map((held) => held['messageId'])).toEqual([opening['messageId'], expect.any(String), answer['messageId']])
+  })
+
+  it('keeps the ids of one message out of the next one that comes with the same context', async () => {
+    const turns: A2aTurn[] = []
+    const agent = await agent_for({
+      flow: step('echo', (text: string) => text),
+      card: CARD,
+      to_input: (turn) => {
+        turns.push(turn)
+        return turn.text
+      },
+    })
+    const { server, wire } = await load_a2a_server()
+    const context = new server.ServerCallContext()
+    const tell = (message: Json) => agent.request_handler.sendMessage(wire.SendMessageRequest.fromJSON({ message }), context)
+    await tell({ ...user_message('v1.2'), referenceTaskIds: ['task-a'] })
+    await tell(user_message('v1.3'))
+
+    expect(turns.map((turn) => turn.message.referenceTaskIds)).toEqual([['task-a'], []])
   })
 })
 

@@ -27,7 +27,7 @@ import { output_parts } from './parts.js'
 import { load_a2a_server } from './sdk_loader.js'
 import { task_records } from './task_records.js'
 import { task_runner } from './task_runner.js'
-import type { Holds, Slots } from './task_runner.js'
+import type { Holds, References, Slots } from './task_runner.js'
 import { default_failure, default_question } from './task_status.js'
 import type { StatusHooks } from './task_status.js'
 import type { A2aAgent, A2aAgentConfig, A2aCard } from './types.js'
@@ -97,6 +97,7 @@ export async function a2a_agent<i, o>(config: A2aAgentConfig<i, o>): Promise<A2a
   const runs = config.runs ?? durable({ store: memory_store() })
   const holds: Holds = new Map()
   const slots: Slots = new WeakMap()
+  const references: References = new WeakMap()
   const custom_parts = config.to_parts
   // The run stored this output from the config's own flow.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -115,13 +116,14 @@ export async function a2a_agent<i, o>(config: A2aAgentConfig<i, o>): Promise<A2a
     is_live: (task_id) => holds.has(task_id),
   })
   const buses = new sdk.server.DefaultExecutionEventBusManager()
-  const runner = task_runner({ sdk, config, runs, records, holds, slots, hooks, to_parts, buses })
+  const runner = task_runner({ sdk, config, runs, records, holds, slots, references, hooks, to_parts, buses })
   const request_handler = admitting_handler({
     sdk,
     inner: new sdk.server.DefaultRequestHandler(card, records.store, runner.executor, buses),
     store: records.store,
     runs,
     holds,
+    references,
     gates: hooks.gates,
   })
   const max_drives = config.max_drives ?? DEFAULT_MAX_DRIVES

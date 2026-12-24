@@ -56,7 +56,7 @@ The flow takes the message's text, since `to_input` defaults to `turn.text`. A f
 | `text` | the message's text parts, joined |
 | `data` | its data parts, in order |
 | `files` | its file parts as sent, with bytes as base64 and a URL as a URL (the agent fetches nothing) |
-| `message` | the raw A2A message |
+| `message` | the raw A2A message (the agent loads none of the tasks that its `referenceTaskIds` name) |
 | `history` | earlier exchanges in the same context, oldest first |
 | `user` | the caller, as `authenticate` named them |
 | `task_id`, `context_id` | the task this message belongs to, and its conversation |

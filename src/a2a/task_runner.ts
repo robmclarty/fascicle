@@ -81,6 +81,12 @@ export type Holds = Map<string, Hold>
  */
 export type Slots = WeakMap<ServerCallContext, () => void>
 
+/**
+ * The ids of the tasks that a request's message refers to, by the request's
+ * context. The SDK isn't shown them (see admission.ts).
+ */
+export type References = WeakMap<ServerCallContext, string[]>
+
 export type TaskRunnerConfig<i, o> = {
   readonly sdk: A2aServerSdk
   readonly config: A2aAgentConfig<i, o>
@@ -88,6 +94,7 @@ export type TaskRunnerConfig<i, o> = {
   readonly records: TaskRecords
   readonly holds: Holds
   readonly slots: Slots
+  readonly references: References
   readonly hooks: StatusHooks
   readonly to_parts: (output: unknown) => ReadonlyArray<Part>
   readonly buses: ExecutionEventBusManager
@@ -215,7 +222,7 @@ function exchange_of(sdk: A2aServerSdk, task: Task): A2aHistoryEntry[] {
  * Build the runner that drives tasks for one agent.
  */
 export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
-  const { sdk, config, runs, records, holds, slots, hooks, buses } = deps
+  const { sdk, config, runs, records, holds, slots, references, hooks, buses } = deps
   const state = sdk.wire.TaskState
   const store: TaskStore = records.store
   const cancel_poll_ms = config.cancel_poll_ms ?? DEFAULT_CANCEL_POLL_MS
@@ -379,14 +386,17 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
     const publish: Publish = (event) => {
       bus.publish(event)
     }
-    const message = request.userMessage
-    const opening: Task = request.task ?? {
+    // The message as it was sent, for the turn and for the task's history,
+    // where the SDK has just put a later message without its references.
+    const message: Message = { ...request.userMessage, referenceTaskIds: references.get(request.context) ?? [] }
+    const opening: Task = {
       id: ids.task_id,
       contextId: ids.context_id,
       status: status_of(state.TASK_STATE_SUBMITTED),
       artifacts: [],
-      history: [message],
       metadata: undefined,
+      ...request.task,
+      history: [...(request.task?.history.slice(0, -1) ?? []), message],
     }
     try {
       publish({ kind: 'task', data: opening })
