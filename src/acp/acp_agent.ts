@@ -512,10 +512,11 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // The stored sessions being opened, so a second request for one waits
   // for the first instead of opening it again.
   const opening = new Map<string, Promise<AgentSession<i, o>>>()
-  // The sessions being closed, so a request that opens one from the store
-  // waits for the close to finish. The session has left `sessions` by then,
-  // and an open that didn't wait would build a second one beside it, whose
-  // child the first one's close hooks could go on to stop.
+  // The sessions being closed or deleted, so a request that opens one from
+  // the store waits for that to finish. The session has left `sessions` by
+  // then, and an open that didn't wait would build a second one beside it,
+  // whose child the first one's close hooks could go on to stop, or bring
+  // back one whose files a delete was about to remove.
   const closing = new Map<string, Promise<void>>()
   const in_flight_for = (sessionId: string): Promise<unknown> | undefined => opening.get(sessionId) ?? closing.get(sessionId)
   const store = config.session_store
@@ -830,14 +831,12 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
   // so no tool call is left talking to a server and no hook stops something
   // the turn still uses. It waits for the cancelled turn's save too, so a
   // load sent as soon as the close answers finds that turn in the store.
-  // The session leaves memory, and the store keeps it. A load or a resume
-  // of it that arrives before the close has finished waits on `closing`.
-  const close_session = (record: AgentSession<i, o>): Promise<void> => {
-    const { id } = record.session
-    sessions.delete(id)
+  // The session leaves memory, and the store keeps it.
+  const shut_down = (record: AgentSession<i, o>): Promise<void> => {
+    sessions.delete(record.session.id)
     record.life.closed = true
     cancel_turn(record)
-    const closed = tracked(
+    return tracked(
       (async () => {
         await record.last_turn?.settled
         await Promise.all(record.prompts)
@@ -845,7 +844,13 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         await record.closers.run()
         await record.mcp.close()
       })(),
-    ).finally(() => closing.delete(id))
+    )
+  }
+  // A load or a resume that arrives before the close has finished waits on
+  // `closing`.
+  const close_session = (record: AgentSession<i, o>): Promise<void> => {
+    const { id } = record.session
+    const closed = shut_down(record).finally(() => closing.delete(id))
     closing.set(id, closed)
     return closed
   }
@@ -952,17 +957,31 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     .onRequest('session/delete', async (ctx) => {
       if (store?.delete === undefined) throw sdk.RequestError.methodNotFound('session/delete')
       const { sessionId } = ctx.params
-      const live = sessions.get(sessionId)
-      if (live !== undefined) {
-        // A turn that ends while the session is being deleted would save it
-        // back, so the session stops saving before it closes.
-        live.deleted = true
-        await close_session(live)
-        await live.saving
+      // A session that is opening or closing isn't in `sessions`, and it would
+      // be saved again after its files had gone: by the turn the close waits
+      // for, or by whatever the client does with a session that has opened.
+      for (let pending = in_flight_for(sessionId); pending !== undefined; pending = in_flight_for(sessionId)) {
+        await pending.catch(() => {})
       }
-      await store.delete(sessionId).catch((err: unknown) => {
-        throw internal_error(sdk, err)
-      })
+      // A load that arrives from here on waits until the files have gone.
+      const removed = Promise.withResolvers<void>()
+      closing.set(sessionId, removed.promise)
+      try {
+        const live = sessions.get(sessionId)
+        if (live !== undefined) {
+          // A turn that ends while the session is being deleted would save it
+          // back, so the session stops saving before it closes.
+          live.deleted = true
+          await shut_down(live)
+          await live.saving
+        }
+        await store.delete(sessionId).catch((err: unknown) => {
+          throw internal_error(sdk, err)
+        })
+      } finally {
+        closing.delete(sessionId)
+        removed.resolve()
+      }
       return {}
     })
     .onRequest('session/close', async (ctx) => {

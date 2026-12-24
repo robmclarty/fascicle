@@ -1992,6 +1992,87 @@ describe('acp_agent: deleting sessions', () => {
   })
 })
 
+describe('acp_agent: a delete that arrives while the session closes or opens', () => {
+  it('keeps nothing of a session deleted while its close waits for the turn', async () => {
+    const root_dir = await scratch()
+    const started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const flow = step('slow to stop', async (_: string, ctx) => {
+      started.resolve()
+      await until_aborted(ctx.abort)
+      await release.promise
+      throw ctx.abort.reason
+    })
+    const app = await acp_agent({ name: 'test-agent', flow, session_store: filesystem_session_store({ root_dir }) })
+    const { agent, session } = await open_session(app)
+    const { sessionId } = session
+    const turn = session.prompt('my private question')
+    await started.promise
+    const closed = agent.request('session/close', { sessionId })
+    const deleted = agent.request('session/delete', { sessionId })
+    // A round trip after the delete, so the agent has had it before the turn ends.
+    await agent.request('session/list', {})
+    release.resolve()
+    await Promise.all([turn, closed, deleted])
+    expect((await agent.request('session/list', {})).sessions).toEqual([])
+    expect(await readdir(root_dir)).toEqual([])
+  })
+
+  it('keeps nothing of a session deleted while a load is opening it', async () => {
+    const root_dir = await scratch()
+    const session_store = filesystem_session_store({ root_dir })
+    const first = await open_session(await acp_agent({ name: 'test-agent', flow: reply_step(), session_store }))
+    const { sessionId } = first.session
+    await first.session.prompt('my private question')
+    const building = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: async () => {
+        building.resolve()
+        await release.promise
+        return reply_step()
+      },
+      session_store,
+    })
+    const { agent } = await connect_collecting(app)
+    const loaded = agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [] }).catch(() => undefined)
+    await building.promise
+    const deleted = agent.request('session/delete', { sessionId })
+    await agent.request('session/list', {})
+    release.resolve()
+    await Promise.all([loaded, deleted])
+    // What an editor does once a thread has loaded: put the user's mode back.
+    await agent.request('session/set_mode', { sessionId, modeId: 'accept_edits' }).catch(() => undefined)
+    expect((await agent.request('session/list', {})).sessions).toEqual([])
+    expect(await readdir(root_dir)).toEqual([])
+  })
+
+  it('opens nothing for a load that arrives while the files are being removed', async () => {
+    const files = filesystem_session_store({ root_dir: await scratch() })
+    const removing = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const session_store = {
+      ...files,
+      delete: async (id: string) => {
+        removing.resolve()
+        await release.promise
+        await files.delete(id)
+      },
+    }
+    const { agent, session } = await open_session(await acp_agent({ name: 'test-agent', flow: reply_step(), session_store }))
+    const { sessionId } = session
+    await session.prompt('my private question')
+    const deleted = agent.request('session/delete', { sessionId })
+    await removing.promise
+    const loaded = agent.request('session/load', { sessionId, cwd: tmpdir(), mcpServers: [] }).catch((err: unknown) => err)
+    await agent.request('session/list', {})
+    release.resolve()
+    await deleted
+    expect(await loaded).toMatchObject({ code: -32002, data: { sessionId } })
+  })
+})
+
 describe('acp_agent: login', () => {
   const INSTRUCTIONS = "set EXAMPLE_API_KEY in the agent server's env"
   const REQUIRED = { code: -32000, message: `Authentication required: ${INSTRUCTIONS}` }
