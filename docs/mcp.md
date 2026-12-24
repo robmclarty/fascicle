@@ -39,7 +39,7 @@ try {
 }
 ```
 
-`mcp_client(config, options?)` resolves to a handle with three members. `tools` holds one `Tool` for each tool the server advertised. `close` ends the connection, which for a stdio server also stops the process. `resources` reads what the server publishes besides tools, and [Resources](#resources) covers it.
+`mcp_client(config, options?)` resolves to a handle with three members. `tools` holds one `Tool` for each tool the server advertised, across all of its pages. `close` ends the connection, which for a stdio server also stops the process. `resources` reads what the server publishes besides tools, and [Resources](#resources) covers it.
 
 Each tool carries the server's own JSON Schema as its `input_schema`, so the loop validates a call against it and the provider is sent it unchanged. A call goes to the server with the run's abort signal, so cancelling the run cancels the call. A result with `structuredContent` comes back as that object, and any other result comes back as text, one part below the other. The text of an embedded resource, such as a file, goes under a line with its URI, and a part that isn't text becomes a line that says what was left out. Only a result with no text part at all comes back as the list of parts that the server sent. A result that the server marked `isError` throws `mcp_error`, which the engine's default `tool_error_policy` feeds back to the model as the call's error.
 

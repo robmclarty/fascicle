@@ -10,6 +10,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { Tool, ToolExecContext } from '#engine'
 import { as_record, is_record, json_schema_to_standard } from '#schema'
 import { mcp_auth_required_error, mcp_error } from './errors.js'
+import { every_page } from './pages.js'
 import { create_resources, type McpResources } from './resources.js'
 import { call_result_to_output } from './result_mapping.js'
 import { register_sampling, type McpSamplingConfig } from './sampling.js'
@@ -143,6 +144,9 @@ export type McpClientHandle = {
  * `close` is a no-op. A connection this call opened is closed again when
  * listing its tools fails. A server that advertises no tools is not asked
  * for any, and its handle carries an empty `tools` beside its `resources`.
+ *
+ * The SDK checks a result's `structuredContent` against the schema that its
+ * latest listing held, so with several pages it checks the last page's tools.
  */
 export async function mcp_client(
   config: McpClientConfig,
@@ -151,9 +155,9 @@ export async function mcp_client(
   const { client, owned, translate } = await open_connection(config, options)
 
   const include = options.include !== undefined ? new Set(options.include) : undefined
-  const listed = advertises_no_tools(client)
-    ? { tools: [] }
-    : await client.listTools().catch(async (err: unknown) => {
+  const pages = advertises_no_tools(client)
+    ? []
+    : await every_page('tools', (params) => client.listTools(params)).catch(async (err: unknown) => {
         // A client this call connected has no other owner yet, so it closes
         // here, taking a spawned stdio server with it. The listing failure is
         // the one the caller sees, even if the close fails too.
@@ -161,7 +165,7 @@ export async function mcp_client(
         throw translate(err)
       })
   const tools: Tool[] = []
-  for (const advertised of listed.tools) {
+  for (const advertised of pages.flatMap((page) => page.tools)) {
     if (include !== undefined && !include.has(advertised.name)) continue
     tools.push(to_fascicle_tool(client, advertised, options, translate, call_wait(config)))
   }
