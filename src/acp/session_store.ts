@@ -127,6 +127,19 @@ async function write_private(path: string, value: unknown): Promise<void> {
 }
 
 /**
+ * The names in the directory at `dir`, or none when nothing has been saved
+ * there yet.
+ */
+async function names_in(dir: string): Promise<string[]> {
+  try {
+    return await readdir(dir)
+  } catch (err: unknown) {
+    if (error_code(err) === 'ENOENT') return []
+    throw err
+  }
+}
+
+/**
  * Read one stored turn, or undefined when its file is missing or holds
  * anything else, so a load replays the turns that can be read.
  */
@@ -188,6 +201,11 @@ export function filesystem_session_store(config: FilesystemSessionStoreConfig): 
     delete: async (id) => {
       if (!SAFE_ID.test(id)) return
       await rm(path_of(id), { force: true })
+      // A save that was killed before its rename left the session's text in a
+      // temporary sibling of that file.
+      const names = await names_in(config.root_dir)
+      const left = names.filter((name) => name.startsWith(`${id}.json.`) && name.endsWith('.tmp'))
+      await Promise.all(left.map((name) => rm(join(config.root_dir, name), { force: true })))
       await rm(turns_dir(id), { recursive: true, force: true })
     },
     save_turn: async (id, index, updates) => {
@@ -200,13 +218,7 @@ export function filesystem_session_store(config: FilesystemSessionStoreConfig): 
       return turns.filter((turn) => turn !== undefined)
     },
     list: async () => {
-      let names: string[]
-      try {
-        names = await readdir(config.root_dir)
-      } catch (err: unknown) {
-        if (error_code(err) === 'ENOENT') return []
-        throw err
-      }
+      const names = await names_in(config.root_dir)
       const files = names.filter((name) => name.endsWith('.json') && !name.startsWith('.'))
       const sessions = await Promise.all(
         files.map((name) =>

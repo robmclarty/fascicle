@@ -215,6 +215,14 @@ describe('filesystem_session_store: delete', () => {
     expect(await store.load('session-1')).toBeUndefined()
   })
 
+  it('removes the temporary file that a save cut off before its rename left, and none of another session', async () => {
+    const root_dir = await scratch()
+    await writeFile(join(root_dir, 'session-1.json.0b0e.tmp'), '{"id":"session-1"')
+    await writeFile(join(root_dir, 'session-10.json.0b0e.tmp'), '{"id":"session-10"')
+    await filesystem_session_store({ root_dir }).delete('session-1')
+    expect(await readdir(root_dir)).toEqual(['session-10.json.0b0e.tmp'])
+  })
+
   it('resolves for a session it does not hold, and touches nothing for an id that could name another path', async () => {
     const root_dir = await scratch()
     await writeFile(join(root_dir, 'outside.json'), JSON.stringify(stored()))
