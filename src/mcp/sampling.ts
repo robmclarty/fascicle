@@ -132,13 +132,15 @@ function create_sampling_handler(
     const messages = params.messages.map((message) => to_message(message, refuse))
     const max_tokens = Math.min(params.maxTokens, config.max_tokens ?? DEFAULT_SAMPLING_MAX_TOKENS)
 
-    const allowed = await config.on_request({
+    // A hook can hand on a parsed reply, which holds any value, so only `true`
+    // allows the request.
+    const allowed: unknown = await config.on_request({
       messages,
       ...(params.systemPrompt !== undefined ? { system: params.systemPrompt } : {}),
       max_tokens,
       ...(params.modelPreferences !== undefined ? { model_preferences: params.modelPreferences } : {}),
     })
-    if (!allowed) throw refuse(REJECTED, 'sampling request rejected by the client')
+    if (allowed !== true) throw refuse(REJECTED, 'sampling request rejected by the client')
 
     const result = await config.engine.generate({
       model: config.model,

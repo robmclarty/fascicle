@@ -345,6 +345,17 @@ describe('mcp_client sampling on_request', () => {
     }
   })
 
+  it('refuses the request for any answer but true, which a parsed reply can be', async () => {
+    // JSON.parse returns any, so a hook that hands on a parsed reply compiles.
+    for (const reply of ['"no"', '"true"', '1', '{"allowed":false}']) {
+      const { engine, calls } = stub_engine()
+      const server = await connect_owned({ engine, model: 'm', on_request: (): boolean => JSON.parse(reply) })
+      const err = await rejection(server.server.createMessage(HELLO))
+      expect((err as Error).message, reply).toContain('sampling request rejected by the client')
+      expect(calls, reply).toEqual([])
+    }
+  })
+
   it('goes on to the engine when the hook answers true, sync or async', async () => {
     for (const on_request of [() => true, async () => true]) {
       const { engine, calls } = stub_engine()
