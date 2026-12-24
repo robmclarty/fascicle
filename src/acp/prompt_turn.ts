@@ -365,7 +365,8 @@ async function run_turn<i, o>(
 /**
  * Run one prompt turn and answer with its stop reason. A new prompt cancels
  * the session's turn in flight and waits for it to settle first, so it sees
- * that turn in its history and never runs beside it.
+ * that turn in its history and never runs beside it. `send_first` sends what
+ * goes ahead of the turn, once the turn can be cancelled.
  */
 export async function prompt_turn<i, o>(
   config: ServeAcpConfig<i, o>,
@@ -373,12 +374,16 @@ export async function prompt_turn<i, o>(
   prompt: ReadonlyArray<ContentBlock>,
   request_signal: AbortSignal,
   send: SendUpdate,
+  send_first: () => Promise<void> = async () => {},
 ): Promise<PromptResponse> {
   const previous = record.last_turn
   const cancel = new AbortController()
   const { promise: settled, resolve: settle_turn } = Promise.withResolvers<void>()
   record.last_turn = { cancel, settled }
   try {
+    // The turn is on the record by now, so a cancel, a close, or another
+    // prompt that arrives while this goes out ends it before its flow starts.
+    await send_first()
     if (previous !== null) {
       previous.cancel.abort(new aborted_error('a new prompt replaced the turn'))
       await previous.settled

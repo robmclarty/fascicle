@@ -998,13 +998,11 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       try {
         // A warning about a server left out of a new session waits for the
         // first prompt, since the client didn't know the session's id while
-        // the session was being made.
-        await send_notices(ctx.client, record)
-        // A session closed while the notices went out had no turn to cancel
-        // yet, so the turn answers as a cancelled one here, before its flow
-        // runs against the child and the servers the close is about to stop.
-        if (record.life.closed) return { stopReason: 'cancelled' }
-        return await prompt_turn(config, record, prompt, ctx.signal, sender(sdk, ctx.client, sessionId))
+        // the session was being made. The turn sends it, so that a cancel, or
+        // a close about to stop the servers the flow would call, finds a turn
+        // to cancel while it goes out.
+        const warn = (): Promise<void> => send_notices(ctx.client, record)
+        return await prompt_turn(config, record, prompt, ctx.signal, sender(sdk, ctx.client, sessionId), warn)
       } catch (err: unknown) {
         throw internal_error(sdk, err)
       } finally {

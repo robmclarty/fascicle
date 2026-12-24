@@ -788,6 +788,56 @@ describe('acp_agent: MCP servers', () => {
     expect(log).toEqual(['closed'])
   })
 
+  describe('a message that arrives while the notices of a first prompt go out', () => {
+    /**
+     * A session whose one server fails to connect, over a wire that takes a
+     * timer tick for each message the agent writes, so the first prompt's
+     * notice is still going out when the message behind it arrives. `log`
+     * holds the text of every turn that ran.
+     */
+    async function slow_session() {
+      vi.mocked(mcp_client).mockRejectedValueOnce(new Error('spawn ENOENT'))
+      const log: string[] = []
+      const app = await acp_agent({
+        name: 'test-agent',
+        mcp_servers: true,
+        flow: step('run', (turn: AcpTurn) => {
+          log.push(turn.text)
+          return 'done'
+        }),
+        to_input: (turn) => turn,
+      })
+      const client_to_agent = new TransformStream<Uint8Array, Uint8Array>()
+      const agent_to_client = new TransformStream<Uint8Array, Uint8Array>({
+        transform: async (chunk, controller) => {
+          await new Promise((resolve) => setTimeout(resolve, 5))
+          controller.enqueue(chunk)
+        },
+      })
+      app.connect(ndJsonStream(agent_to_client.writable, client_to_agent.readable))
+      const { agent } = client().connect(ndJsonStream(client_to_agent.writable, agent_to_client.readable))
+      await agent.request('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: { session: { notices: {} } } })
+      const { sessionId } = await agent.request('session/new', { cwd: tmpdir(), mcpServers: [stdio] })
+      const prompt = (text: string) => agent.request('session/prompt', { sessionId, prompt: [{ type: 'text', text }] })
+      return { agent, sessionId, prompt, log }
+    }
+
+    it('cancels the prompt, and runs nothing, when it is a cancel', async () => {
+      const { agent, sessionId, prompt, log } = await slow_session()
+      const answered = prompt('go')
+      await agent.notify('session/cancel', { sessionId })
+      expect(await answered).toEqual({ stopReason: 'cancelled' })
+      expect(log).toEqual([])
+    })
+
+    it('runs the later prompt, not the earlier one, when it is another prompt', async () => {
+      const { prompt, log } = await slow_session()
+      const answers = await Promise.all([prompt('first'), prompt('second')])
+      expect(answers).toEqual([{ stopReason: 'cancelled' }, { stopReason: 'end_turn' }])
+      expect(log).toEqual(['second'])
+    })
+  })
+
   it('drops a live session to no servers when a resume brings an empty list', async () => {
     const files = handle('mcp__files__read')
     const live = await live_session([stdio], files)
