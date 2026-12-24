@@ -8,6 +8,23 @@ type Headers_source =
   | (() => Promise<Readonly<Record<string, string>>>)
   | undefined
 
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308])
+// As many as `fetch` follows by itself.
+const MAX_REDIRECTS = 20
+
+/**
+ * What the request after a redirect is sent with, the way `fetch` does it:
+ * 307 and 308 repeat the request, and any other turns a POST, which is how
+ * the client sends a message, into a GET without a body.
+ */
+function after_redirect(init: Parameters<typeof fetch>[1], status: number): Parameters<typeof fetch>[1] {
+  if (status === 307 || status === 308 || init?.method !== 'POST') return init
+  const { body, ...rest } = init
+  const headers = new Headers(init.headers)
+  headers.delete('content-type')
+  return { ...rest, method: 'GET', headers }
+}
+
 /**
  * Wrap `inner` so the headers go with a request only when it is bound for the
  * origin of `base_url`.
@@ -16,15 +33,29 @@ type Headers_source =
  * that messages are sent to. A card that names another origin would otherwise
  * be handed the caller's token, so a request to any other origin goes out
  * without them, and the headers function isn't run for it.
+ *
+ * The same holds for a redirect. `fetch` takes every header but a few along
+ * to wherever one points, an API key's own header included, so the redirects
+ * of the origin are followed here, each as a request of its own.
  */
 export function scoped_fetch(base_url: string, source: Headers_source, inner: typeof fetch = fetch): typeof fetch {
   const home = new URL(base_url).origin
-  return async (input, init) => {
+  const send = async (
+    input: Parameters<typeof fetch>[0],
+    init: Parameters<typeof fetch>[1],
+    redirects: number,
+  ): Promise<Response> => {
     const target = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (source === undefined || new URL(target, base_url).origin !== home) return inner(input, init)
     const extra = typeof source === 'function' ? await source() : source
     const headers = new Headers(init?.headers)
     for (const [name, value] of Object.entries(extra)) headers.set(name, value)
-    return inner(input, { ...init, headers })
+    const response = await inner(input, { ...init, headers, redirect: 'manual' })
+    const location = REDIRECT_STATUSES.has(response.status) ? response.headers.get('location') : null
+    if (location === null) return response
+    await response.body?.cancel()
+    if (redirects === MAX_REDIRECTS) throw new TypeError(`${base_url} redirected more than ${MAX_REDIRECTS} times`)
+    return send(new URL(location, new URL(target, base_url)), after_redirect(init, response.status), redirects + 1)
   }
+  return (input, init) => send(input, init, 0)
 }

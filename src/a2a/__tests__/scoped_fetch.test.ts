@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { scoped_fetch } from '../scoped_fetch.js'
 
 type Seen = { url: string; auth: string | null; kept: string | null }
@@ -12,6 +14,33 @@ function recorder(): { seen: Seen[]; inner: typeof fetch } {
     return new Response('ok')
   }
   return { seen, inner }
+}
+
+type Received = { url: string | undefined; method: string | undefined; key: unknown; auth: string | undefined; body: string }
+
+// A server on this machine that keeps what it receives, and redirects the paths that `moved` names.
+async function listening(
+  moved: Readonly<Record<string, { status: number; location: string }>> = {},
+): Promise<{ url: string; received: Received[] }> {
+  const received: Received[] = []
+  const server = createServer((request, response) => {
+    void (async () => {
+      let body = ''
+      for await (const chunk of request) body += String(chunk)
+      const { 'x-api-key': key, authorization: auth } = request.headers
+      received.push({ url: request.url, method: request.method, key, auth, body })
+      const to = moved[request.url ?? '']
+      response.writeHead(to?.status ?? 200, to === undefined ? {} : { location: to.location }).end('{}')
+    })()
+  })
+  onTestFinished(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  return { url: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`, received }
 }
 
 const BASE = 'https://agent.example/a2a'
@@ -59,5 +88,36 @@ describe('scoped_fetch', () => {
     const { seen, inner } = recorder()
     await scoped_fetch(BASE, undefined, inner)('https://agent.example/rpc', { headers: { 'x-kept': 'yes' } })
     expect(seen).toEqual([{ url: 'https://agent.example/rpc', auth: null, kept: 'yes' }])
+  })
+})
+
+describe('scoped_fetch: a redirect', () => {
+  const KEYS = { 'x-api-key': 'secret', authorization: 'Bearer secret' }
+  // What `fetch` sends next: the message again after a 307 or a 308, and a plain GET after the others.
+  const sent_after = (status: number) => (status >= 307 ? { method: 'POST', body: '{}' } : { method: 'GET', body: '' })
+
+  it.each([301, 302, 303, 307, 308])('to another origin is followed without the headers (%i)', async (status) => {
+    const elsewhere = await listening()
+    const home = await listening({ '/rpc': { status, location: `${elsewhere.url}/login` } })
+    const response = await scoped_fetch(home.url, KEYS)(`${home.url}/rpc`, { method: 'POST', body: '{}' })
+
+    expect(response.status).toBe(200)
+    expect(home.received).toMatchObject([{ key: 'secret', auth: 'Bearer secret' }])
+    expect(elsewhere.received).toEqual([{ url: '/login', key: undefined, auth: undefined, ...sent_after(status) }])
+  })
+
+  it.each([301, 302, 303, 307, 308])('within the origin keeps them (%i)', async (status) => {
+    const home = await listening({ '/rpc': { status, location: '/moved' } })
+    const response = await scoped_fetch(home.url, KEYS)(`${home.url}/rpc`, { method: 'POST', body: '{}' })
+
+    expect(response.status).toBe(200)
+    expect(home.received[1]).toEqual({ url: '/moved', key: 'secret', auth: 'Bearer secret', ...sent_after(status) })
+  })
+
+  it('that leads back to itself is given up on after as many as fetch follows', async () => {
+    const home = await listening({ '/rpc': { status: 307, location: '/rpc' } })
+    const send = scoped_fetch(home.url, KEYS)
+    await expect(send(`${home.url}/rpc`, { method: 'POST', body: '{}' })).rejects.toThrow(TypeError)
+    expect(home.received).toHaveLength(21)
   })
 })

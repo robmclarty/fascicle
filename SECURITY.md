@@ -267,8 +267,8 @@ your tools and your model calls, on your bill.
   on an agent that's listening on your machine.
 - **`a2a_step` keeps your headers on the origin you named.** Its `headers` go
   only to the origin of its `url`. A remote card that names another origin
-  gets its requests without them, so your token stays with the host that you
-  meant to trust.
+  gets its requests without them, and so does a redirect to one, so your token
+  stays with the host that you meant to trust.
 
 [docs/a2a.md](./docs/a2a.md#callers-and-limits) covers the hook and the
 limits in full.

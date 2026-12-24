@@ -285,8 +285,8 @@ export type A2aStepConfig = {
   readonly url: string
   /**
    * Sent with every request to the origin of `url`; a function runs before each
-   * one, for a token that refreshes. A request that the agent's card points at
-   * another origin goes out without them.
+   * one, for a token that refreshes. A request that the agent's card or a
+   * redirect points at another origin goes out without them.
    */
   readonly headers?:
     | Readonly<Record<string, string>>
