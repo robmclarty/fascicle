@@ -227,7 +227,9 @@ didn't write and that runs with whatever rights its server has.
   ask your engine for completions. The model is the one you named, a request
   that carries tools is refused, `max_tokens` caps what one request can ask
   for (4,096 when you set none), and the required `on_request` answers each
-  request before the engine is called.
+  request before the engine is called. The Claude CLI keeps no such cap, and
+  it tells its model about the folder it runs in, so answer a server that you
+  don't trust with another provider.
   Sampling is off until you configure it.
 - **Credentials are arguments.** A header, an `auth_provider`, and a stdio
   server's `env` are all passed in by you. An auth failure names the server

@@ -94,6 +94,19 @@ function stub_engine(reply: (opts: GenerateOptions) => Promise<Partial<GenerateR
   return { engine: { generate } as unknown as Engine, calls }
 }
 
+// Sent with every request, to replace whatever an engine's defaults set for
+// the Claude CLI. `sampling_isolation.test.ts` covers what it comes to.
+const NO_CLI_SETUP = {
+  claude_cli: {
+    allowed_tools: [],
+    agents: undefined,
+    append_system_prompt: '',
+    output_json_schema: '',
+    session_id: '',
+    extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*'],
+  },
+}
+
 const HELLO: Ask = { messages: [{ role: 'user', content: { type: 'text', text: 'ping' } }], maxTokens: 100 }
 
 /** The rejection of `promise`, or a failure when it resolves. */
@@ -142,17 +155,25 @@ describe('mcp_client sampling', () => {
         system: 'be brief',
         max_tokens: 100,
         temperature: 0.2,
+        provider_options: NO_CLI_SETUP,
         abort: expect.any(AbortSignal),
       },
     ])
   })
 
-  it('leaves out of the generate call what neither the request nor the config set', async () => {
+  it('leaves out of the generate call what neither the request nor the config set, and sends an empty system', async () => {
     const { engine, calls } = stub_engine()
     const server = await connect_owned({ engine, model: 'cfg-model' })
     await server.server.createMessage(HELLO)
     expect(calls).toStrictEqual([
-      { model: 'cfg-model', prompt: [{ role: 'user', content: 'ping' }], max_tokens: 100, abort: expect.any(AbortSignal) },
+      {
+        model: 'cfg-model',
+        prompt: [{ role: 'user', content: 'ping' }],
+        system: '',
+        max_tokens: 100,
+        provider_options: NO_CLI_SETUP,
+        abort: expect.any(AbortSignal),
+      },
     ])
   })
 

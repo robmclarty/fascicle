@@ -202,7 +202,7 @@ const handle = await mcp_client(config, {
 
 Setting `sampling` is what declares the capability to the server. Leave it out and the server is told nothing, and a request it sends anyway is answered "Method not found".
 
-**What goes to the engine.** The request's messages, with text and images mapped to the engine's shapes, and its `systemPrompt`, `maxTokens` (after your cap), and `temperature`. The request's abort signal goes too, so a server that cancels its request cancels your completion.
+**What goes to the engine.** The request's messages, with text and images mapped to the engine's shapes, and its `systemPrompt`, `maxTokens` (after your cap), and `temperature`. Your engine's default `system` is left out, because a server could ask the model to repeat it. The engine's other defaults apply as they do to any call. The request's abort signal goes too, so a server that cancels its request cancels your completion.
 
 **What comes back.** One text block, the model id the engine resolved, and a `stopReason`. The engine's `stop` becomes `endTurn`, its `length` becomes `maxTokens`, and any other finish reason goes back as the engine spelled it.
 
@@ -211,6 +211,8 @@ Setting `sampling` is what declares the capability to the server. Leave it out a
 **The model is yours.** A request can carry `modelPreferences`, the server's hints about cost, speed, and which model it would like. They reach `on_request` as `model_preferences`, exactly as sent, and they choose nothing. Fascicle sends a model name to a provider as you wrote it, and a table that turned a server's hint into a model would be an alias by another road.
 
 **No tools.** A sampling request can ask for tools of its own. This client doesn't advertise that and refuses a request that carries `tools` or `toolChoice`. A remote server that picked which of your tools ran would be making the decision that approval exists to keep with you.
+
+**On the Claude CLI, only the completion.** The CLI brings tools of its own, so a request that goes to `claude_cli` runs with all of them off. It also runs without the prompt, session, subagents, schema and `extra_args` that your engine's defaults set for that provider. The CLI takes no limit on output tokens, though, so `max_tokens` doesn't hold there. It also tells its model about the folder that it runs in (the path, the state of the git repository, the project's `CLAUDE.md`), and a server can ask for that. For a server that you don't trust, name another `provider`.
 
 **You answer every request.** `on_request` is required, so a server never spends your tokens on a default. It's called before each completion, and anything but `true` refuses the request before the engine is called. The MCP specification asks a client to let a person see a sampling request before it runs, and this is where you do that. An app that trusts its server passes `() => true`. `max_tokens` bounds what one request can cost, and a request is held to 4,096 output tokens when you don't set it.
 

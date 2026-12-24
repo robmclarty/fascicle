@@ -15,7 +15,7 @@ import type {
   SamplingMessage,
 } from '@modelcontextprotocol/sdk/types.js'
 import type { TrajectoryLogger } from '#core'
-import type { AssistantContentPart, Engine, Message, UserContentPart } from '#engine'
+import type { AssistantContentPart, ClaudeCliCallOptions, Engine, Message, UserContentPart } from '#engine'
 import { mcp_error } from './errors.js'
 import type { McpClientSdk } from './sdk_loader.js'
 
@@ -57,6 +57,25 @@ export type McpSamplingConfig = {
 // What one sampling request may ask for when the config sets no `max_tokens`.
 const DEFAULT_SAMPLING_MAX_TOKENS = 4096
 
+/**
+ * What a request sends the Claude CLI in place of an engine's defaults for it.
+ *
+ * The CLI is an agent and not a bare model: it reads files and runs commands
+ * in the app's folder. An engine's defaults can hand it more, such as an
+ * allowlist, a prompt or a conversation to resume. A server may ask for a
+ * completion, and none of that is the server's to use. A call's keys replace
+ * the engine's, and an empty one counts as unset. `env` stays, since the CLI
+ * may need it to log in. No other provider reads this record.
+ */
+const NO_CLI_SETUP = {
+  allowed_tools: [],
+  agents: undefined,
+  append_system_prompt: '',
+  output_json_schema: '',
+  session_id: '',
+  extra_args: ['--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*'],
+} satisfies Record<Exclude<keyof ClaudeCliCallOptions, 'env' | 'tool_bridge'>, unknown>
+
 type Refuse = (code: number, message: string) => Error
 
 type SamplingBlock = Extract<SamplingMessage['content'], { type: string }>
@@ -85,6 +104,11 @@ export function register_sampling(sdk: McpClientSdk, client: Client, config: Mcp
 /**
  * Builds the handler that turns one `sampling/createMessage` request into one
  * `engine.generate` call and its result.
+ *
+ * The engine fills in what a call leaves out with the app's defaults, and two
+ * of those aren't for a server to reach: the app's own system prompt, which a
+ * request could ask the model to repeat, and the Claude CLI's set-up. So both
+ * are sent with every request, empty when the server gave nothing.
  *
  * `refuse` makes the error the server is answered with when a request is
  * declined. A request carrying `tools` or `toolChoice` is declined outright:
@@ -120,9 +144,10 @@ function create_sampling_handler(
       model: config.model,
       ...(config.provider !== undefined ? { provider: config.provider } : {}),
       prompt: messages,
-      ...(params.systemPrompt !== undefined ? { system: params.systemPrompt } : {}),
+      system: params.systemPrompt ?? '',
       max_tokens,
       ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+      provider_options: { claude_cli: NO_CLI_SETUP },
       abort: extra.signal,
       ...(config.trajectory !== undefined ? { trajectory: config.trajectory } : {}),
     })
