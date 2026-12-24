@@ -3,6 +3,27 @@
  * headers only to requests bound for the origin of the configured URL.
  */
 
+import { a2a_error } from './errors.js'
+
+/**
+ * The headers as they are, or an `a2a_error` for one that can't be sent, such
+ * as a token with a line break inside it. The error that `Headers` throws for
+ * it quotes the whole value, so this one names the header and leaves the
+ * value out.
+ */
+function sendable(headers: Readonly<Record<string, string>>): Readonly<Record<string, string>> {
+  for (const [name, value] of Object.entries(headers)) {
+    try {
+      new Headers().set(name, value)
+    } catch {
+      throw new a2a_error(
+        `the header "${name}" holds a line break or another character that can't go in a header: check where its value is read from`,
+      )
+    }
+  }
+  return headers
+}
+
 type Headers_source =
   | Readonly<Record<string, string>>
   | (() => Promise<Readonly<Record<string, string>>>)
@@ -47,7 +68,7 @@ export function scoped_fetch(base_url: string, source: Headers_source, inner: ty
   ): Promise<Response> => {
     const target = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (source === undefined || new URL(target, base_url).origin !== home) return inner(input, init)
-    const extra = typeof source === 'function' ? await source() : source
+    const extra = sendable(typeof source === 'function' ? await source() : source)
     const headers = new Headers(init?.headers)
     for (const [name, value] of Object.entries(extra)) headers.set(name, value)
     const response = await inner(input, { ...init, headers, redirect: 'manual' })

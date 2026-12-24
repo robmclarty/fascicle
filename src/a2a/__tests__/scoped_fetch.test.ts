@@ -84,6 +84,17 @@ describe('scoped_fetch', () => {
     expect(calls).toBe(2)
   })
 
+  it.each(['as they are', 'from a function'])('refuses a value that cannot go in a header, without repeating it (headers %s)', async (given) => {
+    const { seen, inner } = recorder()
+    const headers = { 'x-api-key': 'first-half\nsecond-half' }
+    const send = scoped_fetch(BASE, given === 'from a function' ? async () => headers : headers, inner)
+    const refused = await send('https://agent.example/rpc').catch((err: unknown) => err)
+
+    expect(refused).toMatchObject({ kind: 'a2a_error', message: expect.stringContaining('the header "x-api-key" holds a line break') })
+    expect(String(refused)).not.toContain('half')
+    expect(seen).toEqual([])
+  })
+
   it('passes a request through untouched when no headers are configured', async () => {
     const { seen, inner } = recorder()
     await scoped_fetch(BASE, undefined, inner)('https://agent.example/rpc', { headers: { 'x-kept': 'yes' } })
