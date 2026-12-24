@@ -285,7 +285,7 @@ describe('mcp_client connect path', () => {
     expect(client.callTool).toHaveBeenCalledWith(
       { name: 'alpha', arguments: { q: 1 } },
       undefined,
-      { signal: controller.signal, timeout: 2_147_483_647 },
+      { signal: controller.signal, timeout: 1_800_000, resetTimeoutOnProgress: true, onprogress: expect.any(Function) },
     )
   })
 
@@ -297,7 +297,7 @@ describe('mcp_client connect path', () => {
     expect(client.callTool).toHaveBeenCalledWith(
       { name: 'alpha', arguments: undefined },
       undefined,
-      { signal: controller.signal, timeout: 2_147_483_647 },
+      { signal: controller.signal, timeout: 1_800_000, resetTimeoutOnProgress: true, onprogress: expect.any(Function) },
     )
   })
 

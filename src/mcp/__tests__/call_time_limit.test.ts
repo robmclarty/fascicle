@@ -108,9 +108,10 @@ async function outcome(
   return result
 }
 
-const GAVE_UP = {
-  status: 'rejected',
-  reason: { kind: 'mcp_error', tool_name: 'deploy', message: expect.stringContaining('may still be working on it') },
+/** What becomes of a call that was given up after so many minutes without a word. */
+function gave_up_after(minutes: number) {
+  const message = expect.stringMatching(new RegExp(`went ${minutes} minutes .* may still be working on it`))
+  return { status: 'rejected', reason: { kind: 'mcp_error', tool_name: 'deploy', message } }
 }
 
 describe('how long an MCP tool call waits', () => {
@@ -125,13 +126,36 @@ describe('how long an MCP tool call waits', () => {
     expect(await call).toEqual({ status: 'fulfilled', value: 'deployed' })
   })
 
-  it('waits for as long as the tool takes on a server that it started', async () => {
-    const { server } = slow_server(180 * MINUTE)
+  it('waits for a tool that is quiet for almost half an hour, on a server that it started', async () => {
+    const { server } = slow_server(29 * MINUTE)
+    const handle = await over_stdio(server)
+    vi.useFakeTimers()
+    const call = outcome(handle)
+    await vi.advanceTimersByTimeAsync(29 * MINUTE)
+    expect(await call).toEqual({ status: 'fulfilled', value: 'deployed' })
+  })
+
+  it('waits for hours on a server that it started, while that reports its progress', async () => {
+    const { server } = slow_server(180 * MINUTE, 20 * MINUTE)
     const handle = await over_stdio(server)
     vi.useFakeTimers()
     const call = outcome(handle)
     await vi.advanceTimersByTimeAsync(180 * MINUTE)
     expect(await call).toEqual({ status: 'fulfilled', value: 'deployed' })
+  })
+
+  it('gives up on a server that it started after half an hour without a word', async () => {
+    const { server } = slow_server(60 * MINUTE)
+    const handle = await over_stdio(server)
+    vi.useFakeTimers()
+    const ended = vi.fn()
+    const call = outcome(handle)
+    void call.then(ended)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE - 1000)
+    expect(ended).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(ended).toHaveBeenCalled()
+    expect(await call).toMatchObject(gave_up_after(30))
   })
 
   it('goes on waiting for a server that reports its progress', async () => {
@@ -153,7 +177,7 @@ describe('how long an MCP tool call waits', () => {
     await vi.advanceTimersByTimeAsync(5 * MINUTE - 1000)
     expect(ended).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
-    expect(await call).toMatchObject(GAVE_UP)
+    expect(await call).toMatchObject(gave_up_after(5))
   })
 
   it('gives up over HTTP when the answer was lost with its connection, which the SDK reports to nobody', async () => {
@@ -162,7 +186,7 @@ describe('how long an MCP tool call waits', () => {
     vi.useFakeTimers()
     const call = outcome(handle)
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
-    expect(await call).toMatchObject(GAVE_UP)
+    expect(await call).toMatchObject(gave_up_after(5))
   })
 
   it('ends at once when the run is cancelled, for the reason that the run gave', async () => {

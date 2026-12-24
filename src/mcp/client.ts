@@ -18,12 +18,11 @@ import { load_client_sdk, type McpClientSdk } from './sdk_loader.js'
 
 const DEFAULT_CLIENT_INFO = { name: 'fascicle', version: '0.0.0' }
 
-// The SDK gives a request one minute unless it's told otherwise, and it has no
-// word for "never", so this is the longest that a timer can run: 25 days.
-const NO_LIMIT_MS = 2_147_483_647
-
-// How long a server that may be across a network can keep a tool call waiting
-// without a word. Node's own `fetch` drops a silent connection after as long.
+// How long a tool call can go without a word before it's given up, on a
+// server that this process started and on one that may be across a network.
+// Claude Code waits as long for each. Node's own `fetch` drops a silent
+// connection after the shorter of the two.
+const STDIO_SILENCE_LIMIT_MS = 1_800_000
 const SILENCE_LIMIT_MS = 300_000
 
 export type McpStdioConfig = {
@@ -331,19 +330,23 @@ function build_transport(
   })
 }
 
+type CallWait = RequestOptions & { readonly timeout: number }
+
 /**
  * How long a tool call waits for its answer, as options for the SDK.
  *
- * A server started over `stdio` is a child process, and once it's gone the
- * SDK fails every call that was waiting on it. So a call to it waits for as
- * long as the tool takes. Over HTTP the SDK tells nobody that a reply was
- * lost with its connection, and the call would wait for good. So a call to
- * any other server is given up after a stretch with neither an answer nor a
- * progress message, which `onprogress` is what asks the server for.
+ * A call is given up after a stretch with neither an answer nor a progress
+ * message, which `onprogress` is what asks the server for. Without a limit
+ * some calls would never end. Over HTTP the SDK tells nobody that a reply was
+ * lost with its connection. A server started over `stdio` can hang, or spoil
+ * its answer by printing on the same line. When it dies, the SDK fails the
+ * calls that wait on it, but only once every program that it left running has
+ * let go of its output. All of that is rarer than a lost reply, so such a
+ * server has longer.
  */
-function call_wait(config: McpClientConfig): RequestOptions {
-  if (config.transport === 'stdio') return { timeout: NO_LIMIT_MS }
-  return { timeout: SILENCE_LIMIT_MS, resetTimeoutOnProgress: true, onprogress: () => undefined }
+function call_wait(config: McpClientConfig): CallWait {
+  const timeout = config.transport === 'stdio' ? STDIO_SILENCE_LIMIT_MS : SILENCE_LIMIT_MS
+  return { timeout, resetTimeoutOnProgress: true, onprogress: () => undefined }
 }
 
 /**
@@ -351,8 +354,8 @@ function call_wait(config: McpClientConfig): RequestOptions {
  * cancelled run comes back under the same code, and only the timer's error
  * says how long it waited.
  */
-function went_silent(err: unknown): boolean {
-  return as_record(as_record(err)?.['data'])?.['timeout'] === SILENCE_LIMIT_MS
+function went_silent(err: unknown, wait: CallWait): boolean {
+  return as_record(as_record(err)?.['data'])?.['timeout'] === wait.timeout
 }
 
 type AdvertisedTool = {
@@ -400,7 +403,7 @@ function to_fascicle_tool(
   advertised: AdvertisedTool,
   options: McpClientOptions,
   translate: ErrorTranslator,
-  wait: RequestOptions,
+  wait: CallWait,
 ): Tool {
   const name = advertised.name
   const description =
@@ -423,9 +426,9 @@ function to_fascicle_tool(
           signal: ctx.abort,
         })
         .catch((err: unknown) => {
-          if (!went_silent(err)) throw translate(err)
+          if (!went_silent(err, wait)) throw translate(err)
           throw new mcp_error(
-            `MCP tool ${name} went five minutes without an answer or a progress message, so the wait for it ended: the server may still be working on it, so check what it did before calling it again`,
+            `MCP tool ${name} went ${wait.timeout / 60_000} minutes without an answer or a progress message, so the wait for it ended: the server may still be working on it, so check what it did before calling it again`,
             { tool_name: name },
           )
         })

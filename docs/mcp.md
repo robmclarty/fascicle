@@ -43,7 +43,7 @@ try {
 
 Each tool carries the server's own JSON Schema as its `input_schema`, so the loop validates a call against it and the provider is sent it unchanged. A call goes to the server with the run's abort signal, so cancelling the run cancels the call. A result with `structuredContent` comes back as that object, and any other result comes back as text, one part below the other. The text of an embedded resource, such as a file, goes under a line with its URI, and a part that isn't text becomes a line that says what was left out. Only a result with no text part at all comes back as the list of parts that the server sent. A result that the server marked `isError` throws `mcp_error`, which the engine's default `tool_error_policy` feeds back to the model as the call's error.
 
-A call to a stdio server waits for as long as the tool takes. The server is a child process, so when it dies, every call that was waiting on it fails at once. Over HTTP nothing reports an answer that was lost with its connection. A call over HTTP, or on a client that you passed in, is therefore given up once the server has sent neither an answer nor a progress message for five minutes. The `mcp_error` that it throws says that the server may still be working, so that a model checks before it runs your deploy a second time. For a limit of your own, wrap the step in [`timeout`](./concepts.md#cancellation).
+A call waits for as long as the tool takes, provided that the server shows some sign of life. It's given up once the server has sent neither an answer nor a progress message for a while: thirty minutes for a stdio server, and five over HTTP or on a client that you passed in. Without that, a call to a server that hangs would hold your run until you cancelled it, and so would an answer that was lost with its connection. The `mcp_error` that it throws says that the server may still be working, so that a model checks before it runs your deploy a second time. For a shorter limit, wrap the step in [`timeout`](./concepts.md#cancellation), which ends the whole step and not just the one call.
 
 ## Transports
 
@@ -333,7 +333,7 @@ through [A2A](./a2a.md) with persistent stores.
 | --- | --- |
 | `mcp_sdk_missing_error` | `@modelcontextprotocol/sdk` isn't installed. The message holds the install command |
 | `mcp_auth_required_error` | an HTTP server answered 401, at connect or later. Carries `url` and `cause` |
-| `mcp_error` | a tool returned `isError` or went five minutes without a word (both with `tool_name` set), a `resources` call needs a capability the server didn't advertise, or `sampling` was set for a client that didn't declare it |
+| `mcp_error` | a tool returned `isError`, or its server went quiet for too long (both with `tool_name` set), a `resources` call needs a capability the server didn't advertise, or `sampling` was set for a client that didn't declare it |
 
 Each has a `kind` field that holds its own name, for code that would sooner compare a string than import a class. Any other failure (a refused connection, a server that crashed, a JSON-RPC error) is the SDK's own error, passed through.
 
