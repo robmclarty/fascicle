@@ -211,6 +211,7 @@ export type A2aAgent = {
   /**
    * Hands an outside event to a task's run and records what follows. Pass
    * `{}` to pick up a task that another agent left behind when it closed.
+   * Throws `a2a_error` once this agent has closed.
    */
   readonly resume: (
     task_id: string,

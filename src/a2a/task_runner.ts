@@ -153,6 +153,13 @@ export function take_hold(holds: Holds, task_id: string): Hold {
 }
 
 /**
+ * Stop a drive because its agent has closed.
+ */
+function stop_for_close(hold: Hold): void {
+  hold.abort.abort(new aborted_error('the agent closed while the task was running'))
+}
+
+/**
  * A logger that hands every event of a drive to `on_event`, spans included,
  * and passes each call on to the config's own logger when it has one.
  */
@@ -238,6 +245,16 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
   const on_abort = can_resume ? 'preserve' : 'fail'
 
   let shutting_down = false
+
+  // An event that comes too late has to fail, so that whoever sent it can
+  // deliver it again to the agent that takes over.
+  const refuse_when_closed = (task_id: string): void => {
+    if (!shutting_down) return
+    throw new a2a_error(
+      `the agent has closed, so it can't resume task ${task_id}: hand the event to an agent that's open over the same stores`,
+      { task_id },
+    )
+  }
 
   // Tell the server side why a drive failed, whatever the caller is told.
   // A shutdown with no way to resume needs only one line on stderr.
@@ -393,6 +410,9 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
     hold.taken = true
     // The hold counts from here on, so the room the request reserved is free.
     slots.get(request.context)?.()
+    // A message that was let in before `close` can get here after it. Its
+    // drive ends before the first step, as one that `close` found would.
+    if (shutting_down) stop_for_close(hold)
     const publish: Publish = (event) => {
       bus.publish(event)
     }
@@ -476,12 +496,14 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
   }
 
   const resume: TaskRunner['resume'] = async (task_id, resume_data, options = {}) => {
+    refuse_when_closed(task_id)
     const user = options.user
     const context =
       user === undefined
         ? (records.seen.get(task_id)?.context ?? new sdk.server.ServerCallContext())
         : new sdk.server.ServerCallContext({ user: { isAuthenticated: user.authenticated, userName: user.name } })
     const task = await load_free(task_id, context)
+    refuse_when_closed(task_id)
     if (task === undefined) {
       throw new a2a_error(
         `no task ${task_id} to resume: check the id, and pass \`user\` when the task belongs to an authenticated caller`,
@@ -532,7 +554,7 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
   const close = async (): Promise<void> => {
     shutting_down = true
     const open = [...holds.values()]
-    for (const hold of open) hold.abort.abort(new aborted_error('the agent closed while the task was running'))
+    for (const hold of open) stop_for_close(hold)
     await Promise.all(open.map((hold) => hold.settled))
   }
 

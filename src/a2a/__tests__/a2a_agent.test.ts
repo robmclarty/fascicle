@@ -1568,6 +1568,78 @@ describe('a2a_agent: close', () => {
     expect(task_id).toEqual(expect.any(String))
   })
 
+  it('starts nothing for a request that was still being let in when it closed', async () => {
+    let ran = 0
+    const checking = Promise.withResolvers<void>()
+    const checked = Promise.withResolvers<void>()
+    const flow = step('work', (text: string) => {
+      ran += 1
+      return text
+    })
+    const authenticate = async () => {
+      checking.resolve()
+      await checked.promise
+      return { name: 'ada', authenticated: true }
+    }
+    const agent = await agent_for({ flow, card: CARD, authenticate })
+    const response = agent.fetch(rpc_request('SendMessage', { message: user_message('go') }))
+    await checking.promise
+    await agent.close()
+    checked.resolve()
+
+    expect((await response).status).toBe(503)
+    expect(ran).toBe(0)
+  })
+
+  it('leaves an answer that it let in as it closed to the next agent', async () => {
+    const task_store = new InMemoryTaskStore()
+    const published: string[] = []
+    const publish = step('publish', (notes: string) => {
+      published.push(notes)
+      return notes
+    })
+    const config = { flow: sequence([approval(), publish]), card: CARD, runs: fresh_runs(), task_store }
+    const first = await agent_for(config)
+    const task_id = id_of(await send(first, 'v1.2'))
+    const load = task_store.load.bind(task_store)
+    const asked = Promise.withResolvers<void>()
+    const go = Promise.withResolvers<void>()
+    vi.spyOn(task_store, 'load').mockImplementationOnce(async (id, context) => {
+      asked.resolve()
+      await go.promise
+      return load(id, context)
+    })
+    const answered = call(first, 'SendMessage', { message: user_message('yes', { task_id, data: { approved: true } }) })
+    await asked.promise
+    await first.close()
+    go.resolve()
+
+    expect(state_of(task_in(await answered))).toBe('TASK_STATE_WORKING')
+    expect(published).toEqual([])
+    const second = await agent_for(config)
+    await second.resume(task_id, {})
+    expect(state_of(await get_task(second, task_id))).toBe('TASK_STATE_COMPLETED')
+    expect(published).toEqual(['v1.2 [approved]'])
+  })
+
+  it('refuses an outside event once it has closed, and one that waited for its turn until then', async () => {
+    const { flow: work, latch } = latched()
+    const flow = sequence([approval('ci'), work, approval('qa')])
+    const task_store = new InMemoryTaskStore()
+    const agent = await agent_for({ flow, card: CARD, runs: fresh_runs(), task_store, gates: () => 'external' })
+    const task_id = id_of(await send(agent, 'build'))
+    const driving = agent.resume(task_id, { ci: { approved: true } })
+    await latch.started
+    const waiting = agent.resume(task_id, { qa: { approved: true } }).catch((err: unknown) => err)
+    await agent.close()
+    latch.open()
+    await driving
+
+    const refused = { kind: 'a2a_error', task_id, message: expect.stringContaining('the agent has closed') }
+    expect(await waiting).toMatchObject(refused)
+    await expect(agent.resume(task_id, { qa: { approved: true } })).rejects.toMatchObject(refused)
+  })
+
   it('streams text only when the drive asked for chunks, which every drive does', async () => {
     const streaming: boolean[] = []
     const flow = step('probe', (text: string, ctx) => {

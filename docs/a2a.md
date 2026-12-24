@@ -272,7 +272,7 @@ console.log(response.status)
 
 `agent.fetch` is a web handler from a `Request` to a `Response`, so the agent runs under whatever framework you already have, and `rpc_path` moves JSON-RPC off the root. `agent.request_handler` is the SDK's own handler, for mounting the REST or gRPC binding with the SDK's helpers.
 
-`agent.close` aborts every drive and waits for each to settle. It leaves the stores to you, since you opened them. If you left either store to the agent, a task that the shutdown interrupts ends `FAILED`. If you supplied both, [another agent can pick it up](#keeping-tasks-past-a-restart). A closed agent answers 503 to every HTTP request.
+`agent.close` aborts every drive and waits for each to settle. It leaves the stores to you, since you opened them. If you left either store to the agent, a task that the shutdown interrupts ends `FAILED`. If you supplied both, [another agent can pick it up](#keeping-tasks-past-a-restart). A closed agent answers 503 to every HTTP request, and its `resume` throws `a2a_error`. A webhook that arrives during a shutdown can answer with an error then, so that its event is delivered again to the next agent.
 
 ## Calling a Remote Agent
 

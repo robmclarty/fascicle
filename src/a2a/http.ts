@@ -51,6 +51,7 @@ const STARTS_A_TASK: ReadonlySet<unknown> = new Set(['SendMessage', 'SendStreami
 // JSON-RPC's own codes for a body that isn't JSON and for a server fault.
 const PARSE_ERROR = -32700
 const INTERNAL_ERROR = -32603
+const CLOSED = 'the agent has closed'
 
 /**
  * A JSON response.
@@ -220,6 +221,8 @@ export function http_handler(config: HttpConfig): (request: Request) => Promise<
     } catch {
       return json({ jsonrpc: '2.0', id: null, error: { code: PARSE_ERROR, message: 'Invalid JSON payload.' } })
     }
+    // The agent can have closed while the caller was checked or the body came in.
+    if (config.is_closed()) return refusal(503, CLOSED)
     const context = context_for(request, user)
     // The room is reserved in the same step that finds it, with no await
     // between, so requests that arrive together can't all find the last of it.
@@ -242,7 +245,7 @@ export function http_handler(config: HttpConfig): (request: Request) => Promise<
   }
 
   return async (request) => {
-    if (config.is_closed()) return refusal(503, 'the agent has closed')
+    if (config.is_closed()) return refusal(503, CLOSED)
     const path = new URL(request.url).pathname
     if (path === CARD_PATH) {
       if (request.method !== 'GET') return refusal(405, 'the agent card takes GET', { allow: 'GET' })
