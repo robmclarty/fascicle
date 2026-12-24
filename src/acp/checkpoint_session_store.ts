@@ -130,6 +130,11 @@ export function checkpoint_session_store(store: CheckpointStore): AcpFullSession
       const value = await store.get(session_key(id))
       const turns = is_stored_session(value) ? (value.turns ?? 0) : 0
       await Promise.all(Array.from({ length: turns }, (_, index) => store.delete(turn_key(id, index))))
+      // A turn is written before the session that counts it, so a save that
+      // failed or was killed in between has left turns past the count.
+      for (let index = turns; ((await store.get(turn_key(id, index))) ?? null) !== null; index += 1) {
+        await store.delete(turn_key(id, index))
+      }
       await store.delete(session_key(id))
       await update_index(store, (index) => index.filter((entry) => entry.id !== id))
     },

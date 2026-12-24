@@ -122,6 +122,21 @@ describe.each([{ versioned: true }, { versioned: false }])('checkpoint_session_s
     expect((await sessions.list()).map((entry) => entry.id)).toEqual(['session-2'])
   })
 
+  it('deletes the turns that a save wrote and then never counted', async () => {
+    const { store, keys } = memory_store({ versioned })
+    const sessions = checkpoint_session_store(store)
+    await sessions.save_turn('session-1', 0, turn)
+    await sessions.save(stored({ turns: 1 }))
+    await sessions.save_turn('session-1', 1, turn)
+    await sessions.save_turn('session-1', 2, turn)
+    await sessions.save_turn('session-2', 0, turn)
+    await sessions.delete('session-1')
+    // The other session's save was cut off on its first turn, so nothing
+    // stored says that it exists.
+    await sessions.delete('session-2')
+    expect(keys()).toEqual(['acp/sessions'])
+  })
+
   it('resolves for a delete of a session it does not hold', async () => {
     const sessions = checkpoint_session_store(memory_store({ versioned }).store)
     await sessions.save(stored())
