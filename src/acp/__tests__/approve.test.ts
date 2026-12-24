@@ -1,5 +1,5 @@
 import { getEventListeners } from 'node:events'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -516,6 +516,132 @@ describe('approve: what each answer does', () => {
     expect(run.asked).toEqual([])
     expect(tool_result(run.requests, 'c')).toContain('ran')
     expect(await readFile(join(cwd, 'a.txt'), 'utf8')).toBe('one\nTWO\n')
+  })
+})
+
+describe('approve: a file that changes while the request is open', () => {
+  /** What the model reads when a change it was allowed no longer fits the file at `path`. */
+  const changed = (path: string): string =>
+    `${path} changed after the user was shown this edit, so nothing was written; read it again and send one that fits what it holds now`
+
+  it('writes nothing over text the user saved after the diff was drawn', async () => {
+    const path = join(cwd, 'a.txt')
+    const run = await wire_run(
+      [[{ id: 'w', name: 'write_file', input: { path: 'a.txt', content: 'ONE\nTWO\n' } }], 'done'],
+      async () => {
+        await writeFile(path, 'one\ntwo\nthree, typed by the user\n')
+        return choose('allow_once')
+      },
+    )
+    expect(run.asked[0]?.toolCall.content).toEqual([{ type: 'diff', path, oldText: 'one\ntwo\n', newText: 'ONE\nTWO\n' }])
+    expect(await readFile(path, 'utf8')).toBe('one\ntwo\nthree, typed by the user\n')
+    expect(tool_result(run.requests, 'w')).toContain(changed('a.txt'))
+  })
+
+  it('replaces no file that appeared where the request showed a new one', async () => {
+    const path = join(cwd, 'notes.md')
+    const run = await wire_run(
+      [[{ id: 'w', name: 'write_file', input: { path: 'notes.md', content: 'from the model\n' } }], 'done'],
+      async () => {
+        await writeFile(path, 'from the user\n')
+        return choose('allow_once')
+      },
+    )
+    expect(run.asked[0]?.toolCall.content).toEqual([{ type: 'diff', path, oldText: null, newText: 'from the model\n' }])
+    expect(await readFile(path, 'utf8')).toBe('from the user\n')
+    expect(tool_result(run.requests, 'w')).toContain(changed('notes.md'))
+  })
+
+  it.each([
+    ['moved to another section', '[staging]\nretries = 5\n[production]\nretries = 3\n'],
+    ['come to stand in two places', '[staging]\nretries = 3\n[production]\nretries = 3\n'],
+    ['kept its place, with a line added below it', '[staging]\nretries = 3\ntimeout = 9\n'],
+    ['gone', '[staging]\nretries = 5\n'],
+  ])('edits nothing when the text it names has %s', async (_what, later) => {
+    const path = join(cwd, 'a.txt')
+    await writeFile(path, '[staging]\nretries = 3\n')
+    const run = await wire_run(
+      [[{ id: 'e', name: 'edit_file', input: { path: 'a.txt', old_text: 'retries = 3', new_text: 'retries = 0' } }], 'done'],
+      async () => {
+        await writeFile(path, later)
+        return choose('allow_once')
+      },
+    )
+    expect(run.asked[0]?.toolCall.content).toEqual([
+      { type: 'diff', path, oldText: '[staging]\nretries = 3\n', newText: '[staging]\nretries = 0\n' },
+    ])
+    expect(await readFile(path, 'utf8')).toBe(later)
+    expect(tool_result(run.requests, 'e')).toContain(changed('a.txt'))
+  })
+
+  it('makes no change that the request said would fail, and fails with what it said', async () => {
+    const path = join(cwd, 'a.txt')
+    const why = "old_text doesn't appear in a.txt"
+    const run = await wire_run(
+      [[{ id: 'e', name: 'edit_file', input: { path: 'a.txt', old_text: 'three', new_text: '' } }], 'done'],
+      async () => {
+        await writeFile(path, 'one\ntwo\nthree\n')
+        return choose('allow_once')
+      },
+    )
+    expect(JSON.stringify(run.asked[0]?.toolCall.content)).toContain(why)
+    expect(await readFile(path, 'utf8')).toBe('one\ntwo\nthree\n')
+    expect(tool_result(run.requests, 'e')).toContain(why)
+  })
+
+  it('leaves the file a link has come to point at alone, though its text is the same', async () => {
+    const link = join(cwd, 'current.txt')
+    await writeFile(join(cwd, 'b.txt'), 'one\ntwo\n')
+    await symlink('a.txt', link)
+    const run = await wire_run(
+      [[{ id: 'e', name: 'edit_file', input: { path: 'current.txt', old_text: 'two', new_text: 'TWO' } }], 'done'],
+      async () => {
+        await rm(link)
+        await symlink('b.txt', link)
+        return choose('allow_once')
+      },
+    )
+    expect(await readFile(join(cwd, 'b.txt'), 'utf8')).toBe('one\ntwo\n')
+    expect(tool_result(run.requests, 'e')).toContain(changed('current.txt'))
+  })
+
+  it('shows the file as it is now when the model asks again, and makes that change', async () => {
+    const path = join(cwd, 'a.txt')
+    const run = await wire_run(
+      [
+        [{ id: 'first', name: 'write_file', input: { path: 'a.txt', content: 'ONE\nTWO\n' } }],
+        [{ id: 'second', name: 'write_file', input: { path: 'a.txt', content: 'ONE\nTWO\nthree\n' } }],
+        'done',
+      ],
+      async (request) => {
+        if (JSON.stringify(request.toolCall.content).includes('three')) return choose('allow_once')
+        await writeFile(path, 'one\ntwo\nthree\n')
+        return choose('allow_once')
+      },
+    )
+    expect(run.asked.map((request) => request.toolCall.content)).toEqual([
+      [{ type: 'diff', path, oldText: 'one\ntwo\n', newText: 'ONE\nTWO\n' }],
+      [{ type: 'diff', path, oldText: 'one\ntwo\nthree\n', newText: 'ONE\nTWO\nthree\n' }],
+    ])
+    expect(await readFile(path, 'utf8')).toBe('ONE\nTWO\nthree\n')
+  })
+
+  it('holds the call to its diff when the answer allows all edits, and the next edit goes through unasked', async () => {
+    const path = join(cwd, 'a.txt')
+    const run = await wire_run(
+      [
+        [{ id: 'first', name: 'edit_file', input: { path: 'a.txt', old_text: 'two', new_text: 'TWO' } }],
+        [{ id: 'second', name: 'edit_file', input: { path: 'a.txt', old_text: 'three', new_text: 'THREE' } }],
+        'done',
+      ],
+      async () => {
+        await writeFile(path, 'one\ntwo\nthree\n')
+        return choose('allow_always')
+      },
+    )
+    expect(titles(run.asked)).toEqual(['Edit a.txt'])
+    expect(tool_result(run.requests, 'first')).toContain(changed('a.txt'))
+    expect(await readFile(path, 'utf8')).toBe('one\ntwo\nTHREE\n')
   })
 })
 

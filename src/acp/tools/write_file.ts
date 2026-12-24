@@ -7,6 +7,10 @@
  * anything reaches the disk. `edit_file` builds its change from the same
  * pieces, so the two tools agree on what they refuse and how they write.
  *
+ * A call the user was asked about makes the change they were shown or none.
+ * The file can change while the request is open, so the call reads it again,
+ * and writes only when it finds the text the diff was drawn from.
+ *
  * A write lands at the path's real location, which `contain` placed inside a
  * root, and creates the directories it needs there, so a model writing
  * `src/new/thing.ts` doesn't need a command to make `src/new` first.
@@ -16,7 +20,7 @@ import { isUtf8 } from 'node:buffer'
 import { mkdir, open, stat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { Tool } from '#engine'
-import { as_record, json_schema_to_standard } from '#schema'
+import { as_record, is_record, json_schema_to_standard } from '#schema'
 import type { AcpSession } from '../types.js'
 import { contain_writable, error_code, shown_path } from './containment.js'
 import type { ContainedPath } from './containment.js'
@@ -47,6 +51,52 @@ const CHANGE_LIMIT_BYTES = 1_000_000
 type WriteRequest = {
   readonly path: string
   readonly content: string
+}
+
+/**
+ * The change the user allowed for each call that asked first, by the call's
+ * validated input, which the engine hands the approval and the tool alike.
+ * It's the very promise the request drew its diff from, so a call whose
+ * request showed an error fails with that error.
+ */
+const approved = new WeakMap<object, Promise<FileChange>>()
+
+/**
+ * Keep the change a request showed with the call it asked about, once the
+ * user has allowed it.
+ */
+export function keep_approved(input: unknown, change: Promise<FileChange>): void {
+  if (is_record(input)) approved.set(input, change)
+}
+
+/**
+ * The change the user allowed for this call, or `undefined` for a call nobody
+ * was asked about. It's handed out once, since the session's history keeps
+ * every call's input, and the file's text would stay in memory with it.
+ */
+export async function take_approved(input: unknown): Promise<FileChange | undefined> {
+  if (!is_record(input)) return undefined
+  const change = approved.get(input)
+  approved.delete(input)
+  return change
+}
+
+/**
+ * Refuse a change to a file that isn't as the user was shown it. Their yes
+ * covers the diff they saw, and not the text they or another thread saved
+ * while the request was open, which a write would take away. `allowed` is
+ * undefined for a call nobody was asked about, and `shown` is the path as the
+ * model gave it.
+ */
+export function require_as_shown(
+  allowed: FileChange | undefined,
+  now: Pick<FileChange, 'real' | 'old_text'>,
+  shown: string,
+): void {
+  if (allowed === undefined || (allowed.real === now.real && allowed.old_text === now.old_text)) return
+  throw new Error(
+    `${shown} changed after the user was shown this edit, so nothing was written; read it again and send one that fits what it holds now`,
+  )
 }
 
 /**
@@ -139,12 +189,14 @@ export function record_change(
  * The change a `write_file` call would make, worked out without writing: its
  * path checked against the session's roots and kept out of `.git` and
  * `node_modules`, the text it would replace, and the content that replaces
- * it.
+ * it. Given the change the user allowed, it fails on a file that has changed
+ * since.
  */
-export async function write_file_change(session: AcpSession, input: unknown): Promise<FileChange> {
+export async function write_file_change(session: AcpSession, input: unknown, allowed?: FileChange): Promise<FileChange> {
   const request = write_request(input)
   const target = await contain_writable(session, request.path, 'write_file')
   const old_text = await current_text(target.real, request.path, 'write_file')
+  require_as_shown(allowed, { ...target, old_text }, request.path)
   return { ...target, old_text, new_text: request.content }
 }
 
@@ -170,7 +222,7 @@ export function write_file_tool(session: AcpSession): Tool {
       additionalProperties: false,
     }),
     execute: async (input, ctx) => {
-      const change = await write_file_change(session, input)
+      const change = await write_file_change(session, input, await take_approved(input))
       await apply_change(change, ctx.abort)
       record_change(session, ctx.tool_call_id, change)
       return `${change.old_text === null ? 'created' : 'overwrote'} ${shown_path(session, change.path)}`

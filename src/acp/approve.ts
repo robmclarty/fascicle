@@ -4,7 +4,10 @@
  *
  * The request shows the card the client already draws for the call, and
  * for an edit, the change worked out on disk first, so the user approves
- * the diff itself. It offers Allow, Reject, and an "always" that lives in
+ * the diff itself. That change stays with the call once it's allowed, and
+ * the tool makes that change or none, whatever happened to the file since.
+ *
+ * The request offers Allow, Reject, and an "always" that lives in
  * memory for the session. For an edit, "always" switches the session to
  * Accept edits, as Claude Agent's does, and tells the client both ways so
  * its mode picker follows. An edit is offered one only when the agent
@@ -55,7 +58,7 @@ import type { SessionModes } from './modes.js'
 import { is_mcp_call } from './mcp_servers.js'
 import { input_fields, opening_fields } from './presentation.js'
 import { edit_file_change } from './tools/edit_file.js'
-import { write_file_change } from './tools/write_file.js'
+import { keep_approved, write_file_change } from './tools/write_file.js'
 import type { ShownChange } from './tools/write_file.js'
 import type { AcpSession } from './types.js'
 import { is_workspace_call } from './workspace_tools.js'
@@ -298,13 +301,9 @@ async function unless_aborted<T>(abort: AbortSignal, work: () => Promise<T>): Pr
  * shows why instead, which is what the call will fail with if it's
  * allowed, so the user isn't asked to approve a change they can't see.
  */
-async function change_fields(
-  change: NonNullable<Gate['change']>,
-  session: AcpSession,
-  input: unknown,
-): Promise<Partial<ToolCallUpdate>> {
+async function change_fields(change: Promise<ShownChange>): Promise<Partial<ToolCallUpdate>> {
   try {
-    const { path, old_text, new_text, line } = await change(session, input)
+    const { path, old_text, new_text, line } = await change
     return {
       content: [{ type: 'diff', path, oldText: old_text, newText: new_text }],
       ...(line === undefined ? {} : { locations: [{ path, line }] }),
@@ -327,7 +326,7 @@ async function permission_card(
   session: AcpSession,
   request: ToolApprovalRequest,
   card: string,
-  gate: Gate | undefined,
+  change: Promise<ShownChange> | undefined,
 ): Promise<ToolCallUpdate> {
   const { tool_name: name, input } = request
   const { kind } = opening_fields(session, name, card)
@@ -338,8 +337,8 @@ async function permission_card(
     rawInput: input,
     ...input_fields(session, name, input),
   }
-  if (gate?.change === undefined) return fields
-  return { ...fields, ...(await change_fields(gate.change, session, input)) }
+  if (change === undefined) return fields
+  return { ...fields, ...(await change_fields(change)) }
 }
 
 /**
@@ -419,11 +418,14 @@ export function session_approver({ modes, cards, ask }: ApproverDeps): SessionAp
     try {
       await unless_aborted(request.abort, cards.caught_up)
       const card = cards.card_for(request.tool_call_id) ?? randomUUID()
-      const toolCall = await permission_card(session, request, card, gate)
+      const change = gate?.change?.(session, request.input)
+      const toolCall = await permission_card(session, request, card, change)
       const answer = await unless_aborted(request.abort, () =>
         ask({ sessionId: session.id, toolCall, options }, request.abort),
       )
-      return await allowed(answer.outcome, always)
+      const allows = await allowed(answer.outcome, always)
+      if (allows && change !== undefined) keep_approved(request.input, change)
+      return allows
     } catch (err: unknown) {
       if (!request.abort.aborted) warn_failed(request.tool_name, err)
       return false

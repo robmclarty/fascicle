@@ -12,7 +12,7 @@ import type { Tool } from '#engine'
 import { as_record, json_schema_to_standard } from '#schema'
 import type { AcpSession } from '../types.js'
 import { contain_writable, shown_path } from './containment.js'
-import { apply_change, current_text, record_change } from './write_file.js'
+import { apply_change, current_text, record_change, require_as_shown, take_approved } from './write_file.js'
 import type { FileChange } from './write_file.js'
 
 /**
@@ -59,12 +59,15 @@ function edit_request(input: unknown): EditRequest {
  * The change an `edit_file` call would make, worked out without writing: the
  * file's whole text before, and after `old_text` is replaced. It fails on a
  * path that `contain_writable` refuses, when `old_text` isn't there, or when
- * it's there more than once and the call doesn't set `replace_all`.
+ * it's there more than once and the call doesn't set `replace_all`. Given the
+ * change the user allowed, it fails on a file that has changed since, even
+ * when `old_text` is still in it, since the match may be another place now.
  */
-export async function edit_file_change(session: AcpSession, input: unknown): Promise<EditChange> {
+export async function edit_file_change(session: AcpSession, input: unknown, allowed?: FileChange): Promise<EditChange> {
   const request = edit_request(input)
   const target = await contain_writable(session, request.path, 'edit_file')
   const text = await current_text(target.real, request.path, 'edit_file')
+  require_as_shown(allowed, { ...target, old_text: text }, request.path)
   if (text === null) throw new Error(`${request.path} doesn't exist; write_file creates a file`)
   // Splitting on the match, where String.replace would read its replacement
   // as a pattern, keeps a `$&` or `$$` in new_text as the model wrote it.
@@ -119,7 +122,7 @@ export function edit_file_tool(session: AcpSession): Tool {
       additionalProperties: false,
     }),
     execute: async (input, ctx) => {
-      const change = await edit_file_change(session, input)
+      const change = await edit_file_change(session, input, await take_approved(input))
       await apply_change(change, ctx.abort)
       record_change(session, ctx.tool_call_id, change)
       const shown = shown_path(session, change.path)
