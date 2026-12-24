@@ -19,6 +19,8 @@
  *     tool_call_start/tool_call_end that precede them) follow its step_finish.
  *     A salvaged step's StepRecord also reports finish_reason 'tool_calls'
  *     while its already-dispatched step_finish carries the provider's 'stop'.
+ *     A call that the output limit cut off never reaches the loop, so its
+ *     transport dispatches its tool_result, an error, before the step_finish.
  *   - finish is the last chunk of the call.
  */
 

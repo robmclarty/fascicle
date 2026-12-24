@@ -42,6 +42,7 @@ import {
   constrained_schema,
   consume_framed_stream,
   invoke_http_turn,
+  is_whole_json,
   network_failure,
   map_messages_by_role,
   parse_tool_call_arguments,
@@ -49,6 +50,7 @@ import {
   read_chat_message,
   resolve_image,
   split_assistant_parts,
+  unfinished_call_result,
 } from './native_shared.js'
 import { create_sse_decoder } from './sse_native.js'
 import {
@@ -507,6 +509,20 @@ function parse_tool_call(raw: unknown, provider: string): TurnResult['tool_calls
 }
 
 /**
+ * `message` without its last call when that call's arguments aren't whole.
+ * It's for a turn that reached its output limit, whose model never finished
+ * asking for the call. On any other turn such arguments are an error.
+ */
+function without_cut_off_call(message: object): object {
+  const calls: unknown = Reflect.get(message, 'tool_calls')
+  if (!Array.isArray(calls)) return message
+  const last: unknown = calls.at(-1)
+  const fn: unknown = is_record(last) ? last['function'] : undefined
+  if (!is_record(fn) || is_whole_json(fn['arguments'])) return message
+  return { ...message, tool_calls: calls.slice(0, -1) }
+}
+
+/**
  * The one response parser every path feeds: non-stream parses the payload
  * directly, and the streaming aggregator (create_chat_stream_aggregator)
  * rebuilds this same payload shape from deltas before calling it. An error
@@ -532,13 +548,17 @@ export function parse_chat_completion(
   if (message === null || typeof message !== 'object') {
     throw protocol_error(dialect.name, 'response choice has no message')
   }
-  const { text, tool_calls } = read_chat_message(message, (entry) => parse_tool_call(entry, dialect.name))
+  const finish_reason = map_chat_finish_reason(Reflect.get(choice, 'finish_reason'))
+  const { text, tool_calls } = read_chat_message(
+    finish_reason === 'length' ? without_cut_off_call(message) : message,
+    (entry) => parse_tool_call(entry, dialect.name),
+  )
   const raw_usage: unknown = Reflect.get(payload, 'usage')
   const result = with_reasoning_content(
     {
       text,
       tool_calls,
-      finish_reason: map_chat_finish_reason(Reflect.get(choice, 'finish_reason')),
+      finish_reason,
       usage: map_chat_usage(raw_usage, dialect),
     },
     read_reasoning_parts(message, dialect),
@@ -663,11 +683,12 @@ function create_reasoning_joiner(): {
  * into the message's entries. A flat `delta.reasoning` string dispatches a
  * reasoning chunk on any dialect and joins nothing. A tool call closes (parsed input dispatched)
  * when the choice's finish_reason frame arrives, or at `[DONE]` for servers
- * that never send one. A frame with a top-level `error` throws before its
- * choice is read, on any dialect. Usage rides the final pre-DONE frame
- * (stream_options.include_usage), and OpenRouter's reported cost rides
- * inside it, so the streamed turn reads the same charge as the whole
- * response; a stream that ends without `[DONE]` is
+ * that never send one. A last call that the output limit cut off closes with
+ * an error for its result, and the turn goes without it. A frame with a
+ * top-level `error` throws before its choice is read, on any dialect. Usage
+ * rides the final pre-DONE frame (stream_options.include_usage), and
+ * OpenRouter's reported cost rides inside it, so the streamed turn reads the
+ * same charge as the whole response; a stream that ends without `[DONE]` is
  * truncated output, so complete() fails loud instead of returning a partial
  * turn. complete() feeds the synthetic payload through parse_chat_completion,
  * which is what makes the streamed TurnResult equal the non-streamed one by
@@ -700,17 +721,23 @@ export function create_chat_stream_aggregator(
     tool_calls.toSorted((a, b) => a.index - b.index)
 
   const close_tool_calls = async (): Promise<void> => {
-    for (const call of in_index_order()) {
+    const ordered = in_index_order()
+    const last = map_chat_finish_reason(finish_reason) === 'length' ? ordered.at(-1) : undefined
+    for (const call of ordered) {
       if (call.closed) continue
       call.closed = true
+      // complete() leaves this call out by the same rule. It ends with its
+      // arguments as far as they got.
+      const cut_off = call === last && !is_whole_json(call.arguments)
       // parse_tool_call applies the same argument rules as the non-stream
       // path ('' means '{}', bad JSON is a provider_error naming the tool).
-      const { input } = parse_tool_call(
-        { id: call.id, function: { name: call.name, arguments: call.arguments } },
-        dialect.name,
-      )
+      const input = cut_off
+        ? call.arguments
+        : parse_tool_call({ id: call.id, function: { name: call.name, arguments: call.arguments } }, dialect.name).input
       // oxlint-disable-next-line no-await-in-loop
       await dispatch({ kind: 'tool_call_end', id: call.id, input, step_index })
+      // oxlint-disable-next-line no-await-in-loop
+      if (cut_off) await dispatch(unfinished_call_result(call.id, step_index))
     }
   }
 

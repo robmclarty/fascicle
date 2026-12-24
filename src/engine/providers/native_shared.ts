@@ -595,6 +595,34 @@ export function parse_tool_call_arguments(
 }
 
 /**
+ * Whether a call's wire `arguments` arrived whole. A turn that reaches its
+ * output limit can stop partway through them, or before the first one.
+ */
+export function is_whole_json(raw_args: unknown): boolean {
+  if (typeof raw_args !== 'string') return false
+  try {
+    JSON.parse(raw_args)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The error that stands in for the result of a call the output limit cut
+ * off, so that a consumer which saw the call start sees it end. The turn
+ * itself goes without the call.
+ */
+export function unfinished_call_result(id: string, step_index: number): StreamChunk {
+  return {
+    kind: 'tool_result',
+    id,
+    error: { message: "the turn reached its output limit before this call's input was whole, so it didn't run" },
+    step_index,
+  }
+}
+
+/**
  * Read a chat-shaped response message: its text, or `''` when the content
  * isn't a string, and its tool calls, each wire entry passed with its
  * position to the wire's own parser. A message with no `tool_calls` array

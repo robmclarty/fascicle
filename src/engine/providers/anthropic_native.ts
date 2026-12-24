@@ -46,6 +46,7 @@ import {
   network_failure,
   protocol_error,
   resolve_image,
+  unfinished_call_result,
 } from './native_shared.js'
 import { create_sse_decoder } from './sse_native.js'
 import {
@@ -959,11 +960,13 @@ function parse_stream_event(data: string): unknown {
  * JSON text (input_json_delta) held per open block and parsed at
  * content_block_stop, and a block of any other type starts from its start
  * payload, folds its own input_json_delta into `input` the same way, and
- * dispatches no chunk. complete() feeds the synthetic payload through
- * parse_messages_response, which is what makes the streamed TurnResult equal
- * the non-streamed one by construction. A stream that ends without
- * message_stop is truncated output, so complete() fails loud instead of
- * returning a partial turn.
+ * dispatches no chunk. A last block whose input the output limit cut off is
+ * left out of the turn, and closes with an error for its result when it's a
+ * call. On any other turn, input that isn't JSON fails. complete() feeds the
+ * synthetic payload through parse_messages_response, which is what makes the
+ * streamed TurnResult equal the non-streamed one by construction. A stream
+ * that ends without message_stop is truncated output, so complete() fails
+ * loud instead of returning a partial turn.
  */
 function create_stream_aggregator(
   step_index: number,
@@ -994,6 +997,24 @@ function create_stream_aggregator(
   const usage: Record<string, unknown> = {}
   let stop_reason: string | undefined
   let stopped = false
+  // The last block, once it has closed without its whole input: none came,
+  // or what came isn't JSON, which is an `error` unless the output limit cut
+  // it off. Only the stop reason says so, and it arrives after the block.
+  // `closing` is what a consumer that saw the call start still has to hear.
+  let unfinished: { block: SyntheticBlock; closing: StreamChunk[]; error?: provider_error } | undefined
+
+  const reached_limit = (): boolean => map_anthropic_stop_reason(stop_reason) === 'length'
+
+  const refuse_broken_input = (): void => {
+    if (unfinished?.error !== undefined && !reached_limit()) throw unfinished.error
+  }
+
+  const leave_out_cut_off_block = async (): Promise<void> => {
+    if (unfinished === undefined || !reached_limit()) return
+    content.splice(content.indexOf(unfinished.block), 1)
+    // oxlint-disable-next-line no-await-in-loop
+    for (const chunk of unfinished.closing) await dispatch(chunk)
+  }
 
   // message_delta usage (cumulative output_tokens) overlays message_start
   // usage (input + cache fields). Of the nested containers, only a
@@ -1033,6 +1054,9 @@ function create_stream_aggregator(
 
   const on_block_start = async (event: object): Promise<void> => {
     const index = read_block_index(event)
+    // The limit cuts off only a turn's last block, so the one before this wasn't.
+    refuse_broken_input()
+    unfinished = undefined
     const block: unknown = Reflect.get(event, 'content_block')
     if (!is_record(block)) return
     const type: unknown = block['type']
@@ -1138,9 +1162,12 @@ function create_stream_aggregator(
     try {
       opaque.block['input'] = JSON.parse(opaque.json)
     } catch {
-      throw new provider_error(
-        `anthropic native: ${String(opaque.block['type'])} input is not valid JSON`,
-      )
+      const type = String(opaque.block['type'])
+      unfinished = {
+        block: opaque.block,
+        closing: [],
+        error: new provider_error(`anthropic native: ${type} input is not valid JSON`),
+      }
     }
   }
 
@@ -1152,21 +1179,40 @@ function create_stream_aggregator(
     stop_opaque_block(index)
     if (open === undefined) return
     open_tools.delete(index)
-    if (open.json.length > 0) {
+    const { block, json } = open
+    if (json.length > 0) {
       try {
-        open.block.input = JSON.parse(open.json)
+        block.input = JSON.parse(json)
       } catch {
-        throw new provider_error(
-          `anthropic native: tool_use input for ${open.block.name} is not valid JSON`,
-        )
+        unfinished = {
+          block,
+          closing: [
+            { kind: 'tool_call_end', id: block.id, input: json, step_index },
+            unfinished_call_result(block.id, step_index),
+          ],
+          error: new provider_error(
+            `anthropic native: tool_use input for ${block.name} is not valid JSON`,
+          ),
+        }
+        return
       }
+    } else if (is_record(block.input) && Object.keys(block.input).length === 0) {
+      unfinished = { block, closing: [unfinished_call_result(block.id, step_index)] }
     }
     await dispatch({
       kind: 'tool_call_end',
-      id: open.block.id,
-      input: open.block.input,
+      id: block.id,
+      input: block.input,
       step_index,
     })
+  }
+
+  // A block that the stream left open closes with it, so that its input is read.
+  const close_open_blocks = async (): Promise<void> => {
+    for (const index of [...open_tools.keys(), ...open_opaque.keys()]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await on_block_stop({ index })
+    }
   }
 
   return {
@@ -1201,6 +1247,9 @@ function create_stream_aggregator(
         }
         case 'message_stop':
           stopped = true
+          await close_open_blocks()
+          refuse_broken_input()
+          await leave_out_cut_off_block()
           await dispatch({
             kind: 'step_finish',
             step_index,
@@ -1216,6 +1265,7 @@ function create_stream_aggregator(
       }
     },
     complete(): TurnResult {
+      refuse_broken_input()
       if (!stopped) {
         throw network_failure(
           'anthropic native: stream ended before message_stop; the result would be truncated',
@@ -1224,6 +1274,21 @@ function create_stream_aggregator(
       return parse_messages_response({ content, stop_reason, usage })
     },
   }
+}
+
+/**
+ * A whole reply without the call at its end when the reply reached its output
+ * limit. A whole body doesn't say whether that call's input is all there, and
+ * Anthropic's guide has it taken for a call that was cut off. A stream shows
+ * which it is, so the aggregator settles its own.
+ */
+function without_cut_off_call(payload: unknown): unknown {
+  if (!is_record(payload) || map_anthropic_stop_reason(payload['stop_reason']) !== 'length') return payload
+  const content = payload['content']
+  if (!Array.isArray(content)) return payload
+  const last: unknown = content.at(-1)
+  if (!is_record(last) || last['type'] !== 'tool_use') return payload
+  return { ...payload, content: content.slice(0, -1) }
 }
 
 /**
@@ -1288,7 +1353,7 @@ export const create_anthropic_native_adapter = (
         },
         {
           stream: (response) => consume_sse_response(response, req),
-          parse: parse_messages_response,
+          parse: (payload) => parse_messages_response(without_cut_off_call(payload)),
           stream_media_type: 'text/event-stream',
         },
       )

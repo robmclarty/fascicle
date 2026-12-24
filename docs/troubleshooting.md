@@ -360,7 +360,9 @@ call ends the loop with `finish_reason: 'length'`, and the rest of the session
 never runs. A thinking model does this when it reasons for longer than the
 limit allows, and on Ollama it's likely, since Ollama counts the model's
 thinking against `num_predict`, which is where `max_tokens` goes. A turn like
-that usually comes back with no text at all.
+that usually comes back with no text at all. A model that's writing a long file
+does it too, since the file's text is in the call's arguments, and a call that's
+cut off there was never made.
 
 Set `truncated_turn_policy: 'continue'` and the loop goes on past such a turn
 instead. It sends back whatever text the turn showed, leaves out the reasoning
