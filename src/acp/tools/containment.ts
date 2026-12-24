@@ -157,10 +157,11 @@ export async function contain(session: AcpSession, requested: string): Promise<C
 /**
  * A path segment as a file system that ignores case, or Windows, which also
  * drops trailing dots and spaces, compares it, so `.GIT` and `.git.` name
- * the same directory as `.git` wherever they do.
+ * the same directory as `.git` wherever they do. It goes through capitals,
+ * since macOS takes a long s for an s, and only their capital is the same.
  */
 function folded(segment: string): string {
-  return segment.toLowerCase().replace(/[. ]+$/u, '')
+  return segment.toUpperCase().toLowerCase().replace(/[. ]+$/u, '')
 }
 
 /**

@@ -343,6 +343,7 @@ describe('write_file: .git and node_modules', () => {
     ['a path that climbs back into .git', 'src/../.git/config', '.git', ['.git', 'config']],
     ['.git in capitals', 'fresh/.GIT/config', '.git', ['fresh']],
     ['node_modules in mixed case', 'fresh/Node_Modules/x.js', 'node_modules', ['fresh']],
+    ['node_modules with a long s, which macOS takes for an s', 'fresh/node_module\u017F/x.js', 'node_modules', ['fresh']],
     ['.git with a trailing dot', 'fresh/.git./config', '.git', ['fresh']],
     ['node_modules with a trailing space', 'fresh/node_modules /x.js', 'node_modules', ['fresh']],
     ['.git with a trailing dot and space', 'fresh/.git. /config', '.git', ['fresh']],
