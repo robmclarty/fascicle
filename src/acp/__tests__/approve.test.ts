@@ -12,7 +12,7 @@ import type {
   StopReason,
 } from '@agentclientprotocol/sdk'
 import { model_step } from 'fascicle'
-import { sequence } from '#core'
+import { sequence, step } from '#core'
 import type { Step, TrajectoryEvent, TrajectoryLogger } from '#core'
 import type { Engine, Tool, ToolApprovalRequest, TurnRequest } from '#engine'
 import { json_schema_to_standard } from '#schema'
@@ -749,6 +749,46 @@ describe('approve: the card sync', () => {
     expect(await has_settled(caught_up)).toBe(true)
   })
 
+  it('catches up past the events the stream dropped, once it has sent the ones it kept', async () => {
+    const sync = create_card_sync()
+    const logger = sync.start(undefined)
+    const dropped = { kind: 'emit', n: 1 }
+    const kept = { kind: 'emit', n: 2 }
+    const latest = { kind: 'emit', n: 3 }
+    for (const event of [dropped, kept, latest]) logger.record(event)
+    const caught_up = sync.caught_up()
+    sync.sent(kept, [])
+    expect(await has_settled(caught_up)).toBe(false)
+    sync.sent(latest, [])
+    expect(await has_settled(caught_up)).toBe(true)
+  })
+
+  it.each(['span_start', 'span_end'])('knows the place of a %s the consumer gets after a drop by its span', async (kind) => {
+    const sync = create_card_sync()
+    const logger = sync.start(undefined)
+    for (let n = 0; n < 3; n += 1) logger.record({ kind: 'emit', n })
+    const span_id = logger.start_span('step')
+    if (kind === 'span_end') logger.end_span(span_id)
+    const caught_up = sync.caught_up()
+    sync.sent({ kind, span_id, name: 'step' }, [])
+    expect(await has_settled(caught_up)).toBe(true)
+  })
+
+  it('takes two spans under one id in the order they were recorded', async () => {
+    const { logger: inner } = recording_logger()
+    const sync = create_card_sync()
+    const logger = sync.start(inner)
+    const span_id = logger.start_span('step')
+    logger.record({ kind: 'emit' })
+    expect(logger.start_span('step')).toBe(span_id)
+    const caught_up = sync.caught_up()
+    sync.sent({ kind: 'span_start', span_id }, [])
+    sync.sent({ kind: 'emit' }, [])
+    expect(await has_settled(caught_up)).toBe(false)
+    sync.sent({ kind: 'span_start', span_id }, [])
+    expect(await has_settled(caught_up)).toBe(true)
+  })
+
   it('is caught up at once when the consumer has sent everything', async () => {
     const sync = create_card_sync()
     expect(await has_settled(sync.caught_up())).toBe(true)
@@ -1053,6 +1093,28 @@ async function mcp_request(session: AcpSession, name: string, input: Record<stri
   await tool.needs_approval(input)
   return { tool_name: name, input, step_index: 0, tool_call_id: name, abort: new AbortController().signal }
 }
+
+describe('approve: a burst of events', () => {
+  it.each([9_000, 10_050])('still asks after a step that recorded %i events in one go', async (count) => {
+    const burst = step('index', (text: string, ctx) => {
+      for (let file = 0; file < count; file += 1) ctx.emit({ file })
+      return text
+    })
+    const { promise: outcome, resolve } = Promise.withResolvers<string>()
+    const run = wire_run(
+      [[{ id: 'c', name: 'run_command', input: { command: 'echo ran' } }], 'done'],
+      () => {
+        resolve('asked')
+        return choose('allow_once')
+      },
+      { flow: (engine, session) => sequence([burst, coder(engine, session)]) },
+    )
+    const timer = setTimeout(() => resolve('never asked'), 3000)
+    expect(await outcome).toBe('asked')
+    clearTimeout(timer)
+    await run
+  })
+})
 
 describe('approve: MCP tools', () => {
   it('asks before an MCP call and offers to always allow that one tool for the session', async () => {

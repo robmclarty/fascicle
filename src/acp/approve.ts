@@ -68,33 +68,50 @@ import { is_workspace_call } from './workspace_tools.js'
  * What a session's turn tells its approvals: how far the turn's consumer
  * has got, and which card each raw call id opened last.
  *
- * A run that outran the client so far that it dropped events never lets
- * the consumer catch up, so an approval it asks for waits until the turn
- * is cancelled. Only a client that has stopped reading gets that far
- * behind, and it wouldn't answer the request either.
+ * How far is a place in the run rather than a number of events sent.
+ * `run.stream` drops its oldest events once a run is thousands ahead of its
+ * consumer, as one that records an event for each file of a large repository
+ * can be before the client has read a single one. What was dropped is never
+ * sent, so an approval that waited for as many events as the run recorded
+ * would wait until the turn is cancelled.
  */
 export type CardSync = {
   /**
    * Start a turn, forgetting the last one. Returns the logger the turn's
-   * run records through, which counts every event `run.stream` queues and
-   * passes each one on to `inner`.
+   * run records through, which notes the place of every event `run.stream`
+   * queues and passes each one on to `inner`.
    */
   readonly start: (inner: TrajectoryLogger | undefined) => TrajectoryLogger
   /** Note that the consumer has sent every update one event maps to. */
   readonly sent: (event: TrajectoryEvent, updates: ReadonlyArray<SessionUpdate>) => void
-  /** Settle once the consumer has sent every event the run had recorded by now. */
+  /**
+   * Settle once the consumer has got past every event the run had recorded by
+   * now, having sent each one that `run.stream` kept for it.
+   */
   readonly caught_up: () => Promise<void>
   /** The id of the latest card the client was sent for a raw call id. */
   readonly card_for: (raw_id: string) => string | undefined
 }
 
-/** One turn's count of the events its run recorded and its consumer sent. */
+/** How far one turn's run and its consumer have got, as places in the run counting from 1. */
 type TurnProgress = {
+  /** The place of the latest event the run recorded. */
   recorded: number
+  /** The place of the latest event the consumer sent. */
   sent: number
   /** Settles at the consumer's next event, then gives way to a fresh one. */
   moved: PromiseWithResolvers<void>
   readonly cards: Map<string, string>
+  /**
+   * The place of each event that hasn't been sent, by the event itself, which
+   * is the object the consumer is handed. Nothing here keeps a dropped one.
+   */
+  readonly events: WeakMap<TrajectoryEvent, number>
+  /**
+   * The place of each span's start and end that hasn't been sent. The stream
+   * makes those events itself, so they're known by their kind and span id.
+   */
+  readonly spans: Map<string, number>
 }
 
 /**
@@ -187,30 +204,54 @@ const REJECT_ONCE: PermissionOption = { optionId: 'reject_once', name: 'Reject',
  * A fresh count for a turn that has recorded and sent nothing yet.
  */
 function fresh_progress(): TurnProgress {
-  return { recorded: 0, sent: 0, moved: Promise.withResolvers(), cards: new Map() }
+  return {
+    recorded: 0,
+    sent: 0,
+    moved: Promise.withResolvers(),
+    cards: new Map(),
+    events: new WeakMap(),
+    spans: new Map(),
+  }
 }
 
 /**
- * `inner`, or nothing, with `count` called after each call that queues an
- * event. Without an inner logger, a span gets an id of its own, as the
- * runner's default logger gives one.
+ * `inner`, or nothing, with the place of each event it queues noted in
+ * `turn`. Without an inner logger, a span gets an id of its own, as the
+ * runner's default logger gives one. A logger can give two spans one id, so
+ * a place that's still waiting to be sent is never written over.
  */
-function counting_logger(inner: TrajectoryLogger | undefined, count: () => void): TrajectoryLogger {
+function noting_logger(inner: TrajectoryLogger | undefined, turn: TurnProgress): TrajectoryLogger {
+  const note_span = (key: string): void => {
+    turn.recorded += 1
+    if (!turn.spans.has(key)) turn.spans.set(key, turn.recorded)
+  }
   return {
     record: (event) => {
       inner?.record(event)
-      count()
+      turn.recorded += 1
+      turn.events.set(event, turn.recorded)
     },
     start_span: (name, meta) => {
       const id = inner?.start_span(name, meta) ?? `${name}:${randomUUID()}`
-      count()
+      note_span(`span_start ${id}`)
       return id
     },
     end_span: (id, meta) => {
       inner?.end_span(id, meta)
-      count()
+      note_span(`span_end ${id}`)
     },
   }
+}
+
+/**
+ * The place an event was recorded at, struck off the turn's notes, or 0 for
+ * an event the run didn't record, such as the stream's own `events_dropped`.
+ */
+function take_place(turn: TurnProgress, event: TrajectoryEvent): number {
+  const span = `${event.kind} ${String(event.span_id)}`
+  const place = turn.events.get(event) ?? turn.spans.get(span) ?? 0
+  turn.spans.delete(span)
+  return place
 }
 
 /**
@@ -239,18 +280,17 @@ export function create_card_sync(): CardSync {
   let turn = fresh_progress()
   return {
     start: (inner) => {
-      const started = fresh_progress()
-      turn = started
-      return counting_logger(inner, () => {
-        started.recorded += 1
-      })
+      turn = fresh_progress()
+      return noting_logger(inner, turn)
     },
     sent: (event, updates) => {
       const raw_id = started_call(event)
       const card = updates.find(opens_card)
       // Stryker disable next-line ConditionalExpression: a card noted under no raw id sits where no lookup asks, so the check only narrows the type.
       if (raw_id !== undefined && card !== undefined) turn.cards.set(raw_id, card.toolCallId)
-      turn.sent += 1
+      // One event further, or as far as this one stood when the stream has
+      // dropped the ones before it.
+      turn.sent = Math.max(turn.sent + 1, take_place(turn, event))
       turn.moved.resolve()
       turn.moved = Promise.withResolvers()
     },
