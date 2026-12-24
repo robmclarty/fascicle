@@ -253,6 +253,22 @@ describe('salvage_tool_calls: qwen_xml', async () => {
   })
 })
 
+describe('salvage_tool_calls: a schema that changes its input', () => {
+  it.each([
+    ['hermes', '<tool_call>{"name":"start_timer","arguments":{"duration":5}}</tool_call>'],
+    ['qwen_xml', '<tool_call><function=start_timer><parameter=duration>5</parameter></function></tool_call>'],
+  ])('hands on the arguments of a %s call as the model wrote them', async (_format, text) => {
+    const tools = registry(
+      make_tool({
+        name: 'start_timer',
+        input_schema: z.object({ duration: z.number().transform((minutes) => minutes * 60_000) }),
+      }),
+    )
+    const outcome = await salvage_tool_calls(text, tools)
+    expect(outcome?.calls[0]?.input).toEqual({ duration: 5 })
+  })
+})
+
 describe('salvage_tool_calls: cross-format and degenerate input', async () => {
   it('salvages a hermes block and a bare object together in textual order', async () => {
     const text =

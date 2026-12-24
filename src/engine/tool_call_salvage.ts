@@ -13,6 +13,10 @@
  * That double gate is the guard against a false positive on an ordinary
  * answer that merely contains JSON.
  *
+ * An accepted call carries the arguments that passed, not what the schema made
+ * of them. The loop validates every call before it runs, so a schema that
+ * changes its input would otherwise change it twice.
+ *
  * Parsing rules that matter for correctness:
  *   - Every <tool_call> block extent, accepted or rejected, is masked so the
  *     bare-JSON pass never re-matches a payload inside it (a hermes block
@@ -346,7 +350,7 @@ async function validate_candidate(
   if (raw.ok) {
     return {
       name: candidate.name,
-      input: raw.value,
+      input: candidate.args,
       format: candidate.format,
       span: candidate.span,
     }
@@ -371,7 +375,7 @@ async function validate_candidate(
   if (!retried.ok) return undefined
   return {
     name: candidate.name,
-    input: retried.value,
+    input: coerced,
     format: candidate.format,
     span: candidate.span,
   }

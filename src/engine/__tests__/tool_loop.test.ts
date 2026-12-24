@@ -1355,6 +1355,58 @@ describe('run_tool_loop tool-call salvage', () => {
       .map((c) => c.kind)
     expect(relevant).toEqual(['tool_call_start', 'tool_call_end', 'tool_result'])
   })
+
+  it("applies a schema's change to a salvaged input once, and keeps what the model wrote in history", async () => {
+    const started: unknown[] = []
+    const messages: Message[] = [{ role: 'user', content: 'go' }]
+    const start_timer = make_tool({
+      name: 'start_timer',
+      // The model writes minutes, and the tool works in milliseconds.
+      input_schema: z.object({ duration: z.number().transform((minutes) => minutes * 60_000) }),
+      execute: (input) => {
+        started.push(input)
+      },
+    })
+    await run_tool_loop(
+      base_config({
+        invoke: [
+          { text: '<tool_call>{"name":"start_timer","arguments":{"duration":5}}</tool_call>', finish_reason: 'stop' },
+          { text: 'done' },
+        ],
+        messages,
+        tools: [start_timer],
+        salvage_budget: { remaining: 1 },
+      }),
+    )
+    expect(started).toEqual([{ duration: 300_000 }])
+    expect(messages[1]).toEqual({
+      role: 'assistant',
+      content: [{ type: 'tool_call', id: 'salvaged_0_0', name: 'start_timer', input: { duration: 5 } }],
+    })
+  })
+
+  it('runs a salvaged call whose schema turns its input into another type', async () => {
+    const seen: unknown[] = []
+    const remind = make_tool({
+      name: 'remind',
+      input_schema: z.object({ at: z.string().transform((at) => new Date(at)) }),
+      execute: (input) => {
+        seen.push(input)
+      },
+    })
+    const out = await run_tool_loop(
+      base_config({
+        invoke: [
+          { text: '<tool_call>{"name":"remind","arguments":{"at":"2027-01-04T09:00:00Z"}}</tool_call>', finish_reason: 'stop' },
+          { text: 'done' },
+        ],
+        tools: [remind],
+        salvage_budget: { remaining: 1 },
+      }),
+    )
+    expect(out.tool_calls[0]?.error).toBeUndefined()
+    expect(seen).toEqual([{ at: new Date('2027-01-04T09:00:00Z') }])
+  })
 })
 
 describe('run_tool_loop max_tool_calls_per_step clamp', () => {
