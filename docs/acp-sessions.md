@@ -177,7 +177,7 @@ With a store, the agent saves a session after each turn and after each mode, mod
 - `session/resume` opens a stored session without showing the thread again, for an editor or a host that keeps its own copy. It still sends the title and the usage, and a host that keeps a running cost takes that usage as where the session stood.
 - `session/delete` closes the session if it's open, then removes everything that's stored for it. It succeeds for a session the store doesn't hold, as the protocol asks.
 
-A load or a resume must send the `cwd` that the session started in. The additional directories it sends replace the stored ones, and a request that sends none keeps them.
+A load or a resume must send the `cwd` that the session started in. The additional directories it sends replace the stored ones, and a request that sends none keeps them. A session that's still open follows the same rule: its tools work in the new directories at once, and its flow is built again.
 
 A load or a resume of a session that the store doesn't hold fails with the error code -32002 ("resource not found") and the id as `data.sessionId`, a field that carries the missing session's id. A host such as kandev reads that code as a session that's gone, and offers to start the thread over, where any other error would leave its task stuck.
 

@@ -32,7 +32,7 @@ A named reason takes its place among the model calls' finishes, and whichever on
 
 `serve_acp` waits for the sessions to close before it disposes the engine, on a closed stdin and on SIGTERM or SIGINT alike. It waits 5 seconds at most, and says so on stderr when it stops waiting. A process killed outright runs nothing, so start the child in a way that ends it along with its parent.
 
-The flow builder runs again whenever the user picks another model, and whenever a reopened session is handed another list of MCP servers. So a builder that starts something for its session mustn't start it twice. Keep it in a `Map` by `session.id`, outside the builder, and register its stop once, as it starts.
+The flow builder runs again whenever the user picks another model, and whenever a reopened session is handed other MCP servers or other additional directories. So a builder that starts something for its session mustn't start it twice. Keep it in a `Map` by `session.id`, outside the builder, and register its stop once, as it starts.
 
 ## A Relay, Whole
 

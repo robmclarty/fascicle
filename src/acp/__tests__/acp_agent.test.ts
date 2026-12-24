@@ -19,6 +19,7 @@ import { filesystem_session_store } from '../session_store.js'
 import { to_session_updates } from '../to_session_updates.js'
 import { connect_client, is_session_info, open_session, read_chat, read_turn, read_until } from '../test/connect_client.js'
 import type { AcpAuth, AcpHistoryEntry, AcpSession, AcpSessionSummary, AcpStoredSession, AcpTurn, ServeAcpConfig } from '../types.js'
+import { workspace_tools } from '../workspace_tools.js'
 
 // No server is spawned: a test that sends one says what connecting gives back.
 vi.mock('#mcp', () => ({ mcp_client: vi.fn() }))
@@ -2387,6 +2388,62 @@ describe('acp_agent: the directories of a session opened again', () => {
     expect(built.at(-1)?.additional_directories).toEqual([other])
     await agent.request('session/set_mode', { sessionId, modeId: 'accept_edits' })
     expect(await store.load(sessionId)).toMatchObject({ additional_directories: [other] })
+  })
+
+  it('works in the directories a load sends for a session that is open, and no longer in the one it left out', async () => {
+    const [cwd, taken_away, added] = [await scratch(), await scratch(), await scratch()]
+    await writeFile(join(taken_away, 'a.txt'), 'from the folder taken away\n')
+    await writeFile(join(added, 'a.txt'), 'from the folder added\n')
+    const named: ReadonlyArray<string>[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: (session) => {
+        named.push(session.additional_directories)
+        return step('read', async (path: string, ctx) => {
+          const read = workspace_tools(session).find((tool) => tool.name === 'read_file')
+          try {
+            return String(await read?.execute({ path }, { abort: ctx.abort, tool_call_id: 'r', step_index: 0 }))
+          } catch (err: unknown) {
+            return err instanceof Error ? err.message : String(err)
+          }
+        })
+      },
+      session_store: filesystem_session_store({ root_dir: await scratch() }),
+    })
+    const { agent, session } = await open_session(app, { session: { cwd, additionalDirectories: [taken_away] } })
+    const { sessionId } = session
+    const read = async (path: string): Promise<string> => {
+      await session.prompt(path)
+      return JSON.stringify((await read_chat(session)).updates)
+    }
+    expect(await read(join(taken_away, 'a.txt'))).toContain('from the folder taken away')
+    await agent.request('session/load', { sessionId, cwd, mcpServers: [], additionalDirectories: [added] })
+    expect(await read(join(added, 'a.txt'))).toContain('from the folder added')
+    expect(await read(join(taken_away, 'a.txt'))).toContain('is outside the workspace')
+    // A load that sends none keeps them, as it does for a stored session.
+    await agent.request('session/load', { sessionId, cwd, mcpServers: [] })
+    expect(await read(join(added, 'a.txt'))).toContain('from the folder added')
+    expect(named).toEqual([[taken_away], [added]])
+  })
+
+  it('leaves an open session in the directories it had when no flow can be built for the ones a resume sends', async () => {
+    const [extra, other] = [await scratch(), await scratch()]
+    const built: AcpSession[] = []
+    const app = await acp_agent({
+      name: 'test-agent',
+      flow: (session) => {
+        if (built.length > 0) throw new Error('no flow for those folders')
+        built.push(session)
+        return reply_step()
+      },
+      session_store: filesystem_session_store({ root_dir: await scratch() }),
+    })
+    const { agent, session } = await open_session(app, { session: { additionalDirectories: [extra] } })
+    await expect(
+      agent.request('session/resume', { sessionId: session.sessionId, cwd: tmpdir(), additionalDirectories: [other] }),
+    ).rejects.toThrow('no flow for those folders')
+    expect(built[0]?.additional_directories).toEqual([extra])
+    expect(built[0]?.roots).toEqual([await realpath(tmpdir()), await realpath(extra)])
   })
 
   it('opens a stored session on cwd alone in an agent that works in cwd alone', async () => {

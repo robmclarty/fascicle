@@ -225,12 +225,17 @@ export type AcpSession = {
   readonly id: string
   /** The working directory the client sent with `session/new`, which relative paths start from. */
   readonly cwd: string
-  /** More workspace roots the client sent with `session/new`, beside `cwd`. */
+  /**
+   * More workspace roots the client sent with `session/new`, beside `cwd`. A
+   * load or a resume of the session that sends others replaces them, and the
+   * flow builder runs again.
+   */
   readonly additional_directories: ReadonlyArray<string>
   /**
    * `cwd`, then each additional directory, as real paths with symlinks
-   * resolved once at `session/new`. The workspace tools check paths against
-   * these; anything shown to the client stays in the terms it sent.
+   * resolved once, when the client sends them. The workspace tools check
+   * paths against these; anything shown to the client stays in the terms it
+   * sent.
    */
   readonly roots: ReadonlyArray<string>
   /** What the client said it supports in `initialize`. */

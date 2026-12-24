@@ -101,6 +101,8 @@ type AgentSession<i, o> = SessionRecord<i, o> & {
   mcp_servers: ReadonlyArray<McpServer>
   /** Hands the session's flow builder another set of connections' tools. */
   readonly use_mcp: (connections: McpConnections) => void
+  /** Puts the session, its tools included, in other directories beside its cwd. */
+  readonly use_directories: (additional_directories: ReadonlyArray<string>, roots: ReadonlyArray<string>) => void
   readonly notices: McpWarning[]
   turns: number | null
   saving: Promise<void>
@@ -595,11 +597,15 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     ...options_after_mode(record.models, record.model.id, record.effort.id),
   ]
   const build_flow = async (session: AcpSession) => (typeof config.flow === 'function' ? config.flow(session) : config.flow)
+  const resolved_roots = (cwd: string, additional_directories: ReadonlyArray<string>): Promise<ReadonlyArray<string>> =>
+    session_roots(config, cwd, additional_directories).catch((err: unknown) => {
+      throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
+    })
   // The roots resolve once, here, so every containment check compares
-  // against the same real paths for the life of the session, and so do the
-  // session's models, when the config's `models` is a function. The MCP
-  // servers connect before the flow is built, since the builder hands their
-  // tools to the model, and close again when the builder throws.
+  // against the same real paths until a load sends other directories, and so
+  // do the session's models, when the config's `models` is a function. The
+  // MCP servers connect before the flow is built, since the builder hands
+  // their tools to the model, and close again when the builder throws.
   const open_session = (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> =>
     tracked(open_untracked(client, start))
   const open_untracked = async (client: AgentContext, start: SessionStart): Promise<AgentSession<i, o>> => {
@@ -608,9 +614,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     // the drain doesn't wait on those, so an open that starts after the
     // connection closed is refused before it connects or builds anything.
     if (disconnected) throw internal_error(sdk, closed_while_opening(id))
-    const roots = await session_roots(config, cwd, additional_directories).catch((err: unknown) => {
-      throw sdk.RequestError.invalidParams({ cwd, additionalDirectories: additional_directories }, message_of(err))
-    })
+    const workspace = { additional_directories, roots: await resolved_roots(cwd, additional_directories) }
     // The session's models are read before anything opens, so a list that
     // refuses the session leaves no MCP server connected.
     const models = await session_model_offer(config, shared_models, { id, cwd }).catch((err: unknown) => {
@@ -634,8 +638,12 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     const session: AcpSession = {
       id,
       cwd,
-      additional_directories,
-      roots,
+      get additional_directories() {
+        return workspace.additional_directories
+      },
+      get roots() {
+        return workspace.roots
+      },
       client_capabilities,
       mode: modes.current,
       model: () => model.id,
@@ -673,6 +681,10 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         mcp_servers: start.mcp_servers,
         use_mcp: (connections) => {
           tools.gated = gated_mcp_tools(connections.tools, () => session)
+        },
+        use_directories: (directories, roots) => {
+          workspace.additional_directories = directories
+          workspace.roots = roots
         },
         notices: [...mcp.warnings],
         turns: turns_kept(store, stored),
@@ -737,6 +749,22 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     record.notices.push(...next.warnings)
     void Promise.resolve(record.last_turn?.settled).then(() => previous.close())
   }
+  // A live session handed other additional directories works in those from
+  // here on, a tool call of the turn in flight included, so one the client
+  // took away is out of reach at once. Its flow is built again, since the
+  // builder can have named the directories to the model. A builder that
+  // throws leaves the session in the ones it had.
+  const switch_directories = async (record: AgentSession<i, o>, directories: ReadonlyArray<string>): Promise<void> => {
+    const { cwd, additional_directories, roots } = record.session
+    if (JSON.stringify(additional_directories) === JSON.stringify(directories)) return
+    record.use_directories(directories, await resolved_roots(cwd, directories))
+    try {
+      record.flow = await build_flow(record.session)
+    } catch (err: unknown) {
+      record.use_directories(additional_directories, roots)
+      throw internal_error(sdk, err)
+    }
+  }
   // A stored session is opened from the store with the cwd it started in,
   // which the client must send. The directories the request sends replace
   // the stored ones, and a request that sends none keeps them, unless the
@@ -762,9 +790,10 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       stored,
     })
   }
-  // A session this connection already holds is picked up as it is, and a
-  // stored one is opened from the store, once: a second request for it that
-  // arrives meanwhile waits and picks up the session the first one opened.
+  // A session this connection already holds is picked up as it is, on the
+  // servers and in the directories the request sends, and a stored one is
+  // opened from the store, once: a second request for it that arrives
+  // meanwhile waits and picks up the session the first one opened.
   const reopen = async (
     client: AgentContext,
     method: 'session/load' | 'session/resume',
@@ -792,6 +821,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
     if (live.session.cwd !== cwd) throw other_cwd(sdk, method, sessionId, live.session.cwd, cwd)
     const { mcpServers } = params
     if (mcpServers !== undefined) await in_turn(live, () => switch_servers(live, mcpServers))
+    if (additional_directories.length > 0) await in_turn(live, () => switch_directories(live, additional_directories))
     return live
   }
   // A loaded thread is shown again from the turns the store kept, each as
