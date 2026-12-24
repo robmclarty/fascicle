@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { InMemoryTaskStore } from '@a2a-js/sdk/server'
+import type { TaskStore } from '@a2a-js/sdk/server'
 import { memory_store, sqlite_store } from '#adapters'
 import { durable, sequence, step } from '#core'
 import type { DurableRuns, TrajectoryEvent, TrajectoryLogger } from '#core'
@@ -762,6 +763,46 @@ describe('a2a_agent: a message the task cannot take', () => {
 
     expect(results.filter((result) => result.error !== undefined)).toHaveLength(1)
     expect(results.find((result) => result.error !== undefined)?.error).toMatchObject({ code: -32004 })
+  })
+
+  it('gives an answer to the gate it was let in for, and to no other', async () => {
+    const store = memory_store()
+    const runs = durable({ store })
+    const tasks = new InMemoryTaskStore()
+    const let_in = Promise.withResolvers<void>()
+    const go = Promise.withResolvers<void>()
+    let slow = false
+    // The second host is slow to record a message that it has just let in.
+    const slow_tasks: TaskStore = {
+      load: (task_id, context) => tasks.load(task_id, context),
+      list: (params, context) => tasks.list(params, context),
+      save: async (task, context) => {
+        if (slow) {
+          slow = false
+          let_in.resolve()
+          await go.promise
+        }
+        await tasks.save(task, context)
+      },
+    }
+    const flow = sequence([approval('draft'), approval('manager')])
+    const base = { flow, card: CARD, gates: (gate: string): 'client' | 'external' => (gate === 'manager' ? 'external' : 'client') }
+    const first = await agent_for({ ...base, runs, task_store: tasks })
+    const second = await agent_for({ ...base, runs: durable({ store }), task_store: slow_tasks })
+    const task_id = id_of(await send(first, 'v1.2'))
+    const answer = { task_id, data: { approved: true } }
+
+    // One client answers "draft" on both hosts, as a retry through a load balancer would.
+    slow = true
+    const late = call(second, 'SendMessage', { message: user_message('yes', answer) })
+    await let_in.promise
+    await send(first, 'yes', answer)
+    expect(await runs.get(task_id)).toMatchObject({ kind: 'suspended', id: 'manager' })
+    go.resolve()
+    await late
+
+    expect(await runs.get(task_id)).toMatchObject({ kind: 'suspended', id: 'manager', payload: { input: 'v1.2 [approved]' } })
+    expect(state_of(await get_task(first, task_id))).toBe('TASK_STATE_WORKING')
   })
 
   it('refuses a message for a terminal task in the SDK\'s own words', async () => {

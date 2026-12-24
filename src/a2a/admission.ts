@@ -9,8 +9,11 @@
  * SDK refuses in its own words. A message for a live task is admitted only
  * when the task waits at a client gate and nothing in this process holds
  * it, and it takes the task's hold as it's admitted, so a second answer to
- * the same gate finds the task working. Anything else is refused with
- * `UnsupportedOperationError` before the SDK has recorded a thing.
+ * the same gate finds the task working. The hold keeps the gate that was
+ * checked, and the answer goes to that gate alone, since another agent over
+ * the same stores can move the run on in the meantime. Anything else is
+ * refused with `UnsupportedOperationError` before the SDK has recorded a
+ * thing.
  */
 
 import type { SendMessageRequest } from '@a2a-js/sdk'
@@ -66,6 +69,7 @@ export function admitting_handler(config: AdmissionConfig): A2ARequestHandler {
       if (config.gates(run.id) !== 'client') {
         return refuse(task_id, `it waits on "${run.id}", which this agent's clients don't answer`)
       }
+      hold.gate = run.id
       return hold
     } catch (err) {
       hold.release()

@@ -61,6 +61,12 @@ export type Hold = {
   canceled: boolean
   /** Set once a drive has taken the hold a message was admitted with. */
   taken: boolean
+  /**
+   * The gate that an admitted message was checked against, and the only one
+   * it answers. The run can move on to another before the drive starts, one
+   * that isn't the client's to answer.
+   */
+  gate: string | undefined
   readonly settled: Promise<void>
   readonly release: () => void
 }
@@ -121,6 +127,7 @@ export function take_hold(holds: Holds, task_id: string): Hold {
     abort: new AbortController(),
     canceled: false,
     taken: false,
+    gate: undefined,
     settled: promise,
     release: () => {
       if (holds.get(task_id) === hold) holds.delete(task_id)
@@ -387,8 +394,8 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
       await drive(ids, hold, request.context, publish, async (options) => {
         const turn = await turn_of(ids, message, request.context)
         if (request.task === undefined) return runs.start(ids.task_id, config.flow, input_of(turn), options)
-        const run = await runs.get(ids.task_id)
-        const data = run?.kind === 'suspended' ? { [run.id]: answer_of(turn, run.id) } : {}
+        // `durable` drops the answer when the run has passed that gate.
+        const data = hold.gate === undefined ? {} : { [hold.gate]: answer_of(turn, hold.gate) }
         return runs.resume(ids.task_id, config.flow, data, options)
       })
     } finally {
