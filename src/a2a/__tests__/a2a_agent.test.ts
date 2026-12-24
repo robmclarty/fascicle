@@ -707,6 +707,43 @@ describe('a2a_agent: an external gate', () => {
   })
 })
 
+describe('a2a_agent: an outside event that comes twice at once', () => {
+  // A webhook delivered twice, for a task that waits on CI, once its drive is at work.
+  async function delivered_twice() {
+    const { flow: work, latch } = latched()
+    const agent = await agent_for({
+      flow: sequence([approval('ci'), work]),
+      card: CARD,
+      runs: fresh_runs(),
+      task_store: new InMemoryTaskStore(),
+      gates: () => 'external',
+      cancel_poll_ms: 0,
+    })
+    const task_id = id_of(await send(agent, 'build'))
+    const event = { ci: { approved: true } }
+    const both = Promise.allSettled([agent.resume(task_id, event), agent.resume(task_id, event)])
+    await latch.started
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return { agent, task_id, latch, both }
+  }
+
+  it('starts one drive, which a cancel stops', async () => {
+    const { agent, task_id, latch, both } = await delivered_twice()
+    const { result } = await call(agent, 'CancelTask', { id: task_id })
+    expect(state_of(result as Json)).toBe('TASK_STATE_CANCELED')
+    expect(latch.aborted()).toMatchObject({ message: 'the task was canceled' })
+    await both
+  })
+
+  it('starts one drive, which a close stops and waits for', async () => {
+    const { agent, latch, both } = await delivered_twice()
+    await agent.close()
+    expect(latch.aborted()).toMatchObject({ message: 'the agent closed while the task was running' })
+    latch.open()
+    await both
+  })
+})
+
 describe('a2a_agent: a message the task cannot take', () => {
   it('refuses a message for a working task, and leaves its history as it was', async () => {
     const { flow, latch } = latched()

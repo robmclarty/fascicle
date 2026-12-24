@@ -459,6 +459,10 @@ export function task_runner<i, o>(deps: TaskRunnerConfig<i, o>): TaskRunner {
     }
     if (is_terminal(sdk.wire, task)) return
     const ids: TaskIds = { task_id, context_id: task.contextId }
+    // Of two events that load the task at once, the first to get here drives
+    // it, and the other waits for that drive. A second hold would take the
+    // place of the first, and no cancel and no close would find the drive.
+    if (holds.has(task_id)) return resume(task_id, resume_data, options)
     const hold = take_hold(holds, task_id)
     hold.taken = true
     // The drive gets a bus even when no client holds one open. A client can
