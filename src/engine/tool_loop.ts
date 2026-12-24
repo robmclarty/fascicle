@@ -40,10 +40,11 @@
  *     (record, fed tool_result message, trajectory events + chunk), then the
  *     loop breaks with finish_reason 'stop' instead of running another model
  *     turn. Salvaged terminal calls behave identically. A denied, invalid,
- *     dropped, or throwing terminal call does NOT end the loop. A successful
- *     terminal call is exempt from the max_steps would_exceed_after skip (it
- *     needs no follow-up turn), so a terminal finish wins over a coincident
- *     max_steps cap (finish_reason 'stop', max_steps_reached false).
+ *     dropped, or throwing terminal call does NOT end the loop. A terminal
+ *     call needs no follow-up turn, so a step that kept one is exempt from the
+ *     max_steps would_exceed_after skip. All of its calls run, and a terminal
+ *     finish wins over a coincident max_steps cap (finish_reason 'stop',
+ *     max_steps_reached false).
  *   - truncated_turns (truncated_turn_policy 'continue'): a turn that
  *     finishes 'length' with no calls, salvaged ones included, on a call
  *     with tools and with a step left, doesn't end the loop. Its visible
@@ -554,8 +555,9 @@ type LoopAccumulator = {
 /**
  * Per-step working state threaded through the call-execution helpers.
  * `records` and `feed` accumulate in call order; `all_records` aliases the
- * loop-wide accumulator; `terminal_fired` flips when a call to a Tool
- * flagged ends_turn executes successfully (see the header invariant).
+ * loop-wide accumulator. `holds_terminal` says that a kept call goes to a Tool
+ * flagged ends_turn, and `terminal_fired` flips when such a call executes
+ * successfully (see the header invariant).
  */
 type StepContext = {
   readonly config: ToolLoopConfig
@@ -563,6 +565,7 @@ type StepContext = {
   readonly step_index: number
   readonly step_span: string | undefined
   readonly would_exceed_after: boolean
+  readonly holds_terminal: boolean
   readonly records: ToolCallRecord[]
   readonly all_records: ToolCallRecord[]
   readonly feed: Message[]
@@ -1472,10 +1475,11 @@ async function process_call(ctx: StepContext, raw_call: RawToolCall): Promise<vo
     name: raw_call.name,
   })
 
-  // A successful terminal call needs no follow-up turn, so it is exempt
-  // from this skip: it executes below and ends the loop cleanly, winning
-  // over the coincident max_steps cap.
-  if (ctx.would_exceed_after && ctx.tool_map.get(raw_call.name)?.ends_turn !== true) {
+  // No turn after this one would read a result, so nothing runs, unless the
+  // step holds a terminal call. That one needs no follow-up turn: it ends the
+  // loop cleanly, winning over the coincident max_steps cap, and the calls
+  // beside it run as they would on any other step.
+  if (ctx.would_exceed_after && !ctx.holds_terminal) {
     await record_unexecuted_call(ctx, raw_call, 'max_steps_exceeded_before_execution')
     return
   }
@@ -1632,6 +1636,7 @@ async function run_loop_step(
     step_index,
     step_span,
     would_exceed_after: step_index + 1 >= config.max_steps,
+    holds_terminal: kept.some((c) => tool_map.get(c.name)?.ends_turn === true),
     records: [],
     all_records: acc.tool_calls,
     feed: [],

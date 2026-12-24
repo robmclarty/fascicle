@@ -1843,6 +1843,76 @@ describe('run_tool_loop ends_turn (terminal tool)', () => {
     expect(out.tool_calls[0]?.error).toBeUndefined()
   })
 
+  it.each([
+    ['before', ['write_file', 'finish']],
+    ['after', ['finish', 'write_file']],
+  ])('runs the call that comes %s the terminal one on the final allowed step', async (_where, names) => {
+    const order: string[] = []
+    const out = await run_tool_loop(
+      base_config({
+        invoke: [{ tool_calls: names.map((name) => call(name, name, { value: 'x' })), finish_reason: 'tool_calls' }],
+        tools: [
+          make_tool({ name: 'write_file', execute: () => order.push('write_file') }),
+          finish_tool({ execute: () => order.push('finish') }),
+        ],
+        max_steps: 1,
+      }),
+    )
+    expect(order).toEqual(names)
+    expect(out.finish_reason).toBe('stop')
+    expect(out.max_steps_reached).toBe(false)
+    expect(out.tool_calls.map((c) => c.error)).toEqual([undefined, undefined])
+  })
+
+  it('ends with max_steps when the terminal call fails on the final step, with the call beside it run', async () => {
+    let wrote = false
+    const out = await run_tool_loop(
+      base_config({
+        invoke: [
+          {
+            tool_calls: [call('c1', 'write_file', { value: 'x' }), call('c2', 'finish', { value: 'x' })],
+            finish_reason: 'tool_calls',
+          },
+        ],
+        tools: [
+          make_tool({
+            name: 'write_file',
+            execute: () => {
+              wrote = true
+            },
+          }),
+          finish_tool({ execute: () => { throw new Error('kaboom') } }),
+        ],
+        max_steps: 1,
+      }),
+    )
+    expect(wrote).toBe(true)
+    expect(out.finish_reason).toBe('max_steps')
+    expect(out.max_steps_reached).toBe(true)
+    expect(out.tool_calls.map((c) => c.error?.message)).toEqual([undefined, 'kaboom'])
+  })
+
+  it('runs nothing on the final step when max_tool_calls_per_step dropped the terminal call', async () => {
+    const out = await run_tool_loop(
+      base_config({
+        invoke: [
+          {
+            tool_calls: [call('c1', 'echo', { value: 'y' }), call('c2', 'finish', { value: 'x' })],
+            finish_reason: 'tool_calls',
+          },
+        ],
+        tools: [make_tool(), finish_tool()],
+        max_steps: 1,
+        max_tool_calls_per_step: 1,
+      }),
+    )
+    expect(out.finish_reason).toBe('max_steps')
+    expect(out.tool_calls.map((c) => c.error?.message)).toEqual([
+      'max_steps_exceeded_before_execution',
+      'dropped_max_tool_calls_per_step',
+    ])
+  })
+
   it('ends the loop for a salvaged terminal call', async () => {
     const out = await run_tool_loop(
       base_config({
