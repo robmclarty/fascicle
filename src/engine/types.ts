@@ -357,6 +357,11 @@ export type ToolApprovalRequest = {
   abort: AbortSignal
 }
 
+/**
+ * Answers one request to run a tool that needs approval. Only `true` runs the
+ * call, and any other answer denies it, so a handler whose answer arrives as
+ * JSON has to read the yes out of it (`reply.approved === true`).
+ */
 export type ToolApprovalHandler = (
   request: ToolApprovalRequest,
 ) => boolean | Promise<boolean>

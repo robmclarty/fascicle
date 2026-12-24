@@ -12,8 +12,9 @@
  *       'feed_back' (default) serializes the thrown error into a tool result
  *           with { error: <message> }. Loop continues.
  *       'throw' wraps the error in tool_error and ends the call.
- *   - needs_approval (boolean or predicate) gates execute. Abort fired during
- *     the await rejects with aborted_error.
+ *   - needs_approval (boolean or predicate) gates execute, and only an answer
+ *     of true grants the call. Abort fired before the handler is asked, or
+ *     during the await, rejects with aborted_error.
  *   - Absent on_tool_approval with needs_approval truthy FAILS CLOSED
  *     (tool_approval_denied_error thrown before execute).
  *   - max_steps cap RESOLVES with finish_reason: 'max_steps' (does not throw).
@@ -267,6 +268,9 @@ function serialize_error(err: unknown): string {
  * required, records the request event and awaits the handler in a race
  * against `abort`. A missing handler fails closed with
  * `tool_approval_denied_error` so approval-gated tools never run silently.
+ * A flag or an answer that came out of JSON.parse can hold any value, so any
+ * truthy flag asks, and only `true` grants. A run that was cancelled while the
+ * tool decided whether to ask asks nobody.
  */
 async function request_approval(
   tool: Tool,
@@ -278,11 +282,9 @@ async function request_approval(
   trajectory: TrajectoryLogger | undefined,
 ): Promise<boolean> {
   const needs_approval = tool.needs_approval
-  const needs =
-    typeof needs_approval === 'function'
-      ? await needs_approval(input)
-      : needs_approval === true
+  const needs = typeof needs_approval === 'function' ? await needs_approval(input) : needs_approval
   if (!needs) return true
+  throw_if_aborted(abort, step_index)
 
   record_tool_approval(trajectory, 'tool_approval_requested', {
     tool_name: tool.name,
@@ -302,15 +304,11 @@ async function request_approval(
     )
   }
 
-  const approval_promise = Promise.resolve(
+  const approval_promise: Promise<unknown> = Promise.resolve(
     on_tool_approval({ tool_name: tool.name, input, step_index, tool_call_id, abort }),
   )
 
   const approved = await new Promise<boolean>((resolve, reject) => {
-    if (abort.aborted) {
-      reject(new aborted_error('aborted', { reason: abort.reason, step_index }))
-      return
-    }
     const on_abort = (): void => {
       reject(new aborted_error('aborted', { reason: abort.reason, step_index }))
     }
@@ -320,7 +318,7 @@ async function request_approval(
       (value) => {
         // Stryker disable next-line StringLiteral: removing the listener on the settled promise is cleanup only; an empty event name leaks a listener that can never fire observably.
         abort.removeEventListener('abort', on_abort)
-        resolve(value)
+        resolve(value === true)
       },
       (err: unknown) => {
         // Stryker disable next-line StringLiteral: same cleanup-only removal on the reject path.
@@ -328,6 +326,9 @@ async function request_approval(
         reject(err instanceof Error ? err : new Error(String(err)))
       },
     )
+    // The handler may have cancelled the run itself, before anything listened
+    // for it. Its own rejection is handled above by now.
+    if (abort.aborted) on_abort()
   })
 
   record_tool_approval(

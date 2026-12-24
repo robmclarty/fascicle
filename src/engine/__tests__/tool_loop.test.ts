@@ -2057,8 +2057,7 @@ describe('run_tool_loop helpers', () => {
     const controller = new AbortController()
     const tool = make_tool({
       name: 'danger',
-      // needs_approval fires before the approval race; aborting here means the
-      // signal is already aborted when the wait promise is constructed.
+      // Aborting here means that the signal has fired before anybody is asked.
       needs_approval: () => {
         controller.abort(new Error('cancel-in-needs'))
         return true
@@ -2705,6 +2704,135 @@ describe('run_tool_loop approval request', () => {
     setTimeout(() => controller.abort(new Error('wait cancel')), 15)
     await expect(promise).rejects.toBeInstanceOf(aborted_error)
     expect(asked).toBe('c1')
+  })
+})
+
+describe('run_tool_loop approval takes only true for a yes', () => {
+  const danger_turn = { tool_calls: [call('c1', 'danger', { value: 'x' })], finish_reason: 'tool_calls' } as const
+
+  // JSON.parse returns any, so a handler that hands on a parsed reply compiles.
+  it.each(['{"approved":false}', '"no"', '"true"', '1'])('denies the call when the handler answers %s', async (reply) => {
+    let ran = false
+    const { trajectory, events } = recording_trajectory()
+    const out = await run_tool_loop(
+      base_config({
+        invoke: [danger_turn, { text: 'done' }],
+        tools: [
+          make_tool({
+            name: 'danger',
+            needs_approval: true,
+            execute: () => {
+              ran = true
+            },
+          }),
+        ],
+        on_tool_approval: (): boolean => JSON.parse(reply),
+        trajectory,
+      }),
+    )
+    expect(ran).toBe(false)
+    expect(out.tool_calls[0]?.error).toEqual({ message: 'tool_approval_denied' })
+    const recorded = events.map((e) => e['kind'])
+    expect(recorded).toContain('tool_approval_denied')
+    expect(recorded).not.toContain('tool_approval_granted')
+  })
+
+  it.each(['"always"', '1', '{}'])('asks before a tool whose needs_approval came from a config file as %s', async (flag) => {
+    const needs_approval: boolean = JSON.parse(flag)
+    let ran = false
+    const run = run_tool_loop(
+      base_config({
+        invoke: [danger_turn, { text: 'done' }],
+        tools: [
+          make_tool({
+            name: 'danger',
+            needs_approval,
+            execute: () => {
+              ran = true
+            },
+          }),
+        ],
+      }),
+    )
+    // The call has no handler to ask, so it fails closed.
+    await expect(run).rejects.toBeInstanceOf(tool_approval_denied_error)
+    expect(ran).toBe(false)
+  })
+
+  it('asks nobody once the run was cancelled while the tool decided whether to ask', async () => {
+    const controller = new AbortController()
+    const { trajectory, events } = recording_trajectory()
+    let asked = false
+    const run = run_tool_loop(
+      base_config({
+        invoke: [danger_turn],
+        tools: [
+          make_tool({
+            name: 'danger',
+            needs_approval: async () => {
+              controller.abort(new Error('cancelled'))
+              return true
+            },
+          }),
+        ],
+        on_tool_approval: () => {
+          asked = true
+          return true
+        },
+        abort: controller.signal,
+        trajectory,
+      }),
+    )
+    await expect(run).rejects.toMatchObject({ kind: 'aborted_error', step_index: 0 })
+    expect(asked).toBe(false)
+    expect(events.some((e) => e['kind'] === 'tool_approval_requested')).toBe(false)
+  })
+
+  it('leaves no rejection unhandled when the handler cancels the run and rejects', async () => {
+    const unhandled: unknown[] = []
+    const on_unhandled = (reason: unknown): void => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', on_unhandled)
+    try {
+      const controller = new AbortController()
+      const run = run_tool_loop(
+        base_config({
+          invoke: [danger_turn],
+          tools: [make_tool({ name: 'danger', needs_approval: true })],
+          on_tool_approval: async (request) => {
+            controller.abort(new Error('cancelled'))
+            request.abort.throwIfAborted()
+            return true
+          },
+          abort: controller.signal,
+        }),
+      )
+      await expect(run).rejects.toMatchObject({ kind: 'aborted_error', step_index: 0 })
+      // Node reports an unhandled rejection after the microtasks have run.
+      await new Promise((resolve) => {
+        setImmediate(resolve)
+      })
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', on_unhandled)
+    }
+  })
+
+  it('ends the wait when the handler cancels the run and never answers', async () => {
+    const controller = new AbortController()
+    const run = run_tool_loop(
+      base_config({
+        invoke: [danger_turn],
+        tools: [make_tool({ name: 'danger', needs_approval: true })],
+        on_tool_approval: () => {
+          controller.abort(new Error('cancelled'))
+          return new Promise<boolean>(() => {})
+        },
+        abort: controller.signal,
+      }),
+    )
+    await expect(run).rejects.toMatchObject({ kind: 'aborted_error', step_index: 0 })
   })
 })
 
