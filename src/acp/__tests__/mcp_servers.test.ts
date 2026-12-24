@@ -686,6 +686,30 @@ describe('acp_agent: MCP servers', () => {
     }
   })
 
+  it('ends on the servers of the later of two resumes, whichever connects first, and leaves none of the others open', async () => {
+    const files = handle('mcp__files__read')
+    const issues = handle('mcp__issues__open')
+    const notes = handle('mcp__notes__find')
+    const live = await live_session([stdio], files)
+    try {
+      const connecting = Promise.withResolvers<McpClientHandle>()
+      vi.mocked(mcp_client).mockReturnValueOnce(connecting.promise).mockResolvedValueOnce(notes)
+      const earlier = live.resume([http])
+      const later = live.resume([{ ...http, name: 'notes' }])
+      await Promise.race([later, new Promise((resolve) => setTimeout(resolve, 50))])
+      connecting.resolve(issues)
+      await Promise.all([earlier, later])
+      expect(await live.tools_now()).toBe('mcp__notes__find')
+      await vi.waitFor(() => {
+        expect(files.close).toHaveBeenCalledOnce()
+        expect(issues.close).toHaveBeenCalledOnce()
+      })
+      expect(notes.close).not.toHaveBeenCalled()
+    } finally {
+      await live.cleanup()
+    }
+  })
+
   it('closes the servers a resume brought when the session closed while they connected, and builds no flow on them', async () => {
     const files = handle('mcp__files__read')
     const issues = handle('mcp__issues__open')

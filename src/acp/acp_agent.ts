@@ -88,9 +88,10 @@ type AcpSdk = Awaited<ReturnType<typeof load_acp_sdk>>
  * its effort, its MCP servers as the client sent them and as connected, the warnings
  * about them the client hasn't been shown, how many of its turns the store
  * keeps (null for a session whose turns aren't kept), the latest save,
- * which the next save waits on so two never write at once, and the prompts
- * that haven't answered yet, each done once its turn is saved. A deleted
- * session saves nothing more.
+ * which the next save waits on so two never write at once, the latest
+ * change that builds the flow again, which the next one waits on, and the
+ * prompts that haven't answered yet, each done once its turn is saved. A
+ * deleted session saves nothing more.
  */
 type AgentSession<i, o> = SessionRecord<i, o> & {
   readonly modes: SessionModes
@@ -103,6 +104,7 @@ type AgentSession<i, o> = SessionRecord<i, o> & {
   readonly notices: McpWarning[]
   turns: number | null
   saving: Promise<void>
+  changing: Promise<void>
   readonly prompts: Set<Promise<void>>
   deleted: boolean
   readonly closers: CloseHooks
@@ -675,6 +677,7 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
         notices: [...mcp.warnings],
         turns: turns_kept(store, stored),
         saving: Promise.resolve(),
+        changing: Promise.resolve(),
         prompts: new Set(),
         deleted: false,
         closers,
@@ -693,6 +696,15 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       await mcp.close()
       throw internal_error(sdk, err)
     }
+  }
+  // A change that builds a live session's flow again waits for the one before
+  // it. A server can take its time to connect, and so can a builder, so of two
+  // changes made at once the earlier could end last, and leave its flow in
+  // place under the model or the servers of the later one.
+  const in_turn = (record: AgentSession<i, o>, change: () => Promise<void>): Promise<void> => {
+    const changed = record.changing.then(change)
+    record.changing = changed.catch(() => {})
+    return changed
   }
   // A live session handed another list of MCP servers connects to the new
   // list and builds its flow again, as a model switch does, so its next turn
@@ -778,7 +790,8 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       return opened
     }
     if (live.session.cwd !== cwd) throw other_cwd(sdk, method, sessionId, live.session.cwd, cwd)
-    if (params.mcpServers !== undefined) await switch_servers(live, params.mcpServers)
+    const { mcpServers } = params
+    if (mcpServers !== undefined) await in_turn(live, () => switch_servers(live, mcpServers))
     return live
   }
   // A loaded thread is shown again from the turns the store kept, each as
@@ -1024,7 +1037,8 @@ export async function acp_agent_with_drain<i, o>(config: ServeAcpConfig<i, o>): 
       if (configId === MODE_CONFIG_ID) {
         await record.modes.switch_to(requested_mode(sdk, offer, record.modes, value, 'value'))
       } else if (configId === MODEL_CONFIG_ID && record.models !== undefined) {
-        await switch_model(record, requested_model(sdk, record.models, value))
+        const model = requested_model(sdk, record.models, value)
+        await in_turn(record, () => switch_model(record, model))
       } else if (configId === EFFORT_CONFIG_ID && efforts !== undefined) {
         // The flow reads the effort as each turn starts, so the pick is
         // kept and nothing is built again.

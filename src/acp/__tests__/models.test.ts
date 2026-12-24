@@ -289,6 +289,32 @@ describe('acp_agent: models', () => {
     expect(await reply_to(session, 'still')).toBe('on sonnet')
   })
 
+  it.each(['is built', 'throws'])('answers on the model picked last when the flow of the pick before it %s after its own', async (outcome) => {
+    const slow = Promise.withResolvers<void>()
+    const app = await acp_agent({
+      name: 'test-agent',
+      models: [{ id: 'first' }, { id: 'slow' }, { id: 'fast' }],
+      flow: async (session) => {
+        const model = session.model()
+        if (model === 'slow') await slow.promise
+        return step('answer', (_: string) => `on ${String(model)}`)
+      },
+    })
+    const { agent, session } = await open_session(app)
+    const set = (configId: string, value: string) =>
+      agent.request('session/set_config_option', { sessionId: session.sessionId, configId, value })
+    const earlier = set('model', 'slow').catch((err: unknown) => err)
+    const later = set('model', 'fast')
+    await Promise.race([later, new Promise((resolve) => setTimeout(resolve, 50))])
+    if (outcome === 'throws') slow.reject(new Error('the host is asleep'))
+    else slow.resolve()
+    await Promise.all([earlier, later])
+    // A mode switch answers with every option, so it says which model holds.
+    const { configOptions } = await set('mode', 'accept_edits')
+    expect(configOptions.find((option) => option.id === 'model')?.currentValue).toBe('fast')
+    expect(await reply_to(session, 'who answers?')).toBe('on fast')
+  })
+
   it('names both of its options when refusing an unknown one', async () => {
     const { app } = await model_agent()
     const { agent, session } = await open_session(app)
