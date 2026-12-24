@@ -5,7 +5,8 @@
  * stream when the remote agent's card says it can stream, and as a blocking
  * `SendMessage` otherwise. Either way a task that's still working when the
  * call returns is polled with `GetTask`, on a backoff that starts at half a
- * second and stops growing at five, until it rests.
+ * second and stops growing at five, until it rests. A poll that fails is made
+ * again, because the task lives on while its agent restarts.
  *
  * While a stream is read, each text chunk of the task's artifacts is
  * recorded as a `model_chunk` event under the step's id when the run asked
@@ -85,6 +86,9 @@ type Seen = {
 
 const FIRST_POLL_MS = 500
 const MAX_POLL_MS = 5_000
+// How many polls in a row can fail before the round does. With the backoff
+// that gives an agent about half a minute to come back.
+const MAX_FAILED_POLLS = 8
 // How long an aborted round waits for the remote agent to take its cancel.
 const CANCEL_WAIT_MS = 5_000
 
@@ -310,16 +314,28 @@ export async function send_round(remote: Remote, step_id: string, outgoing: Outg
       else see_task(seen, answer)
       announce()
     }
+  }
+
+  const poll = async (): Promise<void> => {
     let wait_ms = FIRST_POLL_MS
+    let failed_polls = 0
     while (seen.reply === undefined && is_working(remote, seen.state)) {
       await pause(wait_ms, ctx.abort)
       wait_ms = Math.min(MAX_POLL_MS, wait_ms * 2)
-      see_task(seen, await client.getTask({ tenant: '', id: seen.task_id, historyLength: undefined }, options))
+      try {
+        see_task(seen, await client.getTask({ tenant: '', id: seen.task_id, historyLength: undefined }, options))
+        failed_polls = 0
+      } catch (err) {
+        failed_polls += 1
+        // An agent that has no such task now won't have it later either.
+        if (err instanceof remote.sdk.errors.TaskNotFoundError || failed_polls === MAX_FAILED_POLLS) throw err
+      }
     }
   }
 
   try {
     await exchange()
+    await poll()
   } catch (err) {
     if (!ctx.abort.aborted) throw err
     if (seen.task_id !== '') {

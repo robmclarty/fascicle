@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Artifact, Message, Part, SendMessageRequest, StreamResponse, Task, TaskState } from '@a2a-js/sdk'
 import type { Client } from '@a2a-js/sdk/client'
+import { TaskNotFoundError } from '@a2a-js/sdk/errors'
 import { aborted_error } from '#core'
 import type { RunContext, TrajectoryEvent } from '#core'
 import { a2a_error } from '../errors.js'
@@ -23,8 +24,8 @@ type Script = {
   readonly stream?: ReadonlyArray<StreamResponse> | ((signal: AbortSignal | undefined) => AsyncGenerator<StreamResponse>)
   /** What a blocking send resolves. */
   readonly answer?: Task | Message
-  /** What each `getTask` resolves, in order. */
-  readonly polls?: ReadonlyArray<Task>
+  /** What each `getTask` resolves, or throws, in order. */
+  readonly polls?: ReadonlyArray<Task | Error>
   readonly cancel?: () => Promise<Task>
 }
 
@@ -98,6 +99,7 @@ function remote_for(script: Script, streams: boolean): { readonly remote: Remote
       calls.got.push(request.id)
       const next = polls.shift()
       if (next === undefined) throw new Error('the script ran out of polls')
+      if (next instanceof Error) throw next
       return next
     },
     cancelTask: async (request: { id: string }, options?: { signal?: AbortSignal }) => {
@@ -477,6 +479,47 @@ describe('send_round: polling', () => {
     await sending
     expect(settled).toBe(true)
     expect(calls.got).toEqual(Array.from({ length: 6 }, () => 'task-1'))
+  })
+
+  it('polls again when the agent cannot be reached, and goes on once it is back', async () => {
+    const down = [new TypeError('fetch failed'), new Error('HTTP error for GetTask! Status: 503')]
+    const { remote, calls } = remote_for(
+      { answer: task(STATE.TASK_STATE_WORKING), polls: [...down, task(STATE.TASK_STATE_COMPLETED)] },
+      false,
+    )
+    vi.useFakeTimers()
+    const round = send_round(remote, 'ask', FIRST, context().ctx).catch((err: unknown) => err)
+    await vi.advanceTimersByTimeAsync(500 + 1_000 + 2_000)
+
+    expect(await round).toMatchObject({ kind: 'completed', task_id: 'task-1' })
+    expect(calls.got).toHaveLength(3)
+  })
+
+  it('gives up on the eighth poll in a row that fails, counted from the last one that did not', async () => {
+    const down = (times: number) => Array.from({ length: times }, () => new TypeError('fetch failed'))
+    const { remote, calls } = remote_for(
+      { answer: task(STATE.TASK_STATE_WORKING), polls: [...down(7), task(STATE.TASK_STATE_WORKING), ...down(8)] },
+      false,
+    )
+    vi.useFakeTimers()
+    const round = send_round(remote, 'ask', FIRST, context().ctx).catch((err: unknown) => err)
+    await vi.advanceTimersByTimeAsync(16 * 5_000)
+
+    expect(await round).toMatchObject({ message: 'fetch failed' })
+    expect(calls.got).toHaveLength(16)
+  })
+
+  it('gives up at once on a task that the agent no longer has', async () => {
+    const { remote, calls } = remote_for(
+      { answer: task(STATE.TASK_STATE_WORKING), polls: [new TaskNotFoundError('Task not found: task-1')] },
+      false,
+    )
+    vi.useFakeTimers()
+    const round = send_round(remote, 'ask', FIRST, context().ctx).catch((err: unknown) => err)
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(await round).toMatchObject({ message: 'Task not found: task-1' })
+    expect(calls.got).toHaveLength(1)
   })
 
   it('does not poll a task that came back resting', async () => {

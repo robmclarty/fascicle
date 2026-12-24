@@ -46,13 +46,17 @@ export async function load_a2a_server() {
 
 /**
  * Dynamically imports what calling a remote agent needs of `@a2a-js/sdk`:
- * the wire enums and the client. Throws a typed `a2a_sdk_missing_error` when
- * the optional peer is not installed.
+ * the wire enums, the client, and the protocol's errors. Throws a typed
+ * `a2a_sdk_missing_error` when the optional peer is not installed.
  */
 export async function load_a2a_client() {
   try {
-    const [wire, client] = await Promise.all([import('@a2a-js/sdk'), import('@a2a-js/sdk/client')])
-    return { wire, client }
+    const [wire, client, errors] = await Promise.all([
+      import('@a2a-js/sdk'),
+      import('@a2a-js/sdk/client'),
+      import('@a2a-js/sdk/errors'),
+    ])
+    return { wire, client, errors }
   } catch (err: unknown) {
     return missing(err)
   }
