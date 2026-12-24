@@ -1,13 +1,17 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import {
   checkpoint, durable, fallback, gate, map, parallel, retry, sequence, step, suspend,
   type DurableStore,
 } from 'fascicle'
-import { filesystem_store, memory_store, object_store, sqlite_store } from 'fascicle/adapters'
+import {
+  filesystem_store, memory_store, object_store, sqlite_store,
+  type ObjectClient,
+} from 'fascicle/adapters'
 import { memory_client } from '../fixtures/memory_object_client.js'
 
 const quiet = { install_signal_handlers: false }
@@ -56,6 +60,35 @@ it.each(['memory', 'content', 'filesystem', 'sqlite', 'object'])(
     }
   },
 )
+
+it('keeps a run whose lease renews on its timer while the drive saves', async () => {
+  const client = memory_client()
+  const renewing = Promise.withResolvers<void>()
+  let reads = 0
+  const slow: ObjectClient = {
+    ...client,
+    // Each read of the lease answers later than the one before it, with what
+    // it saw, so two renewals at once would both read the same claim.
+    get: async (key) => {
+      const found = await client.get(key)
+      if (!key.endsWith('/c/lease')) return found
+      reads += 1
+      if (reads === 2) renewing.resolve()
+      if (reads > 1) await wait(reads * 10)
+      return found
+    },
+  }
+  const runs = durable({ store: object_store({ client: slow }), lease_ms: 300 })
+  // The step ends as the timer's renewal reads the lease, so the save that
+  // follows wants to renew it in the same moment.
+  const flow = step('work', async () => {
+    await renewing.promise
+    return 'finished'
+  })
+  const done = { kind: 'done', run_id: 'job', output: 'finished' }
+  expect(await runs.start('job', flow, null, quiet)).toEqual(done)
+  expect(await runs.get('job')).toEqual(done)
+})
 
 it('keeps the raw approval through another gate when the local cache changes', async () => {
   const store = memory_store()

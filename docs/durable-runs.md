@@ -225,7 +225,8 @@ A store does the same thing with two calls:
   version `expected`, or only while nothing is stored there when `expected`
   is `null`. It resolves `true` when it wrote and `false` when someone else
   got there first. A lost race never throws, though a failure to reach the
-  store does.
+  store does. When the write went in and only its answer got lost, the driver
+  finds its own write as it reads the record again, and the run goes on.
 
 The driver makes every write to a run's record through these two calls. They
 decide a race between two of your handlers, or between a drive and an event

@@ -1065,6 +1065,130 @@ describe('durable: leases', () => {
     await sleep(50)
     expect(late_claims).toBe(0)
   })
+
+  it('keeps one renewal waiting, however many ticks pass while the store is slow', async () => {
+    const base = memory_store()
+    const slow = Promise.withResolvers<void>()
+    let claims = 0
+    const store: DurableStore = {
+      scope: (prefix) => {
+        const scope = base.scope(prefix)
+        return {
+          ...scope,
+          // The first renewal hangs until the step ends.
+          claim: async (key, owner, ttl_ms) => {
+            claims += 1
+            if (claims === 2) await slow.promise
+            return scope.claim(key, owner, ttl_ms)
+          },
+        }
+      },
+    }
+    const flow = step('work', async () => {
+      // Time for some twenty ticks.
+      await sleep(200)
+      slow.resolve()
+      return 'finished'
+    })
+    expect(await durable({ store, lease_ms: 30 }).start('r', flow, null, QUIET)).toMatchObject({
+      kind: 'done',
+      output: 'finished',
+    })
+    // The lease, the slow renewal, the one behind it, the save's own, and room
+    // for a tick on the way out.
+    expect(claims).toBeLessThanOrEqual(5)
+  })
+})
+
+describe('durable: a store that loses an answer', () => {
+  // The first save over a run's record goes to `first_save` with the write it
+  // was meant to make, and then the store throws, the way it does when the
+  // connection breaks. With `unreadable`, the next read of the record throws
+  // too.
+  const losing_an_answer = (
+    base: MemoryStore,
+    first_save: (write: () => Promise<unknown>, scope: ReturnType<MemoryStore['scope']>) => Promise<unknown>,
+    unreadable = false,
+  ): DurableStore => {
+    let lost = false
+    let blind = false
+    const hung_up = (): Error => new Error('socket hang up')
+    const seen = async <t>(key: string, read: () => Promise<t>): Promise<t> => {
+      if (key !== 'record' || !blind) return read()
+      blind = false
+      throw hung_up()
+    }
+    return {
+      scope: (prefix) => {
+        const scope = base.scope(prefix)
+        return {
+          ...scope,
+          get: (key) => seen(key, () => scope.get(key)),
+          get_versioned: (key) => seen(key, () => scope.get_versioned(key)),
+          set_if: async (key, value, expected) => {
+            if (lost || key !== 'record' || expected === null) return scope.set_if(key, value, expected)
+            lost = true
+            blind = unreadable
+            await first_save(() => scope.set_if(key, value, expected), scope)
+            throw hung_up()
+          },
+        }
+      },
+    }
+  }
+
+  const drafted = (published: { n: number }, on_write_error: 'record' | 'fail' = 'record') =>
+    sequence([
+      checkpoint(counted('draft', { n: 0 }), { key: 'draft', on_write_error }),
+      counted('publish', published),
+    ])
+
+  it('goes on with a run when a checkpoint save lands and its answer is lost', async () => {
+    const runs = durable({ store: losing_an_answer(memory_store(), (write) => write()) })
+    const published = { n: 0 }
+    expect(await runs.start('r', drafted(published, 'fail'), 'in', QUIET)).toEqual({
+      kind: 'done',
+      run_id: 'r',
+      output: 'in>draft>publish',
+    })
+    expect(await runs.get('r')).toMatchObject({ kind: 'done' })
+    expect(published.n).toBe(1)
+  })
+
+  it('builds on its own save when the store could not be read back either', async () => {
+    const base = memory_store()
+    const runs = durable({ store: losing_an_answer(base, (write) => write(), true) })
+    const published = { n: 0 }
+    expect(await runs.start('r', drafted(published), 'in', QUIET)).toEqual({
+      kind: 'done',
+      run_id: 'r',
+      output: 'in>draft>publish',
+    })
+    expect(await record_of(base, 'r')).toMatchObject({ status: 'done', revision: 2 })
+    expect(published.n).toBe(1)
+  })
+
+  it.each([
+    ['landed unseen', (write: () => Promise<unknown>) => write(), true],
+    ['never landed', async () => {}, false],
+  ] as const)("fails with the store's own error when a draft it has to keep %s", async (_, first_save, unreadable) => {
+    const runs = durable({ store: losing_an_answer(memory_store(), first_save, unreadable) })
+    const published = { n: 0 }
+    await expect(runs.start('r', drafted(published, 'fail'), 'in', QUIET)).rejects.toThrow('socket hang up')
+    expect(await runs.get('r')).toEqual({ kind: 'failed', run_id: 'r', error: 'socket hang up' })
+    expect(published.n).toBe(0)
+  })
+
+  it("never takes another drive's write for the one whose answer it lost", async () => {
+    const base = memory_store()
+    const theirs = { revision: 1, writer: 'another drive', status: 'done', output: 'theirs' }
+    const store = losing_an_answer(base, async (_, scope) => {
+      const record = (await scope.get('record')) as Record<string, unknown>
+      await scope.set('record', { ...record, ...theirs })
+    })
+    expect(await durable({ store }).start('r', drafted({ n: 0 }), 'in', QUIET)).toEqual({ kind: 'busy', run_id: 'r' })
+    expect(await record_of(base, 'r')).toMatchObject(theirs)
+  })
 })
 
 describe('durable: deadlines', () => {

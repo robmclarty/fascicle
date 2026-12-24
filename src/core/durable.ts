@@ -385,6 +385,11 @@ function state_of(run_id: string, record: RunRecord): DurableRunState {
  * lease never renews again, even once the key is free. A renewal that throws
  * is retried on the next tick. `end` waits out the renewals still in flight
  * before it releases, so a late one can't take the lease back afterwards.
+ *
+ * The timer's renewals and the ones a save makes take turns. A store that
+ * writes a claim on the version it read lets one of two that overlap through
+ * and refuses the other, and the drive would take that refusal for another
+ * drive's takeover and give up a run that nobody else holds.
  */
 async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | undefined> {
   const owner = randomUUID()
@@ -392,6 +397,7 @@ async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | un
   const controller = new AbortController()
   let lost = false
   let renewals: Promise<void> = Promise.resolve()
+  let waiting: Promise<boolean> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   const lose = (): aborted_error => {
     lost = true
@@ -401,9 +407,22 @@ async function take_lease(scope: RunScope, lease_ms: number): Promise<Lease | un
     controller.abort(err)
     return err
   }
-  const renew = async (): Promise<boolean> => !lost && (await scope.claim(LEASE, owner, lease_ms))
+  // A renewal that still waits for its turn answers everyone who asks in the
+  // meantime, so a store slower than the timer never has a row of them ahead
+  // of a save.
+  const renew = (): Promise<boolean> => {
+    waiting ??= renewals.then(async () => {
+      waiting = undefined
+      return !lost && (await scope.claim(LEASE, owner, lease_ms))
+    })
+    renewals = waiting.then(
+      () => {},
+      () => {},
+    )
+    return waiting
+  }
   timer = setInterval(() => {
-    renewals = renewals.then(renew).then(
+    renew().then(
       (held) => {
         if (!held) lose()
       },
@@ -450,9 +469,17 @@ function same_generation(stored: RunRecord, next: RunRecord): boolean {
  * that delivery kept.
  *
  * A store can land a write and still report a conflict, when the answer was
- * lost and a delivery changed the record before the store looked again. So a
- * record one revision on that names this drive as its writer is this save's
- * own write, and it resolves as written, with the delivery in its inbox.
+ * lost and a delivery changed the record before the store looked again, and
+ * it can throw, when the connection broke after the write. So a record that
+ * names this drive as its writer, at the revision this save sent, is this
+ * save's own write, and it resolves as written, with the delivery in its
+ * inbox.
+ *
+ * When the store can't be read back either, the save throws the store's error
+ * though its write may be in. The drive's next save then finds the record one
+ * revision on under this drive's own name and builds on that. It would
+ * otherwise take its own write for another drive's, and give up a run that
+ * nobody else holds.
  */
 async function save(
   scope: RunScope,
@@ -461,23 +488,44 @@ async function save(
   edit: (inbox: Inbox) => Inbox = (inbox) => inbox,
 ): Promise<RunRecord> {
   await lease.confirm()
-  let attempted = false
+  let sent: number | undefined
   for (;;) {
     const read = await scope.get_versioned(RECORD)
     const stored = as_record(read?.value)
-    if (stored === undefined || !same_generation(stored, next)) throw lease.lose()
-    if (attempted && stored.revision === next.revision + 1 && stored.writer === lease.owner) return stored
-    if (read === undefined || stored.revision !== next.revision) {
+    if (read === undefined || stored === undefined || !same_generation(stored, next)) throw lease.lose()
+    const own = stored.writer === lease.owner
+    if (own && stored.revision === sent) return stored
+    if (stored.revision !== next.revision && !(own && stored.revision === next.revision + 1)) {
       throw lease.lose()
     }
     const saved: RunRecord = {
       ...next,
-      revision: next.revision + 1,
+      revision: stored.revision + 1,
       writer: lease.owner,
       inbox: edit(stored.inbox),
     }
-    attempted = true
-    if (await scope.set_if(RECORD, saved, read.version)) return saved
+    sent = saved.revision
+    try {
+      if (await scope.set_if(RECORD, saved, read.version)) return saved
+    } catch (err) {
+      const landed = await landed_write(scope, saved)
+      if (landed === undefined) throw err
+      return landed
+    }
+  }
+}
+
+/**
+ * The stored record when it holds `saved` after all, or `undefined` when it
+ * doesn't or the store can't say. A drive's name and the revision it sent
+ * tell its write from every other one.
+ */
+async function landed_write(scope: RunScope, saved: RunRecord): Promise<RunRecord | undefined> {
+  try {
+    const stored = as_record(await scope.get(RECORD))
+    return stored?.writer === saved.writer && stored.revision === saved.revision ? stored : undefined
+  } catch {
+    return undefined
   }
 }
 
