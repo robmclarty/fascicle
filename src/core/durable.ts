@@ -53,6 +53,7 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import { is_record } from '#schema'
+import { gates_within } from './checkpoint.js'
 import { durable_values, empty_values, valid_values, type SavedValues } from './durable_values.js'
 import { describe } from './describe.js'
 import { has_chosen_id } from './node_label.js'
@@ -93,7 +94,9 @@ export type DurableConfig = {
   /**
    * What happens when a run's flow no longer has the shape the run started
    * on. `'fail'` (the default) throws `flow_changed_error`. `'replay'` takes
-   * the new shape, records a `flow_changed` event, and drives on.
+   * the new shape, records a `flow_changed` event, and drives on. A run that
+   * waits at a gate the new flow doesn't have is driven again at its next
+   * event, whether or not that event brings an answer.
    */
   readonly on_flow_change?: 'fail' | 'replay'
 }
@@ -660,14 +663,38 @@ async function take_up<i, o>(
 }
 
 /**
+ * Take a waiting run off a gate that its flow no longer has, or resolve
+ * `undefined` when it can stay where it is.
+ *
+ * Nobody would send an answer for a gate that's gone, so with `'replay'` the
+ * run takes the new shape and goes on to whatever gate stands there now. Both
+ * go in one write: a crash between two would leave the run on the new shape
+ * and still at the old gate, for good.
+ *
+ * A gate that a step builds as it runs isn't in the flow's tree either, so a
+ * run that waits at one is driven back to it, once for each new shape.
+ */
+async function leave_gone_gate<i, o>(
+  drive: Drive<i, o>,
+  lease: Lease,
+  record: Waiting,
+): Promise<RunRecord | undefined> {
+  if (drive.on_flow_change === 'fail' || record.flow === drive.shape) return undefined
+  if (gates_within(drive.flow).includes(record.suspended.id)) return undefined
+  return check_shape(drive, lease, { ...record, status: 'running' })
+}
+
+/**
  * The record after a drive came to rest: done with its output, or waiting at
- * a gate with that gate's deadline, if it has one, counted from now.
+ * a gate with that gate's deadline, if it has one, counted from now. A run
+ * that's back at the gate it last stopped at keeps the deadline it had there.
  */
 function after_outcome<o>(record: RunRecord, outcome: RunOutcome<o>): RunRecord {
   if (outcome.kind === 'done') {
     return { ...record, status: 'done', output: outcome.output, suspended: null }
   }
-  const deadline_at = outcome.deadline_ms === undefined ? null : Date.now() + outcome.deadline_ms
+  const started = record.suspended?.id === outcome.id ? record.suspended.deadline_at : null
+  const deadline_at = outcome.deadline_ms === undefined ? null : (started ?? Date.now() + outcome.deadline_ms)
   const gate: Suspension = { id: outcome.id, payload: outcome.payload, deadline_at }
   return { ...record, status: 'suspended', suspended: gate }
 }
@@ -739,8 +766,8 @@ async function drive_once<i, o>(
 }
 
 /**
- * Drive the run until it's done or waiting at a gate with nothing in its
- * inbox for that gate.
+ * Drive the run until it's done or waiting at a gate of its flow with nothing
+ * in its inbox for that gate.
  */
 async function settle<i, o>(
   drive: Drive<i, o>,
@@ -751,7 +778,7 @@ async function settle<i, o>(
   for (;;) {
     if (record.status === 'done') return done_view(drive, record)
     if (record.status === 'suspended') {
-      const resumed = await take_up(drive, lease, record)
+      const resumed = (await take_up(drive, lease, record)) ?? (await leave_gone_gate(drive, lease, record))
       if (resumed === undefined) return suspended_view(drive.run_id, record.suspended)
       record = resumed
     }

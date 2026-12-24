@@ -78,7 +78,7 @@ function next_id(): string {
  * The ids of every `suspend` gate in a step tree, the root included. `seen`
  * guards against a tree that reaches the same step twice.
  */
-function gates_within(root: AnyStep, seen: Set<AnyStep> = new Set()): string[] {
+export function gates_within(root: AnyStep, seen: Set<AnyStep> = new Set()): string[] {
   // Stryker disable next-line ArrayDeclaration: a step met a second time already had its gates counted, and a stray extra id names no gate, so it marks nothing.
   if (seen.has(root)) return []
   seen.add(root)

@@ -1425,6 +1425,77 @@ describe('durable: the flow a run started on', () => {
       id: 'approve',
     })
   })
+
+  it('moves a run that waits at a renamed gate onto the new flow when told to replay', async () => {
+    const base = memory_store()
+    const writes: Record<string, unknown>[] = []
+    const store: DurableStore = {
+      scope: (prefix) => {
+        const scope = base.scope(prefix)
+        return {
+          ...scope,
+          set_if: async (key, value, expected) => {
+            if (key === 'record') writes.push(value as Record<string, unknown>)
+            return scope.set_if(key, value, expected)
+          },
+        }
+      },
+    }
+    await durable({ store }).start('r', sequence([gate('approve')]), 'in', QUIET)
+    const started_on = writes[0]?.['flow']
+    const replaying = durable({ store, on_flow_change: 'replay' })
+    const { logger, events } = recording_logger()
+    const renamed = sequence([gate('sign_off')])
+    expect(
+      await replaying.resume('r', renamed, { sign_off: { ok: true } }, { ...QUIET, trajectory: logger }),
+    ).toEqual({ kind: 'done', run_id: 'r', output: 'in+sign_off' })
+    expect(events.filter((e: TrajectoryEvent) => e.kind === 'flow_changed')).toHaveLength(1)
+    // A crash after the write that takes the new shape can't leave the run at the old gate.
+    expect(writes.find((record) => record['flow'] !== started_on)).toMatchObject({ status: 'running' })
+  })
+
+  it('finishes a run whose gate is gone when told to replay', async () => {
+    const store = memory_store()
+    await durable({ store }).start('r', two_steps(), 'in', QUIET)
+    const ungated = step('draft', (s: string) => `${s}!`)
+    expect(await durable({ store, on_flow_change: 'replay' }).start('r', ungated, 'in', QUIET)).toEqual({
+      kind: 'done',
+      run_id: 'r',
+      output: 'in!',
+    })
+  })
+
+  it('leaves a run at its gate when told to replay a changed flow that still has it', async () => {
+    const store = memory_store()
+    const asked = { n: 0 }
+    const asking = (draft: string) =>
+      sequence([step(draft, (s: string) => s), gate('approve', { on: () => void (asked.n += 1) })])
+    await durable({ store }).start('r', asking('draft'), 'in', QUIET)
+    const before = await record_of(store, 'r')
+    const replaying = durable({ store, on_flow_change: 'replay' })
+    expect(await replaying.resume('r', asking('rewrite'), {}, QUIET)).toMatchObject({ kind: 'suspended', id: 'approve' })
+    expect(asked.n).toBe(1)
+    expect(await record_of(store, 'r')).toStrictEqual(before)
+  })
+
+  it('drives a run back to a gate that a step builds, once for a new shape, and keeps its deadline', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(1_000)
+    const store = memory_store()
+    const asked = { n: 0 }
+    const built = (name: string) =>
+      step(name, (s: string, ctx) =>
+        ctx.call(gate('approve', { deadline_ms: 500, on: () => void (asked.n += 1) }), s),
+      )
+    await durable({ store }).start('r', built('ask'), 'in', QUIET)
+    vi.setSystemTime(1_200)
+    const replaying = durable({ store, on_flow_change: 'replay' })
+    const waiting = { kind: 'suspended', id: 'approve', deadline_at: 1_500 }
+    expect(await replaying.resume('r', built('ask_again'), {}, QUIET)).toMatchObject(waiting)
+    expect(asked.n).toBe(2)
+    expect(await replaying.resume('r', built('ask_again'), {}, QUIET)).toMatchObject(waiting)
+    expect(asked.n).toBe(2)
+  })
 })
 
 describe('durable: failures', () => {

@@ -138,7 +138,10 @@ Here's what the driver takes care of so that your handlers don't have to:
   checkpoints. You can edit a prompt or change what a step does without tripping it,
   but adding, removing, moving, or renaming a step does trip it. Pass
   `on_flow_change: 'replay'` to `durable` when you mean to move the waiting
-  runs onto the new shape.
+  runs onto the new shape. A run that waits at a gate you've renamed or removed
+  moves at its next event, and asks at the gate that's there now. The shape
+  doesn't show a gate that a step builds as it runs, so a run that waits at one
+  asks there a second time.
 - **Deadlines start once.** A gate with `deadline_ms` reports `deadline_at` on
   its outcome, counted from the moment the run first stopped there. Fascicle
   doesn't run the timer for you. Schedule one yourself (a queue message, a
