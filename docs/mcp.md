@@ -246,7 +246,7 @@ serve_flow({
 await server.connect(new StdioServerTransport())
 ```
 
-Each call starts the flow with the call's arguments as its input. The request's abort signal is the run's, so a client that cancels the call stops the flow. An object result goes back as JSON text and as `structuredContent`, and anything else goes back as text. `to_result` replaces that mapping, and `trajectory` receives the run's events.
+Each call starts the flow with the call's arguments as its input. The request's abort signal is the run's, so a client that cancels the call stops the flow. An object result goes back as JSON text and as `structuredContent`, and anything else goes back as text. That includes an object that JSON can't write as one, such as a `Date` or a row with a `bigint` in it. `to_result` replaces that mapping, and `trajectory` receives the run's events.
 
 `input_schema` is a zod schema here, where the rest of Fascicle takes any Standard Schema. The SDK's `registerTool` accepts nothing else, and since the SDK depends on zod itself, you already have it.
 

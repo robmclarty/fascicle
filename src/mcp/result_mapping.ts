@@ -62,9 +62,13 @@ export function output_to_call_result<o>(
 /**
  * Assembles a `CallToolResult` with one text part and, when given, structured
  * content.
+ *
+ * Structured content that can't go out as a JSON object is left behind. A
+ * transport that can't write an answer sends none, and the caller would wait
+ * for one although the flow has run.
  */
 function build_result(text: string, structured?: Record<string, unknown>): McpToolResult {
-  return structured !== undefined
+  return structured !== undefined && is_json_object(structured)
     ? { content: [{ type: 'text', text }], structuredContent: structured }
     : { content: [{ type: 'text', text }] }
 }
@@ -121,5 +125,18 @@ function stringify(value: unknown): string {
     return JSON.stringify(value)
   } catch {
     return String(value)
+  }
+}
+
+/**
+ * True when JSON writes `value` as an object. It can't write a big integer or
+ * an object that holds itself, and it writes a date or a URL as a string,
+ * which an MCP client refuses where an object belongs.
+ */
+function is_json_object(value: Record<string, unknown>): boolean {
+  try {
+    return JSON.stringify(value).startsWith('{')
+  } catch {
+    return false
   }
 }
