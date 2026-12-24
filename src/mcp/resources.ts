@@ -9,6 +9,7 @@
 
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { mcp_error } from './errors.js'
+import { every_page } from './pages.js'
 import { load_client_sdk } from './sdk_loader.js'
 
 export type McpResource = {
@@ -110,32 +111,24 @@ export function create_resources(
   return {
     list: async () => {
       require_capability(client, 'resources', 'resources.list')
-      const found: McpResource[] = []
-      let cursor: string | undefined
-      do {
-        const params = cursor !== undefined ? { cursor } : undefined
-        const page = await request(() => client.listResources(params))
-        for (const resource of page.resources) {
-          found.push({ uri: resource.uri, name: resource.name, ...described(resource) })
-        }
-        cursor = page.nextCursor
-      } while (cursor !== undefined)
-      return found
+      const pages = await every_page('resources', (params) => request(() => client.listResources(params)))
+      return pages.flatMap((page) =>
+        page.resources.map((resource) => ({ uri: resource.uri, name: resource.name, ...described(resource) })),
+      )
     },
 
     templates: async () => {
       require_capability(client, 'resources', 'resources.templates')
-      const found: McpResourceTemplate[] = []
-      let cursor: string | undefined
-      do {
-        const params = cursor !== undefined ? { cursor } : undefined
-        const page = await request(() => client.listResourceTemplates(params))
-        for (const template of page.resourceTemplates) {
-          found.push({ uri_template: template.uriTemplate, name: template.name, ...described(template) })
-        }
-        cursor = page.nextCursor
-      } while (cursor !== undefined)
-      return found
+      const pages = await every_page('resource templates', (params) =>
+        request(() => client.listResourceTemplates(params)),
+      )
+      return pages.flatMap((page) =>
+        page.resourceTemplates.map((template) => ({
+          uri_template: template.uriTemplate,
+          name: template.name,
+          ...described(template),
+        })),
+      )
     },
 
     read: async (uri) => {
