@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Role, TaskState } from '@a2a-js/sdk'
 import type { SendMessageRequest, StreamResponse } from '@a2a-js/sdk'
 import { ClientFactory } from '@a2a-js/sdk/client'
+import { InMemoryTaskStore } from '@a2a-js/sdk/server'
 import { memory_store } from '#adapters'
 import { aborted_error, durable, run, sequence, step } from '#core'
 import type { Step, TrajectoryEvent } from '#core'
 import { a2a_step } from '../a2a_step.js'
 import { a2a_error } from '../errors.js'
 import { serve_a2a } from '../serve_a2a.js'
-import { failure_message } from '../task_status.js'
+import { failure_message, gate_of } from '../task_status.js'
 import type { A2aResult, A2aServer, A2aTurn, ServeA2aConfig } from '../types.js'
 import { approval, CARD, gated_flow, latched, speaker } from './support/flows.js'
 
@@ -18,6 +19,7 @@ const QUIET = { install_signal_handlers: false } as const
 const servers: A2aServer[] = []
 
 afterEach(async () => {
+  vi.unstubAllGlobals()
   await Promise.all(servers.splice(0).map((server) => server.close()))
 })
 
@@ -53,6 +55,30 @@ const TELLING = {
   to_failure: failure_message,
   trajectory: { record: () => {}, start_span: () => 'span', end_span: () => {} },
 } as const
+
+// A network that loses the reply to the next message sent after `lose` is
+// called. The connection breaks when `at` resolves, or else once the agent is
+// done with the message. A step keeps the fetch it connects with, so this goes
+// before the step.
+function lossy_network(): { readonly lose: (at?: Promise<void>) => void } {
+  const real_fetch = globalThis.fetch
+  let losing: { readonly at: Promise<void> | undefined } | undefined
+  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+    const sent = real_fetch(...args)
+    const body = args[1]?.body
+    if (losing === undefined || typeof body !== 'string' || !/"Send(Streaming)?Message"/.test(body)) return sent
+    const { at } = losing
+    losing = undefined
+    const done = sent.then((response) => response.text()).catch(() => {})
+    await (at ?? done)
+    throw new TypeError('the connection was reset')
+  })
+  return {
+    lose: (at) => {
+      losing = { at }
+    },
+  }
+}
 
 function recorder(): { readonly events: TrajectoryEvent[]; readonly logger: Parameters<typeof run>[2] } {
   const events: TrajectoryEvent[] = []
@@ -440,6 +466,53 @@ describe('a remote question', () => {
 
     const done = await runs.resume('local', ask, { ask_2: { approved: true } }, QUIET)
     expect(done).toMatchObject({ kind: 'done', output: { text: 'draft [approved]' } })
+  })
+
+  it.each([true, false])('asks the next question when the reply to the last answer was lost (stream: %s)', async (stream) => {
+    const flow = sequence([approval('draft'), approval('delete_old'), step('publish', (text: string) => `published: ${text}`)])
+    const server = await serve(flow)
+    const { lose } = lossy_network()
+    const ask = a2a_step({ id: 'ask', url: server.url, stream })
+    const runs = durable({ store: memory_store() })
+    expect(await runs.start('local', ask, 'v1.2', QUIET)).toMatchObject({ kind: 'suspended', id: 'ask_1' })
+
+    lose()
+    await expect(runs.resume('local', ask, { ask_1: { approved: true } }, QUIET)).rejects.toThrow('the connection was reset')
+    // The next event drives the failed run again. Nobody has answered "delete_old".
+    const next = await runs.resume('local', ask, {}, QUIET)
+
+    expect(next).toMatchObject({ kind: 'suspended', id: 'ask_2', payload: { input: { text: 'Waiting for input at "delete_old".' } } })
+    const done = await runs.resume('local', ask, { ask_2: { approved: false } }, QUIET)
+    expect(done).toMatchObject({ kind: 'done', output: { text: 'published: v1.2 [approved] [refused]' } })
+  })
+
+  it("doesn't ask a question again when the remote agent has its answer and hasn't started on it", async () => {
+    const task_store = new InMemoryTaskStore()
+    const save = task_store.save.bind(task_store)
+    const [recorded, go, moved_on] = [Promise.withResolvers<void>(), Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    // The agent's disk takes the answer, and is slow to take the status after it.
+    vi.spyOn(task_store, 'save').mockImplementation(async (task, context) => {
+      const answered = task.history.length > 1 && task.history.at(-1)?.role === Role.ROLE_USER
+      if (answered && task.status?.state === TaskState.TASK_STATE_WORKING) await go.promise
+      await save(task, context)
+      if (answered) recorded.resolve()
+      if (gate_of(task) === 'delete_old') moved_on.resolve()
+    })
+    const server = await serve(sequence([approval('draft'), approval('delete_old')]), { task_store })
+    const { lose } = lossy_network()
+    const ask = a2a_step({ id: 'ask', url: server.url })
+    const runs = durable({ store: memory_store() })
+    await runs.start('local', ask, 'v1.2', QUIET)
+
+    lose(recorded.promise)
+    await expect(runs.resume('local', ask, { ask_1: { approved: true } }, QUIET)).rejects.toThrow('the connection was reset')
+    // Asking "draft" again here would get a second yes, and "delete_old" would take it.
+    await expect(runs.resume('local', ask, {}, QUIET)).rejects.toThrow("it's working")
+    go.resolve()
+    await moved_on.promise
+
+    const next = await runs.resume('local', ask, {}, QUIET)
+    expect(next).toMatchObject({ kind: 'suspended', id: 'ask_2', payload: { input: { text: 'Waiting for input at "delete_old".' } } })
   })
 
   it('throws a2a_error that says what to do when the run has no checkpoint store', async () => {

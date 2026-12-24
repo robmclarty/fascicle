@@ -22,13 +22,20 @@
  *
  * What a round resolves is plain JSON, bytes included, because `a2a_step`
  * keeps it in a checkpoint.
+ *
+ * A round that answers a question looks at the task before it sends anything.
+ * The reply to an earlier try can be lost after the remote agent took the
+ * answer, and the task would take a second copy as the answer to its next
+ * question, which nobody has seen. So an answer has the same id every time,
+ * and once the task has moved on from its question it's never sent again.
  */
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Artifact, Message, Part, SendMessageRequest, StreamResponse, Task, TaskState } from '@a2a-js/sdk'
 import type { Client } from '@a2a-js/sdk/client'
 import { aborted_error } from '#core'
 import type { RunContext } from '#core'
+import { is_record } from '#schema'
 import { a2a_error } from './errors.js'
 import { data_of, text_of, to_plain } from './parts.js'
 import type { A2aClientSdk } from './sdk_loader.js'
@@ -82,13 +89,37 @@ const MAX_POLL_MS = 5_000
 const CANCEL_WAIT_MS = 5_000
 
 /**
- * The request that carries `outgoing` as one user message.
+ * A `JSON.stringify` replacer that writes every object's keys in sorted
+ * order, since a store can hand an answer back with its keys in another one
+ * (Postgres `jsonb` does).
  */
-function request_for(remote: Remote, outgoing: Outgoing): SendMessageRequest {
+function in_key_order(_key: string, value: unknown): unknown {
+  if (!is_record(value)) return value
+  return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+}
+
+/**
+ * The id of the message that carries `outgoing`. An answer gets the same id
+ * every time it's sent, so the task's history shows whether an earlier try
+ * arrived. The message that opens a task has no task to look it up in, so
+ * its id is random.
+ */
+function message_id_for(outgoing: Outgoing): string {
+  if (outgoing.task_id === undefined) return randomUUID()
+  const sent = JSON.stringify([outgoing.round, outgoing.task_id, outgoing.parts], in_key_order)
+  const hex = createHash('sha256').update(sent).digest('hex')
+  // Shaped as a version 8 UUID, for an agent that takes nothing else.
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
+/**
+ * The request that carries `outgoing` as one user message under `message_id`.
+ */
+function request_for(remote: Remote, outgoing: Outgoing, message_id: string): SendMessageRequest {
   return {
     tenant: '',
     message: {
-      messageId: randomUUID(),
+      messageId: message_id,
       contextId: outgoing.context_id ?? '',
       taskId: outgoing.task_id ?? '',
       role: remote.sdk.wire.Role.ROLE_USER,
@@ -245,9 +276,29 @@ export async function send_round(remote: Remote, step_id: string, outgoing: Outg
     }
   }
 
+  // The task as it stands, when it has used this answer already or no longer
+  // waits for one, and `undefined` when the answer is still to be sent. A task
+  // can hold the answer and not have used it, because the remote agent records
+  // a message before it acts on it. The question that it asks then stands
+  // before the answer in its history. The same message goes out again, for the
+  // agent to refuse while it's at work or to take if it stopped in between.
+  const answered = async (message_id: string): Promise<Task | undefined> => {
+    if (outgoing.task_id === undefined) return undefined
+    const task = await client.getTask({ tenant: '', id: outgoing.task_id, historyLength: undefined }, options)
+    if (task.status?.state !== remote.sdk.wire.TaskState.TASK_STATE_INPUT_REQUIRED) return task
+    const question = task.status.message?.messageId
+    const arrived = task.history.findIndex((message) => message.messageId === message_id)
+    const unused = task.history.slice(0, Math.max(0, arrived)).some((message) => message.messageId === question)
+    return arrived === -1 || unused ? undefined : task
+  }
+
   const exchange = async (): Promise<void> => {
-    const request = request_for(remote, outgoing)
-    if (remote.streams) {
+    const message_id = message_id_for(outgoing)
+    const request = request_for(remote, outgoing, message_id)
+    const standing = await answered(message_id)
+    if (standing !== undefined) {
+      see_task(seen, standing)
+    } else if (remote.streams) {
       for await (const event of client.sendMessageStream(request, options)) see(event)
     } else {
       const answer = await client.sendMessage(request, options)

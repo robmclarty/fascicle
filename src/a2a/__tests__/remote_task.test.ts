@@ -157,7 +157,8 @@ describe('send_round: what it sends', () => {
   })
 
   it('names the task and the context a later round continues', async () => {
-    const { remote, calls } = remote_for({ answer: task(STATE.TASK_STATE_COMPLETED) }, false)
+    const script = { answer: task(STATE.TASK_STATE_COMPLETED), polls: [task(STATE.TASK_STATE_INPUT_REQUIRED)] }
+    const { remote, calls } = remote_for(script, false)
     await send_round(remote, 'ask', { round: 2, parts: [data_part({ ok: true })], task_id: 'task-1', context_id: 'ctx-1' }, context().ctx)
     expect(calls.sent[0]?.message).toMatchObject({ taskId: 'task-1', contextId: 'ctx-1', parts: [data_part({ ok: true })] })
   })
@@ -167,6 +168,58 @@ describe('send_round: what it sends', () => {
     expect((await send_round(streamed.remote, 'ask', FIRST, context().ctx)).kind).toBe('completed')
     const blocking = remote_for({ answer: task(STATE.TASK_STATE_COMPLETED), stream: [task_event(task(STATE.TASK_STATE_FAILED))] }, false)
     expect((await send_round(blocking.remote, 'ask', FIRST, context().ctx)).kind).toBe('completed')
+  })
+})
+
+describe('send_round: an answer that may have arrived already', () => {
+  const ANSWER: Outgoing = {
+    round: 2,
+    parts: [data_part({ approved: true, note: 'go' })],
+    task_id: 'task-1',
+    context_id: 'ctx-1',
+  }
+  const asking = task(STATE.TASK_STATE_INPUT_REQUIRED, { status: [text_part('Delete the old one?')] })
+
+  // The id that `outgoing` goes out under.
+  async function sent_id(outgoing: Outgoing): Promise<string | undefined> {
+    const { remote, calls } = remote_for({ answer: asking, polls: [asking] }, false)
+    await send_round(remote, 'ask', outgoing, context().ctx)
+    return calls.sent[0]?.message?.messageId
+  }
+
+  it('gives an answer the same id every time, even when a store hands it back changed', async () => {
+    const at = new Date(0)
+    const id = await sent_id({ ...ANSWER, parts: [data_part({ approved: true, at })] })
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/)
+    // JSON keeps a date as text, and Postgres `jsonb` moves the keys.
+    expect(await sent_id({ ...ANSWER, parts: [data_part({ at: at.toISOString(), approved: true })] })).toBe(id)
+  })
+
+  it('gives another round, task, or answer an id of its own', async () => {
+    const ids = await Promise.all([
+      sent_id(ANSWER),
+      sent_id({ ...ANSWER, round: 3 }),
+      sent_id({ ...ANSWER, task_id: 'task-2' }),
+      sent_id({ ...ANSWER, parts: [data_part({ approved: false, note: 'go' })] }),
+    ])
+    expect(new Set(ids).size).toBe(4)
+  })
+
+  it.each([true, false])('sends nothing when the task holds the answer, and goes on from where it stands (streams: %s)', async (streams) => {
+    const { remote, calls } = remote_for({ polls: [{ ...asking, history: [message([], await sent_id(ANSWER))] }] }, streams)
+    expect(await send_round(remote, 'ask', ANSWER, context().ctx)).toMatchObject({ kind: 'question', text: 'Delete the old one?' })
+    expect(calls.sent).toEqual([])
+  })
+
+  it('sends nothing to a task that no longer waits for input, and polls it until it rests', async () => {
+    const done = task(STATE.TASK_STATE_COMPLETED, { artifacts: [artifact('a1', [text_part('published')])] })
+    const { remote, calls } = remote_for({ polls: [task(STATE.TASK_STATE_WORKING), done] }, false)
+    vi.useFakeTimers()
+    const sending = send_round(remote, 'ask', ANSWER, context().ctx)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await sending).toMatchObject({ kind: 'completed', task_id: 'task-1' })
+    expect(calls.sent).toEqual([])
+    expect(calls.got).toEqual(['task-1', 'task-1'])
   })
 })
 
@@ -355,7 +408,8 @@ describe('send_round: what it records', () => {
 
     const continued = context()
     const later: Outgoing = { round: 2, parts: [], task_id: 'task-1', context_id: 'ctx-1' }
-    await send_round(remote_for({ answer: task(STATE.TASK_STATE_COMPLETED) }, false).remote, 'ask', later, continued.ctx)
+    const script = { answer: task(STATE.TASK_STATE_COMPLETED), polls: [task(STATE.TASK_STATE_INPUT_REQUIRED)] }
+    await send_round(remote_for(script, false).remote, 'ask', later, continued.ctx)
     expect(continued.events).toEqual([])
 
     const bare = context()
