@@ -76,10 +76,16 @@ describe('DEFAULT_PRICING', () => {
       cache_write_per_million: 2.5,
     })
     expect(DEFAULT_PRICING['google:gemini-4-argon']).toStrictEqual({
-      input_per_million: 2.0,
-      output_per_million: 10.0,
-      cached_input_per_million: 0.1,
+      input_per_million: 4.0,
+      output_per_million: 20.0,
+      cached_input_per_million: 0.2,
     })
+  })
+
+  it('costs Gemini 4 Argon as Google bills it since the launch price ended', () => {
+    const usage = { input_tokens: 2_000_000, cached_input_tokens: 1_000_000, output_tokens: 1_000_000 }
+    const cost = compute_cost(usage, DEFAULT_PRICING['google:gemini-4-argon'], 'google')
+    expect(cost).toMatchObject({ input_usd: 4, cached_input_usd: 0.2, output_usd: 20, total_usd: 24.2 })
   })
 
   it.each(Object.entries(DEFAULT_PRICING))('%s prices input and output, with a cache read below input and a write at or above it', (_key, row) => {

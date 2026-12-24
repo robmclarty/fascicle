@@ -158,13 +158,15 @@ export const DEFAULT_PRICING: PricingTable = Object.freeze({
   // https://ai.google.dev/gemini-api/docs/pricing (last updated 2026-10-16).
   // A cached token is the context-caching rate; the hourly storage charge has
   // no field here. Text input rates, since audio costs more on some models.
-  // Gemini 4 Argon's rates hold through 2026-11-30 and double on 2026-12-01
-  // (4.00 / 20.00 / 0.20), and Gemini 3.8 Flash's hold through 2026-12-31 and
-  // double on 2027-01-01 (1.50 / 7.50 / 0.15).
+  // Gemini 3.8 Flash's rates hold through 2026-12-31 and double on 2027-01-01
+  // (1.50 / 7.50 / 0.15). Gemini 4 Argon's launch rates ended on 2026-11-30,
+  // and since 2026-12-15 Gemini Carbon answers its id at Carbon's rates, the
+  // same ones, checked 2026-12-24 against
+  // https://aistudio.google.com/docs/models/gemini-4-argon.
   'google:gemini-4-argon': {
-    input_per_million: 2.0,
-    output_per_million: 10.0,
-    cached_input_per_million: 0.1,
+    input_per_million: 4.0,
+    output_per_million: 20.0,
+    cached_input_per_million: 0.2,
   },
   'google:gemini-3.8-flash': {
     input_per_million: 0.75,
