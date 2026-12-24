@@ -196,7 +196,7 @@ const handle = await mcp_client(config, {
 | `engine` | the engine that runs the completion |
 | `model` | the model, sent to the engine as written. Required |
 | `provider` | the provider, when the engine has more than one |
-| `max_tokens` | the most output tokens one request may ask for, 4,096 when unset. A request that asks for more is answered within the cap |
+| `max_tokens` | the most output tokens one request may ask for, 4,096 when unset. A request that asks for more is answered within the cap. A cap that isn't above zero, such as the `NaN` of a variable that isn't set, makes `mcp_client` throw |
 | `on_request` | called before each completion with `{ messages, system?, max_tokens, model_preferences? }`. Required. Anything but `true` refuses the request before the engine is called |
 | `trajectory` | passed to the engine's `generate` call |
 

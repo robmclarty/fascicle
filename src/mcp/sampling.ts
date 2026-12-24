@@ -90,6 +90,12 @@ type SamplingBlock = Extract<SamplingMessage['content'], { type: string }>
  * that says how.
  */
 export function register_sampling(sdk: McpClientSdk, client: Client, config: McpSamplingConfig): void {
+  const cap = config.max_tokens
+  if (cap !== undefined && !(cap > 0)) {
+    throw new mcp_error(
+      `sampling's max_tokens must be above zero, got ${String(cap)}: check where it's read from, or leave it out for a cap of ${DEFAULT_SAMPLING_MAX_TOKENS}`,
+    )
+  }
   const handler = create_sampling_handler(config, (code, message) => new sdk.McpError(code, message))
   try {
     client.setRequestHandler(sdk.CreateMessageRequestSchema, handler)

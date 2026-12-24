@@ -209,6 +209,15 @@ describe('mcp_client sampling', () => {
     expect(raised.calls.map((c) => c.max_tokens)).toEqual([8000])
   })
 
+  it('refuses a cap that caps nothing, such as the NaN of a variable that is not set', async () => {
+    const { engine } = stub_engine()
+    for (const max_tokens of [Number('LIMIT'), 0, -1]) {
+      const err = await rejection(connect_owned({ engine, model: 'm', max_tokens }))
+      expect(err).toBeInstanceOf(mcp_error)
+      expect((err as Error).message).toContain(`sampling's max_tokens must be above zero, got ${String(max_tokens)}`)
+    }
+  })
+
   it('maps the engine\'s finish reason to stopReason, and passes on one MCP has no name for', async () => {
     const reasons: Array<GenerateResult['finish_reason']> = ['stop', 'length', 'content_filter']
     const { engine } = stub_engine(() => ({ finish_reason: reasons.shift() ?? 'stop' }))
