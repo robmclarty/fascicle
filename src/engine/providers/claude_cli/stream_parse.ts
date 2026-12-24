@@ -56,6 +56,7 @@ type CliSystemEvent = {
   subtype?: string
   session_id?: string
   model?: string
+  claude_code_version?: string
 }
 
 type CliAssistantEvent = {
@@ -83,6 +84,8 @@ type CliResultEvent = {
   is_error?: boolean
   usage?: CliUsageRaw
   result?: string
+  /** The answer that the CLI checked against `--json-schema`, when the run gave one. */
+  structured_output?: unknown
 }
 
 type CliRateLimitInfo = {
@@ -230,7 +233,8 @@ function is_system_event(raw: Record<string, unknown>): raw is CliSystemEvent {
   return (
     opt_string(raw, 'subtype') &&
     opt_string(raw, 'session_id') &&
-    opt_string(raw, 'model')
+    opt_string(raw, 'model') &&
+    opt_string(raw, 'claude_code_version')
   )
 }
 
@@ -332,6 +336,9 @@ export type ParsedStream = {
   readonly total_cost_usd?: number
   readonly duration_ms?: number
   readonly duration_api_ms?: number
+  /** The Claude Code release that the run's `init` event names. */
+  readonly cli_version?: string
+  /** The run's answer, which is the structured one, as JSON, when the CLI accepted one. */
   readonly final_text: string
   readonly final_usage: UsageTotals
   readonly turns: ReadonlyArray<TurnCollected>
@@ -349,6 +356,7 @@ type ParserState = {
   total_cost_usd?: number
   duration_ms?: number
   duration_api_ms?: number
+  cli_version?: string
   final_text: string
   final_usage: UsageTotals
   turns: TurnCollected[]
@@ -366,13 +374,15 @@ type ParserState = {
 }
 
 /**
- * Build a fresh, empty `ParserState` for one CLI invocation.
+ * Build a fresh, empty `ParserState` for one CLI invocation. Its first turn
+ * is step `first_step_index`, which is past 0 for a run that repairs an
+ * earlier one's answer.
  */
-export function create_parser_state(): ParserState {
+export function create_parser_state(first_step_index = 0): ParserState {
   return {
     buffer: '',
     last_event_type: 'none',
-    current_step_index: 0,
+    current_step_index: first_step_index,
     final_text: '',
     final_usage: { input_tokens: 0, output_tokens: 0 },
     turns: [],
@@ -590,8 +600,12 @@ async function handle_user(
  * wall-clock and API durations, and final usage, flush the last in-progress
  * turn, and emit the closing `finish` chunk.
  *
- * Falls back to `event.result` for `final_text` only when no assistant
- * text was collected during the stream.
+ * With `--json-schema` the model answers through a tool call, and the answer
+ * that the CLI accepted arrives here as `structured_output`. It becomes
+ * `final_text`, as JSON, in place of what the model wrote on the way to it.
+ * A run that failed can carry one too, and its text stays, since that's the
+ * reason it failed. Without an answer, `event.result` stands in only when no
+ * assistant text was collected during the stream.
  */
 async function handle_result(
   state: ParserState,
@@ -608,7 +622,10 @@ async function handle_result(
   const usage = map_usage(event.usage)
   state.final_usage = usage
   state.turn_usage = { ...usage }
-  if (typeof event.result === 'string' && event.result.length > 0) {
+  const answer = event.is_error === true ? undefined : (event.structured_output ?? undefined)
+  if (answer !== undefined) {
+    state.final_text = JSON.stringify(answer)
+  } else if (typeof event.result === 'string' && event.result.length > 0) {
     if (state.final_text.length === 0) state.final_text = event.result
   }
   flush_turn(state)
@@ -636,6 +653,7 @@ async function handle_event(
       if (typeof event.session_id === 'string' && state.session_id === undefined) {
         state.session_id = event.session_id
       }
+      if (typeof event.claude_code_version === 'string') state.cli_version = event.claude_code_version
       state.last_event_type = 'system'
       return
     case 'assistant':
@@ -743,6 +761,7 @@ export function snapshot(state: ParserState): ParsedStream {
     total_cost_usd?: number
     duration_ms?: number
     duration_api_ms?: number
+    cli_version?: string
     api_error?: string
   } = {
     final_text: state.final_text,
@@ -755,6 +774,7 @@ export function snapshot(state: ParserState): ParsedStream {
   if (state.total_cost_usd !== undefined) base.total_cost_usd = state.total_cost_usd
   if (state.duration_ms !== undefined) base.duration_ms = state.duration_ms
   if (state.duration_api_ms !== undefined) base.duration_api_ms = state.duration_api_ms
+  if (state.cli_version !== undefined) base.cli_version = state.cli_version
   if (state.api_error !== undefined) base.api_error = state.api_error
   return base
 }

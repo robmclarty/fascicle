@@ -46,7 +46,7 @@ import {
 import { build_sandbox_plan } from './sandbox.js'
 import { validate_sandbox_config, validate_sandbox_extra_args } from './settings.js'
 import { create_spawn_runtime } from './spawn.js'
-import { create_cli_version_gate } from './version.js'
+import { create_cli_version_gate, parse_cli_version, version_at_least } from './version.js'
 import {
   create_parser_state,
   feed_chunk,
@@ -58,6 +58,7 @@ import { build_generate_result } from './stream_result.js'
 import {
   CLI_AUTH_FAILED_ERROR,
   CLI_BINARY_DEFAULT,
+  CLI_CARRIED_TOTALS_VERSION,
   CLI_REFRESH_COMMAND,
   DEFAULT_STALL_TIMEOUT_MS,
   DEFAULT_STARTUP_TIMEOUT_MS,
@@ -348,6 +349,8 @@ type RunArgs = {
     | ((chunk: StreamChunk) => Promise<void>)
     | undefined
   readonly trajectory: GenerateOptions<unknown>['trajectory']
+  /** The step that the run's first turn is, for a repair run that follows others. */
+  readonly first_step_index?: number
 }
 
 type RunOutcome = {
@@ -395,7 +398,7 @@ async function run_cli(
       : {}),
   })
 
-  const state = create_parser_state()
+  const state = create_parser_state(args.first_step_index)
   const chunks: StreamChunk[] = []
 
   const consume = (async (): Promise<void> => {
@@ -629,13 +632,54 @@ function repair_exhausted_message(max_repairs: number): string {
 }
 
 /**
- * Validate the CLI's final text against `schema`, re-invoking the CLI with
- * a repair prompt on failure, up to `max_repairs` times.
+ * Whether a run that resumed a session counts the session's earlier cost and
+ * API time in its own. A CLI that doesn't say which version it is came
+ * before the first one that does.
+ */
+function carries_session_totals(parsed: ParsedStream): boolean {
+  const version = parse_cli_version(parsed.cli_version ?? '')
+  return version !== undefined && version_at_least(version, CLI_CARRIED_TOTALS_VERSION)
+}
+
+/**
+ * What two runs come to together, given each one's figure. When the later
+ * run `carried` the earlier one's over, its own figure is the total.
+ */
+function joined_total(
+  before: number | undefined,
+  latest: number | undefined,
+  carried: boolean,
+): number | undefined {
+  if (before === undefined || latest === undefined) return latest ?? before
+  return carried ? latest : before + latest
+}
+
+/**
+ * Join a repair run onto the runs before it, so the result holds every turn
+ * that the call took, with its tool calls and tokens, and what they all cost.
+ */
+function join_runs(before: ParsedStream, latest: ParsedStream): ParsedStream {
+  const carried = carries_session_totals(latest)
+  const total_cost_usd = joined_total(before.total_cost_usd, latest.total_cost_usd, carried)
+  const duration_api_ms = joined_total(before.duration_api_ms, latest.duration_api_ms, carried)
+  const duration_ms = joined_total(before.duration_ms, latest.duration_ms, false)
+  return {
+    ...latest,
+    turns: [...before.turns, ...latest.turns],
+    ...(total_cost_usd !== undefined ? { total_cost_usd } : {}),
+    ...(duration_api_ms !== undefined ? { duration_api_ms } : {}),
+    ...(duration_ms !== undefined ? { duration_ms } : {}),
+  }
+}
+
+/**
+ * Validate the CLI's answer against `schema`, re-invoking the CLI with a
+ * repair prompt on failure, up to `max_repairs` times.
  *
  * Each repair resumes the previous attempt's `session_id`, so a snapshot
  * without one makes validation failure terminal immediately. The returned
- * snapshot is the one the repair loop settled on; the result must be built
- * from it, not from the first attempt's.
+ * snapshot holds every attempt's turns and the last one's answer; the result
+ * must be built from it, not from the first attempt's.
  */
 async function parse_schema_with_repair<T>(
   spawn_runtime: ReturnType<typeof create_spawn_runtime>,
@@ -676,8 +720,9 @@ async function parse_schema_with_repair<T>(
       ...base_args,
       stdin_text: build_repair_prompt_text(attempt.issues),
       call_opts: { ...base_args.call_opts, session_id: repair_session_id },
+      first_step_index: parsed.turns.length,
     })
-    parsed = repair_outcome.parsed
+    parsed = join_runs(parsed, repair_outcome.parsed)
     repairs_done += 1
   }
 }

@@ -417,6 +417,32 @@ describe('result event durations', () => {
   })
 })
 
+describe('the structured answer to a call with --json-schema', () => {
+  const thinking_aloud = jline({
+    type: 'assistant',
+    message: { content: [{ type: 'text', text: 'Let me look.' }] },
+  })
+
+  it('is the final text, as JSON, in place of what the model wrote on the way to it', async () => {
+    const { parsed } = await feed([
+      jline(init_event),
+      thinking_aloud,
+      jline(result_event({ result: '{"ok":true}', structured_output: { ok: true } })),
+    ])
+    expect(parsed.final_text).toBe('{"ok":true}')
+    expect(parsed.turns[0]?.text).toBe('Let me look.')
+  })
+
+  it('leaves the text of a run that failed, since that says why', async () => {
+    const { parsed } = await feed([
+      jline(init_event),
+      thinking_aloud,
+      jline(result_event({ is_error: true, structured_output: { ok: true } })),
+    ])
+    expect(parsed.final_text).toBe('Let me look.')
+  })
+})
+
 describe('a message the CLI writes in the model\'s place', () => {
   it('carries the assistant event\'s error code into the snapshot', async () => {
     const not_logged_in = 'Not logged in · Please run /login'

@@ -51,5 +51,13 @@ export const CLI_BARE_MODE_ENV = 'CLAUDE_CODE_SIMPLE'
 export const CLAUDE_CODE_SANDBOX_MIN_VERSION: readonly [number, number, number] =
   Object.freeze([2, 1, 314] as const)
 
+/**
+ * The first Claude Code whose resumed runs count the session's earlier cost
+ * and API time in their own, as `[major, minor, patch]`. An older one starts
+ * both from zero on every run.
+ */
+export const CLI_CARRIED_TOTALS_VERSION: readonly [number, number, number] =
+  Object.freeze([2, 1, 277] as const)
+
 export const DEFAULT_SETTING_SOURCES: ReadonlyArray<'user' | 'project' | 'local'> =
   Object.freeze(['project', 'local'])

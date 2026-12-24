@@ -202,9 +202,9 @@ That covers `web_fetch` and `web_search` from [`fascicle/web`](./web.md) too. Th
 
 ## Schema-Constrained Output
 
-Pass any Standard Schema (zod, ArkType, Valibot, ...) as `schema` to `generate({ schema })` and the adapter compiles it to JSON Schema, forwards `--json-schema`, and parses the final CLI text against the schema.
+Pass any Standard Schema (zod, ArkType, Valibot, ...) as `schema` to `generate({ schema })` and the adapter compiles it to JSON Schema and forwards it as `--json-schema`. The model then answers through a tool of the CLI's own, `StructuredOutput`, which shows up in `tool_calls`, and the CLI checks the answer before it accepts one. The adapter parses the accepted answer against your schema, whatever else the model wrote on the way to it. When you pass the schema as text in `output_json_schema` instead, `content` is the accepted answer as JSON text.
 
-If the CLI returns text that fails schema validation, the adapter makes one repair attempt. It resumes the same session, using the `session_id` that it captured from the first response, and sends a repair prompt. The second failure throws `schema_validation_error` with the schema issues and raw text.
+If the answer fails your schema, or the run ends without one, the adapter makes one repair attempt. It resumes the same session, using the `session_id` that it captured from the first response, and sends a repair prompt. The result then covers both runs, with the steps, tool calls, and tokens of each and the cost of the two together. The second failure throws `schema_validation_error` with the schema issues and raw text.
 
 ## Streaming
 
