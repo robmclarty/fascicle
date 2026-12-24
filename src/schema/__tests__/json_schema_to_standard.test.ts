@@ -218,6 +218,17 @@ describe('json_schema_to_standard validation', () => {
     expect(await accepts({ type: 'integer' }, Number.NaN)).toBe(false)
   })
 
+  it('takes an argument that every object inherits for missing until it is passed', async () => {
+    const properties = { constructor: { type: 'string' }, toString: { type: 'string' } }
+    expect(await issues({ type: 'object', properties }, {})).toBeUndefined()
+    expect(await issues({ type: 'object', properties, required: ['constructor'] }, {})).toEqual([
+      { message: 'required', path: ['constructor'] },
+    ])
+    expect(await issues({ type: 'object', properties }, { constructor: 7 })).toEqual([
+      { message: 'expected string, received number', path: ['constructor'] },
+    ])
+  })
+
   it('does not enforce a required name that has no declared property', async () => {
     // Nothing exists to check it against, and rejecting an arg the server
     // would accept is the one failure mode this bridge must not have.

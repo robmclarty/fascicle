@@ -285,7 +285,8 @@ function check_object(
   const required = schema['required']
   const issues: SchemaIssue[] = []
   for (const [key, property] of Object.entries(properties)) {
-    const child = value[key]
+    // Every object inherits a `constructor` and a `toString`, which nobody passed.
+    const child = Object.hasOwn(value, key) ? value[key] : undefined
     if (child === undefined) {
       if (Array.isArray(required) && required.includes(key)) {
         issues.push(issue('required', [...path, key]))
