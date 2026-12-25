@@ -119,7 +119,7 @@ async function run(
   const bodies: string[] = []
   const answer_next = async (_url: unknown, init?: RequestInit): Promise<Response> => {
     const reply = replies[bodies.length]
-    bodies.push(String(init?.body))
+    bodies.push(typeof init?.body === 'string' ? init.body : '')
     if (reply === undefined) throw new Error('no reply left')
     return reply
   }

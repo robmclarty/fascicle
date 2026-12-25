@@ -49,8 +49,8 @@ async function connect_publisher(): Promise<Publisher> {
 }
 
 /** An async callback as `subscribe` types it, which says nothing of a promise. */
-function listener(run: (uri: string) => Promise<void>): (uri: string) => void {
-  return run as (uri: string) => void
+function listener(run: (uri: string) => unknown): (uri: string) => void {
+  return run
 }
 
 describe('a subscriber that returns a promise', () => {

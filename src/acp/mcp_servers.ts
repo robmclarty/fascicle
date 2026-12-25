@@ -118,8 +118,8 @@ function warn(message: string): void {
 /**
  * A list of names and values as the record a transport takes.
  */
-function record_of(entries: ReadonlyArray<{ readonly name: string; readonly value: string }>): Record<string, string> {
-  return Object.fromEntries(entries.map(({ name, value }) => [name, value]))
+function record_of(pairs: ReadonlyArray<{ readonly name: string; readonly value: string }>): Record<string, string> {
+  return Object.fromEntries(pairs.map(({ name, value }) => [name, value]))
 }
 
 /**

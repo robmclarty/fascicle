@@ -6,8 +6,9 @@
 
 import { inspect } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { TrajectoryLogger } from '#core'
 import { create_engine } from '../../create_engine.js'
-import type { ProviderInit, TrajectoryLogger } from '../../types.js'
+import type { ProviderInit } from '../../types.js'
 
 const WRAPPED = 'sk-first-half\nsecond-half'
 

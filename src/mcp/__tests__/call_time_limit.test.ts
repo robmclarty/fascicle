@@ -29,7 +29,8 @@ function slow_server(ms: number, report_ms?: number): { server: McpServer; finis
   const finished: string[] = []
   const server = new McpServer({ name: 'slow', version: '0.0.0' })
   server.registerTool('deploy', { description: 'Takes its time.' }, async (extra) => {
-    const token = extra._meta?.progressToken
+    const { _meta: meta } = extra
+    const token = meta?.progressToken
     const pause = report_ms ?? ms
     for (let passed = pause; passed <= ms; passed += pause) {
       await new Promise((resolve) => {
@@ -78,7 +79,7 @@ async function over_stdio(server: McpServer): Promise<McpClientHandle> {
  */
 const lost_reply: McpFetch = async (_url, init) => {
   if (init?.method !== 'POST') return new Response(null, { status: 405 })
-  const message = JSON.parse(String(init.body)) as {
+  const message = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
     id?: number
     method: string
     params?: { protocolVersion?: string }

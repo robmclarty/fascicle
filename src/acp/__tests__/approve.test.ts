@@ -148,12 +148,12 @@ async function wire_run(
   return { session_id: session.sessionId, asked, updates, stop_reason, requests }
 }
 
-/** The id of the card the client was sent for raw call `raw` of model call `step`. */
-function card_id(updates: ReadonlyArray<SessionUpdate>, raw: string, step = 'coder'): string {
+/** The id of the card the client was sent for raw call `raw` of model call `caller`. */
+function card_id(updates: ReadonlyArray<SessionUpdate>, raw: string, caller = 'coder'): string {
   for (const update of updates) {
-    if (update.sessionUpdate === 'tool_call' && update.toolCallId.endsWith(`:${step}:1:${raw}`)) return update.toolCallId
+    if (update.sessionUpdate === 'tool_call' && update.toolCallId.endsWith(`:${caller}:1:${raw}`)) return update.toolCallId
   }
-  throw new Error(`no card was opened for ${step}'s call ${raw}`)
+  throw new Error(`no card was opened for ${caller}'s call ${raw}`)
 }
 
 /** What the model read back for raw call `raw`, from the last request it was sent. */
