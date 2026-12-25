@@ -512,13 +512,23 @@ async function save(
       inbox: edit(stored.inbox),
     }
     sent = saved.revision
-    try {
-      if (await scope.set_if(RECORD, saved, read.version)) return saved
-    } catch (err) {
-      const landed = await landed_write(scope, saved)
-      if (landed === undefined) throw err
-      return landed
-    }
+    const written = await write_over(scope, saved, read.version)
+    if (written !== undefined) return written
+  }
+}
+
+/**
+ * Write `saved` over the version it was built on, and resolve the record as
+ * written, or `undefined` when another write came first. The store's error is
+ * thrown only when the stored record doesn't show that the write is in.
+ */
+async function write_over(scope: RunScope, saved: RunRecord, version: string): Promise<RunRecord | undefined> {
+  try {
+    return (await scope.set_if(RECORD, saved, version)) ? saved : undefined
+  } catch (err) {
+    const landed = await landed_write(scope, saved)
+    if (landed === undefined) throw err
+    return landed
   }
 }
 
