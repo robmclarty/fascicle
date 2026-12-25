@@ -155,7 +155,9 @@ Five providers need no extra package on their native transport. They're
 `openrouter`, `anthropic`, and `openai`, each with an `api_key`, and `ollama`
 and `lmstudio`, each with a `base_url`, usually `http://localhost:11434` and
 `http://localhost:1234/v1`. All of them but `openai` run on native by default,
-and `openai` takes `transport: 'native'` to get there.
+and `openai` takes `transport: 'native'` to get there. Any other server that
+speaks OpenAI's Chat Completions gets a name of its own, with a `base_url` under
+that name and `custom_providers: { box: openai_compatible({ name: 'box' }) }`.
 
 ## Rules That Bite
 

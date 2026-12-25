@@ -65,6 +65,7 @@ export type {
   GenerateTiming,
   Message,
   NativeProviderAdapter,
+  OpenAICompatibleConfig,
   PrepareStepContext,
   PrepareStepHook,
   PrepareStepResult,
@@ -101,6 +102,7 @@ export {
   captured_turns,
   claude_cli_reported,
   default_normalize_usage,
+  openai_compatible,
   replay_turn,
   throughput,
 } from '#engine'

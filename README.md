@@ -106,7 +106,7 @@ The engine doesn't depend on any one vendor's SDK. Each provider plugs in throug
 | `native` | sends plain HTTP with no AI SDK in the path and nothing to install, for `anthropic` (the Messages API), `openai`, `openrouter`, and `lmstudio` (one shared Chat Completions core), and `ollama` (its own `/api/chat`), and it's the default for all of them but `openai` | you want the fewest packages, or you're running a local model |
 | `claude_cli` | runs the Claude Code CLI as a child process and hands it the whole call | you want to use the Claude subscription that Claude Code is logged in to, or Claude Code's own tools |
 
-The first two kinds share the engine's tool loop, its retries, and its schema repair, and the third leaves all of that to Claude Code. Every kind returns the same result shape, with usage, cost, and trajectory events. `custom_providers` registers an adapter of your own, of any kind, without a change to Fascicle. [docs/providers.md](./docs/providers.md) has the details for each provider.
+The first two kinds share the engine's tool loop, its retries, and its schema repair, and the third leaves all of that to Claude Code. Every kind returns the same result shape, with usage, cost, and trajectory events. `custom_providers` registers an adapter of your own, of any kind, without a change to Fascicle, and `openai_compatible` makes one for any server that speaks OpenAI's Chat Completions, such as vLLM or a gateway. [docs/providers.md](./docs/providers.md) has the details for each provider.
 
 **Adapters injected per run.** Trajectory loggers and checkpoint stores ship under the `fascicle/adapters` subpath:
 

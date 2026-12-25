@@ -5,7 +5,8 @@
  * every public type and typed error, plus the provider-authoring surface
  * (`ProviderFactory`, the adapter union, the neutral turn types
  * `TurnRequest`/`TurnResult`, and `default_normalize_usage`) for
- * `custom_providers`, `claude_cli_reported` for reading the claude CLI's
+ * `custom_providers`, `openai_compatible` for a Chat Completions server under
+ * its own name, `claude_cli_reported` for reading the claude CLI's
  * `provider_reported` entry, and `captured_turns`/`replay_turn` for reading
  * and resending captured turns. Built-in adapters and internal orchestration
  * helpers are not re-exported.
@@ -71,6 +72,9 @@ export type {
 } from './providers/types.js'
 
 export { default_normalize_usage } from './providers/types.js'
+
+export { openai_compatible } from './providers/openai_compatible.js'
+export type { OpenAICompatibleConfig } from './providers/openai_compatible.js'
 
 export { throughput } from './throughput.js'
 export type { Throughput } from './throughput.js'

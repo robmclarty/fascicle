@@ -216,6 +216,12 @@ trajectory writes it. See
 | `engine.with_providers(providers, custom_providers?)` | derive a new engine with added/overridden providers; this engine is untouched, the derived one disposes independently |
 | `engine.dispose()` | terminal and idempotent; aborts in-flight `claude_cli` subprocesses |
 
+`openai_compatible(config)` makes a `ProviderFactory` for a server that speaks
+OpenAI's Chat Completions, to register under `custom_providers` by a name of its
+own. `config` takes `name`, and optionally `base_url`, `structured_output`, and
+`tool_call_repair_attempts`. See
+[providers.md](./providers.md#openai-compatible-servers-the-compat-recipe).
+
 ### `generate` Options (Highlights)
 
 `model` and `provider` are the only routing inputs, where `model` is an opaque id sent
@@ -964,4 +970,5 @@ The provider-authoring types (`ProviderAdapter`, `ProviderFactory`,
 `AiSdkProviderAdapter`, `NativeProviderAdapter`, `ExternalAgentAdapter`,
 `ProviderCapability`, `ProviderTransport`, `TurnRequest`, `TurnResult`) and
 the `default_normalize_usage` helper are covered in
-[configuration.md](./configuration.md#custom-providers).
+[configuration.md](./configuration.md#custom-providers). `OpenAICompatibleConfig`
+is what `openai_compatible` takes.

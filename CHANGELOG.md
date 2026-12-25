@@ -5,6 +5,7 @@
 ### Added
 
 - **You can set how long an MCP tool may be silent.** `mcp_client` takes [`silence_limit_ms`](./docs/mcp.md#options), the time that a call can go with neither an answer nor a progress message before it's given up. It was fixed at thirty minutes for a stdio server and five for the others, so one browser step that hung could use up an agent's whole run. Those two are still the defaults.
+- **A server that speaks OpenAI's Chat Completions can have a name of its own.** Until now it had to pass for `openai`, which insists on a key and expects token counts in every answer, or for `lmstudio`, which can't turn a model's thinking off. Register it with [`openai_compatible({ name })`](./docs/providers.md#openai-compatible-servers-the-compat-recipe) under `custom_providers`. Its name goes on costs, events, and errors, the key is optional, and one engine can hold several.
 
 ### Fixed
 

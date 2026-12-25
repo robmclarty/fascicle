@@ -57,8 +57,9 @@ about each:
   implementation underneath a provider without changing the pricing key, the
   usage fields, the effort mapping, or a line of your flow. And because the
   native OpenAI-compatible core is dialect-parameterized, any gateway that
-  speaks Chat Completions (vLLM, LiteLLM, Ollama's `/v1`) is reachable by
-  pointing `base_url` at it, with no new adapter and no peer to install.
+  speaks Chat Completions (vLLM, LiteLLM, Ollama's `/v1`) is reachable under a
+  name of its own through `openai_compatible`, with no adapter to write and no
+  peer to install.
   Crucially, local models are first-class. Tool-call *salvage* recovers a tool
   call that a model emitted as plain prose with zero structured calls, which is
   the dominant failure mode of quantized local models and the thing that makes

@@ -105,39 +105,50 @@ Two things change on the wire as well. OpenRouter's explicit `cache: '5m'` or `'
 
 ## OpenAI-Compatible Servers (the Compat Recipe)
 
-You reach any server that speaks the OpenAI Chat Completions wire by pointing the `openai` provider's `base_url` at it and running `transport: 'native'`, with no new adapter and no peer to install. This is the supported path for Ollama's built-in `/v1` compatibility endpoint:
+Any server that speaks the OpenAI Chat Completions wire can be a provider of your engine, with no adapter to write and no peer to install. `openai_compatible` registers it under a name of its own:
 
 ```ts
+import { create_engine, openai_compatible } from 'fascicle';
+
 const engine = create_engine({
   providers: {
-    openai: {
-      api_key: 'ollama',                          // any non-empty string; Ollama ignores it
-      base_url: 'http://localhost:11434/v1',      // Ollama's OpenAI-compatible endpoint
-      transport: 'native',
+    gateway: {
+      base_url: 'http://localhost:8000/v1',        // vLLM, LiteLLM, or any other gateway
+      api_key: process.env.GATEWAY_API_KEY ?? '',  // leave it out for a server that asks for none
     },
   },
+  custom_providers: { gateway: openai_compatible({ name: 'gateway' }) },
 });
 
 await engine.generate({
-  provider: 'openai',
-  model: 'llama3.2:3b',                           // the exact tag you pulled
+  provider: 'gateway',
+  model: 'qwen3:8b',                               // the server's own id for the model
   prompt: 'write a haiku',
 });
 ```
 
-The same recipe reaches vLLM, LiteLLM, or any other OpenAI-compatible gateway, and all you swap is the `base_url`. It rides the shared OpenAI-compatible core: the openai dialect's Bearer auth (hence the placeholder key), the streaming aggregator, and the usage math, all identical to the hosted `openai` transport. Ollama's compat endpoint reports token usage, so usage accounting works out of the box. A cost is another matter, because the call runs under the `openai` name, which isn't free the way `ollama` is, so it records `pricing_missing` until you add an `openai:<tag>` row to the engine's pricing table. For local backends that report approximate or no usage, the `lmstudio` provider (tolerant usage, no auth) is the better fit.
+Give the function the name that you register the server under. That name goes on the call's cost, its trajectory events, and its errors, and it's the key that `provider_options` are read from. An engine can hold several servers, each with a name.
 
-A thinking model behind the recipe streams what it thinks. Ollama's `/v1` endpoint sends it as a `reasoning` string beside `content` in each delta, and the core passes each one to `on_chunk` as a `reasoning` chunk, ahead of the text. The text isn't kept on the turn, since the server takes none of it back.
+| Setting | What it's for |
+| --- | --- |
+| `name` | the name that you register the server under |
+| `base_url` | the address, when `providers.<name>` gives none (that entry is `{}` then, since the engine builds only what's in `providers`) |
+| `structured_output` | set it to `true` for a server that can hold an answer to a JSON schema (Ollama, LM Studio, and vLLM can), and a call with a schema and no tools sends it as `response_format` |
+| `tool_call_repair_attempts` | how many turns may have a [tool call read out of the text](./configuration.md#local-runtime-tool-reliability), which is worth having in front of a small local model |
 
-Tool-call salvage is off under the `openai` name, where it's on by default under `ollama` and `lmstudio`. Set [`tool_call_repair_attempts`](./configuration.md#local-runtime-tool-reliability) yourself when the server behind the recipe is a local runtime.
+The server gets `max_tokens` as its token limit and every effort level as `reasoning_effort`, `none` among them. It may leave the token counts out of its answer, and they then read as 0. A model on it has no pricing row, so each call records `pricing_missing` until you add one for `<name>:<model>`, with zeros in it if the machine is yours.
+
+A thinking model behind such a server streams what it thinks. Ollama's `/v1` endpoint sends it as a `reasoning` string beside `content` in each delta, and the core passes each one to `on_chunk` as a `reasoning` chunk, ahead of the text. The text isn't kept on the turn, since the server takes none of it back.
+
+You can also point the `openai` provider at such a server, with its `base_url` and `transport: 'native'`. It then takes the server for OpenAI. It needs a key that isn't empty, sends the token limit as `max_completion_tokens`, fails a turn that comes back without token counts, and leaves tool-call salvage off.
 
 ![A foreman reading a scribbled tool call](./images/salvage-foreman.svg)
 
-*Tool-call salvage reads a call the model wrote into its text and files it properly, with three tries by default on `ollama` and `lmstudio` and none under the `openai` name.*
+*Tool-call salvage reads a call the model wrote into its text and files it properly, with three tries by default on `ollama` and `lmstudio` and none anywhere else until you ask for it.*
 
 ## `fetch`: Reading a Response's Headers
 
-The `anthropic`, `openai`, `openrouter`, `ollama`, and `lmstudio` providers take an optional `fetch`, and use it for every request in place of the global one. Wrap the global to read what a server put in a response header, such as where a gateway placed the request:
+The `anthropic`, `openai`, `openrouter`, `ollama`, and `lmstudio` providers take an optional `fetch`, and so does a server that you register with `openai_compatible`. They use it for every request in place of the global one. Wrap the global to read what a server put in a response header, such as where a gateway placed the request:
 
 ```ts
 const engine = create_engine({
@@ -905,6 +916,8 @@ The default table has rows for the current Claude, OpenAI, and Gemini models at 
 On a request that used your own provider key (BYOK), OpenRouter's `cost` is only its fee, and the provider's charge arrives beside it as `cost_details.upstream_inference_cost`. The step's cost adds the two, since a budget means what the request cost you, and an upstream cost of `null` counts as nothing. `provider_reported.openrouter` keeps `cost`, `is_byok`, and `cost_details` as OpenRouter sent them, if you want the raw figures. The `ai_sdk` transport's `openrouter` reads no reported cost, so it still needs a pricing row like any other provider.
 
 ## Writing Your Own
+
+For a server that speaks OpenAI's Chat Completions there's nothing to write, because `openai_compatible` makes [the factory](#openai-compatible-servers-the-compat-recipe).
 
 A custom provider is a `ProviderFactory`, a synchronous function that takes the init object from `providers` and returns an adapter of any kind. Register it under `custom_providers` at construction; no fork or upstream change is needed, and a private provider lives entirely in your own repo. The registration mechanics (custom-first resolution, shadow-throws, construction-time only) are documented in [configuration.md](./configuration.md#custom-providers).
 
