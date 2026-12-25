@@ -681,13 +681,14 @@ function build_ai_sdk_invoke(cfg: AiSdkInvokeConfig): InvokeOnce {
  * Build the native-transport InvokeOnce: maps the loop's InvokeOnceArgs to a
  * TurnRequest and calls adapter.invoke_turn inside the same retry_turn
  * wrapper as the ai_sdk path. Every turn asks for a stream when the adapter
- * supports streaming, whether or not a consumer is attached, so a long turn's
- * headers arrive before fetch's 300-second limit, and the adapter gets a
- * `dispatch_chunk` that stamps the first chunk of each attempt and hands
- * every chunk to the shared dispatcher, which passes it on only to a
- * consumer. The adapter sees a child abort signal so a throwing on_chunk
- * consumer cancels the in-flight request, which is what lets run_tool_loop
- * treat both transports identically.
+ * supports streaming, whether or not a consumer is attached, so a turn that
+ * generates for longer than fetch's 300-second limit on silence outlives it,
+ * and the adapter gets a `dispatch_chunk` that stamps the first chunk of each
+ * attempt and hands every chunk to the shared dispatcher, which passes it on
+ * only to a consumer. The adapter sees a child abort signal so a throwing
+ * on_chunk consumer cancels the in-flight request, which is what lets
+ * run_tool_loop treat both transports identically. It's told the turn's time
+ * limit too, for a server that's silent past that limit of fetch's.
  */
 function build_native_invoke(cfg: NativeInvokeConfig): InvokeOnce {
   const classify = classify_native_error(cfg.provider, cfg.adapter.classify_error)
@@ -739,6 +740,7 @@ function build_native_invoke(cfg: NativeInvokeConfig): InvokeOnce {
         ...(cfg.top_p !== undefined ? { top_p: cfg.top_p } : {}),
         ...(streams ? { dispatch_chunk } : {}),
         ...(args.on_wire !== undefined ? { on_wire: args.on_wire } : {}),
+        ...(cfg.turn_timeout_ms !== undefined ? { turn_timeout_ms: cfg.turn_timeout_ms } : {}),
       }
       try {
         return await cfg.adapter.invoke_turn(req)

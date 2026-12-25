@@ -483,6 +483,13 @@ export type TurnRequest = {
    * serializes the body, once per attempt, and never with a header.
    */
   readonly on_wire?: (wire: { readonly url: string; readonly body: Record<string, unknown> }) => void
+  /**
+   * The turn's time limit, when the call or the engine's defaults set one.
+   * The engine keeps it through `abort`, so an adapter reads it only to give
+   * its transport as long. Node's `fetch` gives up on a server that's silent
+   * for 300 seconds, whatever the turn is allowed.
+   */
+  readonly turn_timeout_ms?: number
 }
 
 /**
@@ -530,8 +537,10 @@ export type GenerateOptions<t = string> = {
    * Per-turn wall-clock budget in milliseconds. When set, the engine composes
    * a timeout signal with `abort` around every turn; an expiry throws a
    * retryable timeout, unless a chunk has already reached `on_chunk`, in which
-   * case it becomes a non-retryable stream interruption. undefined (the
-   * default) leaves turns unbounded. Must be > 0.
+   * case it becomes a non-retryable stream interruption. Above 300,000 it
+   * also gives a native transport that long to wait for a server that sends
+   * nothing. undefined (the default) sets no budget, and leaves the 300
+   * seconds of silence that Node's `fetch` allows. Must be > 0.
    */
   turn_timeout_ms?: number
   abort?: AbortSignal

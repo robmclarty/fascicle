@@ -218,6 +218,53 @@ describe('unreachable_message', () => {
   })
 })
 
+describe('a server that was silent for as long as fetch waits', () => {
+  /** What fetch, or the read of a body, throws when undici's timer runs out. */
+  function silent(message: string, code: string): TypeError {
+    return new TypeError(message, { cause: Object.assign(new Error('timed out'), { code }) })
+  }
+
+  /** The error of one turn on Ollama whose request `send` answers. */
+  async function failure_of(send: typeof fetch): Promise<unknown> {
+    const engine = create_engine({
+      providers: { ollama: { base_url: 'http://localhost:11434', transport: 'native', fetch: send } },
+      defaults: { provider: 'ollama', model: 'm' },
+    })
+    const retry = { max_attempts: 1, initial_delay_ms: 0, max_delay_ms: 0, retry_on: [] }
+    return engine.generate({ prompt: 'hi', retry }).then(
+      () => undefined,
+      (err: unknown) => err,
+    )
+  }
+
+  const advice = 'which is 300 seconds unless the app changed it: if the model is only slow, set turn_timeout_ms above 300000 and the turn waits that long'
+
+  it('names the option that gives a slow model longer, and stays a network failure', async () => {
+    const err = await failure_of(async () => {
+      throw silent('fetch failed', 'UND_ERR_HEADERS_TIMEOUT')
+    })
+    expect(err).toMatchObject({
+      kind: 'network',
+      message: `ollama sent nothing for as long as fetch waits (UND_ERR_HEADERS_TIMEOUT), ${advice}`,
+    })
+  })
+
+  it('says the same when the silence came after the first part of the answer', async () => {
+    const err = await failure_of(async () => {
+      const body = new ReadableStream({
+        pull(controller) {
+          controller.error(silent('terminated', 'UND_ERR_BODY_TIMEOUT'))
+        },
+      })
+      return new Response(body, { headers: { 'content-type': 'application/x-ndjson' } })
+    })
+    expect(err).toMatchObject({
+      kind: 'network',
+      message: `ollama sent nothing for as long as fetch waits (UND_ERR_BODY_TIMEOUT), ${advice}`,
+    })
+  })
+})
+
 describe('protocol_error', () => {
   it('says what was wrong and to check base_url, with the other fix when there is one', () => {
     const err = protocol_error('openai', 'response has no choices')

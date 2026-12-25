@@ -348,7 +348,7 @@ The rules:
 - Abort interrupts backoff waits and throws `aborted_error`.
 - **With `on_chunk`:** a turn doesn't retry once a chunk has reached your callback, since a retry would hand you output that you already have. The orchestrator enforces that boundary, and the turn fails with a `provider_error` whose message opens `stream interrupted` and ends by saying that it wasn't retried because `on_chunk` had already received output, so the whole call is yours to retry. When the server itself reported the failure in its stream, the native transports keep its words on the error as `.provider_message`, with nothing of the engine's around them, so you can show them as they are. The error that the adapter threw is the `.cause`.
 - **Without `on_chunk`:** nothing reached you, so a turn that fails partway through its stream retries like any other failure, and a stream that ends before its closing event counts as a network failure.
-- Every `ai_sdk` and native turn asks for a stream, whether or not you pass `on_chunk` (a native one when its adapter supports streaming). Node's `fetch` gives up on a response whose headers take more than 300 seconds, and a turn that streams sends its headers at once, so a long turn outlives that limit. undici still allows 300 seconds of silence between chunks, which a model that's generating doesn't come near.
+- Every `ai_sdk` and native turn asks for a stream, whether or not you pass `on_chunk` (a native one when its adapter supports streaming). Node's `fetch` gives up on a server that sends nothing for 300 seconds, and a turn that streams keeps sending, so a long answer outlives that limit. A slow model can still run into it before its first word. See [Waiting Longer Than Five Minutes](#waiting-longer-than-five-minutes).
 - Exhaustion throws `rate_limit_error` (for 429s) or `provider_error` (for 5xx / network). Both carry `.status`, `.attempts`, and `.cause`, which is the error that the last attempt threw, and `provider_error` carries the response `.body` and `.cause_kind` as well. The message says what the retry did, then the status, then what the provider said, as in `provider_5xx after 4 attempts (status 503): Service Unavailable`. On the `ai_sdk` transport `.cause` is the SDK's `APICallError`, which holds the request it sent, so scrub it before you log it whole.
 - A failure whose kind `retry_on` leaves out throws the same typed error after one attempt. Its message says so and ends with the kind to add, as in `provider_5xx left out of retry_on (status 503): Service Unavailable: add 'provider_5xx' to retry.retry_on to retry it`. Two failures arrive as errors of their own and are rethrown as they are, without that ending. One is `turn_timeout_error`, and the other is a native transport's connection failure, whose message opens `<provider> native: network failure`. When you see either with a narrowed `retry_on`, the kind to add is `'timeout'` or `'network'`.
 - A status that a retry won't fix, any 4xx but a 429, throws at once on either transport. A 401 throws `provider_auth_error`, and the rest throw `provider_error` with `.status` and `.body`. The message says what to check where the status tells it, such as the key for a 401 or the model id and `base_url` for a 404, and on the `ai_sdk` transport `.cause` is the SDK's `APICallError` here too.
@@ -373,7 +373,24 @@ await engine.generate({
 - **Scope is one turn, not the whole call.** A multi-step tool loop resets the budget for each turn; the option bounds any single model round-trip, not the aggregate run. Wrap the whole call in your own `AbortSignal` (or the `timeout` composer) if you need a call-level ceiling.
 - **Expiry is a typed, retryable timeout.** Unless a chunk has reached your `on_chunk`, expiry throws `turn_timeout_error`, which the shared classifier treats as retryable, so the retry policy re-attempts it exactly like a 5xx. A `retry_on` that leaves out `'timeout'` lets it reach you as it is, so catch it by class, and a call whose every attempt timed out fails with a `provider_error`. Either way the message names `turn_timeout_ms` as the option to raise, on the call or in the engine's `defaults`, when the model needs longer.
 - **Expiry after your `on_chunk` saw a chunk doesn't retry.** Once a chunk has reached a consumer, a timeout becomes a non-retryable stream interruption, matching the same first-chunk boundary that the retry policy enforces. With no consumer, a turn that times out partway through its stream retries.
-- **Must be `> 0`.** `undefined` (the default) leaves turns unbounded; `defaults.turn_timeout_ms` sets the baseline and the per-call value wins via nullish coalesce.
+- **Must be `> 0`.** `undefined` (the default) sets no budget; `defaults.turn_timeout_ms` sets the baseline and the per-call value wins via nullish coalesce.
+
+### Waiting Longer Than Five Minutes
+
+Node's `fetch` gives up on a server that sends nothing for 300 seconds, and it has no option for that. A cloud provider hardly ever comes near it. A model on your own machine can, because Ollama sends nothing while it reads the prompt, and nothing while the model writes a tool call. So a long session on a small machine can fail with `UND_ERR_HEADERS_TIMEOUT`, and then fail the same way on every retry.
+
+Give the turn a budget above 300,000 and it waits that long:
+
+```ts
+const engine = create_engine({
+  providers: { ollama: { base_url: 'http://localhost:11434' } },
+  defaults: { turn_timeout_ms: 30 * 60_000 },   // half an hour to read and to answer
+});
+```
+
+A native turn with such a budget goes over Node's `http` module instead of `fetch`, which waits for a silent server until the budget or your own `abort` ends the turn. The budget is for the whole turn, so leave room for the answer as well as for the reading. A connection still has ten seconds to open, as it has with `fetch`, so a turn on a machine that's switched off still fails soon. A redirect is followed when it stays on the same host and port, or when it goes from `http` to `https` and both use their usual port, so your key goes nowhere else.
+
+A `fetch` that you gave the provider is still used, and so is one that you put in the place of the global after Fascicle was loaded. One that was there before passes for Node's own, so give that one to the provider. A dispatcher that you set through the `undici` package isn't used, because only `fetch` reads it. If you need yours, for a proxy say, pass `fetch: (input, init) => fetch(input, init)` to the provider. On the `ai_sdk` transport the 300 seconds stay.
 
 ## Reshaping Each Turn: `prepare_step`
 

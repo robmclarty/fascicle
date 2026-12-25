@@ -172,6 +172,23 @@ instead, since the request reached the server. Releases through 0.17.4 say
 only `ollama native: network failure: fetch failed` on the native transport,
 and `fetch failed` on the `ai_sdk` one, without a retry.
 
+## `UND_ERR_HEADERS_TIMEOUT`: The Server Was Silent for Five Minutes
+
+The server took the request and then sent nothing for 300 seconds, which is
+where Node's `fetch` gives up:
+
+```text
+provider_error: network after 4 attempts: ollama sent nothing for as long as fetch waits (UND_ERR_HEADERS_TIMEOUT), which is 300 seconds unless the app changed it: if the model is only slow, set turn_timeout_ms above 300000 and the turn waits that long
+```
+
+With a local model it's usually a long prompt on a slow machine, and every retry
+can end the same way. Set `turn_timeout_ms` to more than five minutes and the
+turn waits for all of it (see
+[Waiting Longer Than Five Minutes](./configuration.md#waiting-longer-than-five-minutes)).
+`UND_ERR_BODY_TIMEOUT` is the same silence later in the answer, such as the one
+that Ollama leaves while a model writes a tool call. The option changes nothing
+on the `ai_sdk` transport, so move the provider to `native` first.
+
 ## `provider_capability_error`: The Model Refused an Image
 
 You sent an image part and the call failed on its first attempt with a message like this one:

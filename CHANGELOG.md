@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A turn waits as long as `turn_timeout_ms` says.** Node's `fetch` gives up on a server that sends nothing for 300 seconds, whatever budget the turn has. Ollama sends nothing while it reads a prompt or while the model writes a tool call, so a slow local model failed with `UND_ERR_HEADERS_TIMEOUT` and failed again on every retry. A native turn with a budget [above five minutes](./docs/configuration.md#waiting-longer-than-five-minutes) now waits for all of it, and a turn without one gets an error that names the option. A native adapter of your own finds the budget on its request as `turn_timeout_ms`.
+
 ## v0.23.1 — 2026-12-22
 
 Everything in v0.22.1 and v0.23.0 ships here for the first time: both were tagged but never reached npm, because their publish runs failed on the gate described below. Upgrading from v0.22.0 picks up all three sections, so follow the [format 3 migration](./docs/durable-runs.md#upgrading-the-run-store) before you start new workers over existing runs.

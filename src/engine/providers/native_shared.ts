@@ -22,6 +22,7 @@ import type {
   UserContentPart,
 } from '../types.js'
 import { engine_config_error, provider_auth_error, provider_error } from '../errors.js'
+import { FETCH_SILENCE_LIMIT_MS, turn_fetch } from './turn_fetch.js'
 
 type ImagePart = Extract<UserContentPart, { type: 'image' }>
 
@@ -306,6 +307,15 @@ function error_code(value: unknown): string | undefined {
 }
 
 /**
+ * The system error code of a transport failure: the error's own, or else its
+ * `cause`'s, which is where `fetch` puts undici's.
+ */
+function failure_code(err: unknown): string | undefined {
+  const cause: unknown = err !== null && typeof err === 'object' ? Reflect.get(err, 'cause') : undefined
+  return error_code(err) ?? error_code(cause)
+}
+
+/**
  * A transport failure's own message, followed by the system error code that
  * the error or its `cause` carries when the message doesn't already name it,
  * as in `fetch failed (ECONNREFUSED)`. Undici's `fetch failed` alone doesn't
@@ -315,8 +325,7 @@ function error_code(value: unknown): string | undefined {
  */
 export function network_detail(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err)
-  const cause: unknown = err !== null && typeof err === 'object' ? Reflect.get(err, 'cause') : undefined
-  const code = error_code(err) ?? error_code(cause)
+  const code = failure_code(err)
   if (message.length === 0) return code ?? '(no detail)'
   return code === undefined || message.includes(code) ? message : `${message} (${code})`
 }
@@ -359,17 +368,32 @@ function dropped_message(provider: string, detail: string): string {
 }
 
 /**
+ * The message for a server that was reached and then sent nothing until
+ * `fetch` gave up on it. Nothing is wrong with the address or the connection,
+ * so it names the option that gives a slow model longer.
+ */
+function silent_message(provider: string, code: string): string {
+  return `${provider} sent nothing for as long as fetch waits (${code}), which is ${FETCH_SILENCE_LIMIT_MS / 1000} seconds unless the app changed it: if the model is only slow, set turn_timeout_ms above ${FETCH_SILENCE_LIMIT_MS} and the turn waits that long`
+}
+
+/**
  * A user abort surfaces as the fetch/reader AbortError; retry_turn converts
  * it via its own signal check, so it is rethrown untouched. Everything else
  * is a transport failure wrapped as a network_failure, whose message `message`
- * builds from the failure's network_detail.
+ * builds from the failure's network_detail, unless the server was only silent
+ * for too long (see silent_message).
  */
 function rethrow_network_failure(
   err: unknown,
   abort: AbortSignal,
+  provider: string,
   message: (detail: string) => string,
 ): never {
   if (abort.aborted) throw err
+  const code = failure_code(err)
+  if (code === 'UND_ERR_HEADERS_TIMEOUT' || code === 'UND_ERR_BODY_TIMEOUT') {
+    throw network_failure(silent_message(provider, code))
+  }
   throw network_failure(message(network_detail(err)))
 }
 
@@ -397,7 +421,7 @@ async function read_json_body(
   try {
     text = await response.text()
   } catch (err: unknown) {
-    rethrow_network_failure(err, abort, (detail) => dropped_message(provider, detail))
+    rethrow_network_failure(err, abort, provider, (detail) => dropped_message(provider, detail))
   }
   try {
     return JSON.parse(text)
@@ -434,7 +458,7 @@ export function protocol_error(provider: string, what: string, also?: string): p
  * network failure. `req.on_wire`, when the call captures the wire, sees the
  * URL and the body object just before the body is serialized, and never a
  * header. `request.fetch`, when the provider was configured with one, makes
- * the request in place of the global.
+ * the request, and turn_fetch chooses what does when it wasn't.
  */
 export async function invoke_http_turn(
   req: TurnRequest,
@@ -457,14 +481,14 @@ export async function invoke_http_turn(
   const body = JSON.stringify(built)
   let response: Response
   try {
-    response = await (request.fetch ?? fetch)(request.url, {
+    response = await (request.fetch ?? turn_fetch(req.turn_timeout_ms))(request.url, {
       method: 'POST',
       headers: request.headers,
       body,
       signal: req.abort,
     })
   } catch (err: unknown) {
-    rethrow_network_failure(err, req.abort, (detail) => unreachable_message(provider, request.url, detail))
+    rethrow_network_failure(err, req.abort, provider, (detail) => unreachable_message(provider, request.url, detail))
   }
   if (!response.ok) throw await response_error(response, provider)
   if (req.stream && media_type(response) === consume.stream_media_type) {
@@ -504,7 +528,7 @@ export async function consume_framed_stream(
     try {
       step = await reader.read()
     } catch (err: unknown) {
-      rethrow_network_failure(err, req.abort, (detail) => dropped_message(provider, detail))
+      rethrow_network_failure(err, req.abort, provider, (detail) => dropped_message(provider, detail))
     }
     return step.done ? undefined : step.value
   }
