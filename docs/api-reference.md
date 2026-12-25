@@ -623,7 +623,7 @@ optional peer dependency, installed only when this subpath is used. See
 
 | Export | Kind | Notes |
 | --- | --- | --- |
-| `mcp_client(config, options?)` | fn | connect to an MCP server (stdio / HTTP / existing client) and resolve `{ tools, close, resources }`. The options gate tools behind approval (`needs_approval`), answer the server's sampling requests from an engine (`sampling`), and put a prefix on each tool's name (`name_prefix`). See [Options](./mcp.md#options) |
+| `mcp_client(config, options?)` | fn | connect to an MCP server (stdio / HTTP / existing client) and resolve `{ tools, close, resources }`. The options gate tools behind approval (`needs_approval`), answer the server's sampling requests from an engine (`sampling`), put a prefix on each tool's name (`name_prefix`), and set how long a silent call may last (`silence_limit_ms`). See [Options](./mcp.md#options) |
 | `serve_flow(config)` | fn | register a composed flow as an MCP tool on a caller-provided `McpServer`. See [Serving a Flow](./mcp.md#serving-a-flow) |
 | `json_schema_to_standard(schema)` | fn | wraps a server's JSON Schema as the `ToolSchema` inbound tools carry; emits it back verbatim, save for the `additionalProperties: false` every tool schema is closed with |
 | `mcp_error`, `mcp_auth_required_error`, `mcp_sdk_missing_error` | error | tool-level or capability failure / an HTTP server that answered 401 / missing optional peer. See [Errors](./mcp.md#errors) |

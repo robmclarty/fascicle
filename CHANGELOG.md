@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **You can set how long an MCP tool may be silent.** `mcp_client` takes [`silence_limit_ms`](./docs/mcp.md#options), the time that a call can go with neither an answer nor a progress message before it's given up. It was fixed at thirty minutes for a stdio server and five for the others, so one browser step that hung could use up an agent's whole run. Those two are still the defaults.
+
 ### Fixed
 
 - **A turn waits as long as `turn_timeout_ms` says.** Node's `fetch` gives up on a server that sends nothing for 300 seconds, whatever budget the turn has. Ollama sends nothing while it reads a prompt or while the model writes a tool call, so a slow local model failed with `UND_ERR_HEADERS_TIMEOUT` and failed again on every retry. A native turn with a budget [above five minutes](./docs/configuration.md#waiting-longer-than-five-minutes) now waits for all of it, and a turn without one gets an error that names the option. A native adapter of your own finds the budget on its request as `turn_timeout_ms`.

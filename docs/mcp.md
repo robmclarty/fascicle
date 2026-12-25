@@ -43,7 +43,11 @@ try {
 
 Each tool carries the server's own JSON Schema as its `input_schema`, so the loop validates a call against it and the provider is sent it unchanged. A call goes to the server with the run's abort signal, so cancelling the run cancels the call. A result with `structuredContent` comes back as that object, and any other result comes back as text, one part below the other. The text of an embedded resource, such as a file, goes under a line with its URI, and a part that isn't text becomes a line that says what was left out. Only a result with no text part at all comes back as the list of parts that the server sent. A result that the server marked `isError` throws `mcp_error`, which the engine's default `tool_error_policy` feeds back to the model as the call's error.
 
-A call waits for as long as the tool takes, provided that the server shows some sign of life. It's given up once the server has sent neither an answer nor a progress message for a while: thirty minutes for a stdio server, and five over HTTP or on a client that you passed in. Without that, a call to a server that hangs would hold your run until you cancelled it, and so would an answer that was lost with its connection. The `mcp_error` that it throws says that the server may still be working, so that a model checks before it runs your deploy a second time. For a shorter limit, wrap the step in [`timeout`](./concepts.md#cancellation), which ends the whole step and not just the one call.
+A call waits for as long as the tool takes, provided that the server shows some sign of life. It's given up once the server has sent neither an answer nor a progress message for a while: thirty minutes for a stdio server, and five over HTTP or on a client that you passed in. Without that, a call to a server that hangs would hold your run until you cancelled it, and so would an answer that was lost with its connection. The `mcp_error` that it throws says that the server may still be working, so that a model checks before it runs your deploy a second time.
+
+You know your tools better than the default does, so [`silence_limit_ms`](#options) sets the limit for a server. A browser that hangs then costs an agent a minute instead of its whole run: the call comes back to the model as an error, and the model can try something else. Any progress message starts the count again, so the limit is on silence and not on the work. To bound the work as well, wrap the step in [`timeout`](./concepts.md#cancellation), which ends the whole step and not just the one call.
+
+Over HTTP, going above five minutes takes more than the setting, because Node's `fetch` drops a connection that has been silent for that long. The server has to keep its event stream alive, or the config needs a `fetch` that waits longer.
 
 ## Transports
 
@@ -78,6 +82,7 @@ The `'client'` shape is the way out for anything the other two don't build. You 
 | `default_description` | `MCP tool <name>` | a function from a tool's name to the description it gets when the server sent none |
 | `name_prefix` | none | written in front of each tool's name, so two servers' tools can share one call. The server is still called by its own name |
 | `needs_approval` | unset, so nothing asks | which tools ask before they run. See the next section |
+| `silence_limit_ms` | thirty minutes for a stdio server, five for the others | how many milliseconds a call can go with neither an answer nor a progress message before it's given up |
 | `sampling` | unset, so the capability isn't declared | lets the server ask your engine for completions. See [Sampling](#sampling) |
 
 ## Asking Before a Tool Runs

@@ -4,7 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ToolExecContext } from '#engine'
 import { mcp_client } from '../client.js'
-import type { McpClientHandle, McpFetch } from '../client.js'
+import type { McpClientHandle, McpClientOptions, McpFetch } from '../client.js'
 import { load_client_sdk } from '../sdk_loader.js'
 
 // The real loader runs, watched, so that one test can put an in-memory pair
@@ -49,17 +49,17 @@ function slow_server(ms: number, report_ms?: number): { server: McpServer; finis
 }
 
 /** A handle on `server` over a client that the caller connected. */
-async function over_a_client(server: McpServer): Promise<McpClientHandle> {
+async function over_a_client(server: McpServer, options?: McpClientOptions): Promise<McpClientHandle> {
   const client = new Client({ name: 'caller', version: '0.0.0' })
   const [left, right] = InMemoryTransport.createLinkedPair()
   await server.connect(right)
   await client.connect(left)
   open.push(client, server)
-  return mcp_client({ transport: 'client', client })
+  return mcp_client({ transport: 'client', client }, options)
 }
 
 /** A handle on `server` as one that `mcp_client` started over `stdio`. */
-async function over_stdio(server: McpServer): Promise<McpClientHandle> {
+async function over_stdio(server: McpServer, options?: McpClientOptions): Promise<McpClientHandle> {
   const [left, right] = InMemoryTransport.createLinkedPair()
   await server.connect(right)
   // A constructor that returns an object hands that object to `new`.
@@ -68,7 +68,7 @@ async function over_stdio(server: McpServer): Promise<McpClientHandle> {
   }
   const sdk = await load_client_sdk()
   vi.mocked(load_client_sdk).mockResolvedValueOnce({ ...sdk, StdioClientTransport: LinkedTransport } as never)
-  const handle = await mcp_client({ transport: 'stdio', command: 'unused' })
+  const handle = await mcp_client({ transport: 'stdio', command: 'unused' }, options)
   open.push(handle, server)
   return handle
 }
@@ -109,9 +109,9 @@ async function outcome(
   return result
 }
 
-/** What becomes of a call that was given up after so many minutes without a word. */
-function gave_up_after(minutes: number) {
-  const message = expect.stringMatching(new RegExp(`went ${minutes} minutes .* may still be working on it`))
+/** What becomes of a call that was given up after such a stretch without a word. */
+function gave_up_after(stretch: string) {
+  const message = expect.stringMatching(new RegExp(`went ${stretch} without .* may still be working on it`))
   return { status: 'rejected', reason: { kind: 'mcp_error', tool_name: 'deploy', message } }
 }
 
@@ -156,7 +156,7 @@ describe('how long an MCP tool call waits', () => {
     expect(ended).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
     expect(ended).toHaveBeenCalled()
-    expect(await call).toMatchObject(gave_up_after(30))
+    expect(await call).toMatchObject(gave_up_after('30 minutes'))
   })
 
   it('goes on waiting for a server that reports its progress', async () => {
@@ -178,7 +178,7 @@ describe('how long an MCP tool call waits', () => {
     await vi.advanceTimersByTimeAsync(5 * MINUTE - 1000)
     expect(ended).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
-    expect(await call).toMatchObject(gave_up_after(5))
+    expect(await call).toMatchObject(gave_up_after('5 minutes'))
   })
 
   it('gives up over HTTP when the answer was lost with its connection, which the SDK reports to nobody', async () => {
@@ -187,7 +187,7 @@ describe('how long an MCP tool call waits', () => {
     vi.useFakeTimers()
     const call = outcome(handle)
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
-    expect(await call).toMatchObject(gave_up_after(5))
+    expect(await call).toMatchObject(gave_up_after('5 minutes'))
   })
 
   it('ends at once when the run is cancelled, for the reason that the run gave', async () => {
@@ -203,4 +203,56 @@ describe('how long an MCP tool call waits', () => {
       reason: { message: expect.stringContaining('stopped by the user') },
     })
   })
+
+  it('gives up on a server that it started after the minute that the app set', async () => {
+    const { server } = slow_server(3 * MINUTE)
+    const handle = await over_stdio(server, { silence_limit_ms: MINUTE })
+    vi.useFakeTimers()
+    const ended = vi.fn()
+    const call = outcome(handle)
+    void call.then(ended)
+    await vi.advanceTimersByTimeAsync(MINUTE - 1000)
+    expect(ended).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(ended).toHaveBeenCalled()
+    expect(await call).toMatchObject(gave_up_after('1 minute'))
+  })
+
+  it('waits longer than five minutes for a client whose app said so', async () => {
+    const { server } = slow_server(12 * MINUTE)
+    const handle = await over_a_client(server, { silence_limit_ms: 15 * MINUTE })
+    vi.useFakeTimers()
+    const call = outcome(handle)
+    await vi.advanceTimersByTimeAsync(12 * MINUTE)
+    expect(await call).toEqual({ status: 'fulfilled', value: 'deployed' })
+  })
+
+  it('starts the limit that the app set over again at each progress message', async () => {
+    const { server } = slow_server(10 * MINUTE, MINUTE)
+    const handle = await over_stdio(server, { silence_limit_ms: 90_000 })
+    vi.useFakeTimers()
+    const call = outcome(handle)
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    expect(await call).toEqual({ status: 'fulfilled', value: 'deployed' })
+  })
+
+  it('names a limit that is no whole number of minutes in seconds', async () => {
+    const { server } = slow_server(3 * MINUTE)
+    const handle = await over_a_client(server, { silence_limit_ms: 1500 })
+    vi.useFakeTimers()
+    const call = outcome(handle)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(await call).toMatchObject(gave_up_after('1.5 seconds'))
+  })
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])(
+    'refuses a limit of %s before it starts the server',
+    async (silence_limit_ms) => {
+      const connect = mcp_client({ transport: 'stdio', command: 'no-such-program' }, { silence_limit_ms })
+      await expect(connect).rejects.toMatchObject({
+        kind: 'mcp_error',
+        message: `silence_limit_ms must be a whole number from 1 through 2147483647, got ${silence_limit_ms}: pass it in milliseconds, or leave it out for the default`,
+      })
+    },
+  )
 })

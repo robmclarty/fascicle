@@ -18,12 +18,15 @@ import { load_client_sdk, type McpClientSdk } from './sdk_loader.js'
 
 const DEFAULT_CLIENT_INFO = { name: 'fascicle', version: '0.0.0' }
 
-// How long a tool call can go without a word before it's given up, on a
-// server that this process started and on one that may be across a network.
-// Claude Code waits as long for each. Node's own `fetch` drops a silent
-// connection after the shorter of the two.
+// How long a tool call can go without a word before it's given up, when the
+// app sets no `silence_limit_ms`: on a server that this process started, and
+// on one that may be across a network. Claude Code waits as long for each.
+// Node's own `fetch` drops a silent connection after the shorter of the two.
 const STDIO_SILENCE_LIMIT_MS = 1_800_000
 const SILENCE_LIMIT_MS = 300_000
+
+// The longest wait that one Node timer can keep, close to 25 days.
+const MAX_TIMER_MS = 2_147_483_647
 
 export type McpStdioConfig = {
   transport: 'stdio'
@@ -94,6 +97,10 @@ export type McpClientOptions = {
   // `on_tool_approval` before each call and refuses the call when no handler
   // is set. Unset (the default) gates nothing. See McpApprovalPolicy.
   needs_approval?: McpApprovalPolicy
+  // How many milliseconds a call to one of the server's tools can go with
+  // neither an answer nor a progress message before it's given up. Unset,
+  // that's thirty minutes for a `stdio` server and five for the others.
+  silence_limit_ms?: number
   // Lets the server ask this client for completions (MCP sampling), answered
   // by the engine and model named here. Setting it is what declares the
   // capability to the server, and unset declares nothing.
@@ -152,6 +159,7 @@ export async function mcp_client(
   config: McpClientConfig,
   options: McpClientOptions = {},
 ): Promise<McpClientHandle> {
+  check_silence_limit(options.silence_limit_ms)
   const connection = await open_connection(config, options)
   return build_handle(config, options, connection).catch(async (err: unknown) => {
     // A client this call connected has no other owner yet, so it closes
@@ -160,6 +168,19 @@ export async function mcp_client(
     if (connection.owned) await connection.client.close().catch(() => undefined)
     throw connection.translate(err)
   })
+}
+
+/**
+ * Throws `mcp_error` for a silence limit that no timer can keep. Node fires a
+ * timer of `NaN`, or of more milliseconds than it can count, as soon as it's
+ * set, so every call would be given up as it began.
+ */
+function check_silence_limit(limit: number | undefined): void {
+  if (limit === undefined) return
+  if (Number.isSafeInteger(limit) && limit >= 1 && limit <= MAX_TIMER_MS) return
+  throw new mcp_error(
+    `silence_limit_ms must be a whole number from 1 through ${MAX_TIMER_MS}, got ${String(limit)}: pass it in milliseconds, or leave it out for the default`,
+  )
 }
 
 /** Lists the server's tools over an open connection and wraps each one. */
@@ -175,7 +196,7 @@ async function build_handle(
   const tools: Tool[] = []
   for (const advertised of pages.flatMap((page) => page.tools)) {
     if (include !== undefined && !include.has(advertised.name)) continue
-    tools.push(to_fascicle_tool(client, advertised, options, translate, call_wait(config)))
+    tools.push(to_fascicle_tool(client, advertised, options, translate, call_wait(config, options)))
   }
 
   return {
@@ -342,10 +363,12 @@ type CallWait = RequestOptions & { readonly timeout: number }
  * its answer by printing on the same line. When it dies, the SDK fails the
  * calls that wait on it, but only once every program that it left running has
  * let go of its output. All of that is rarer than a lost reply, so such a
- * server has longer.
+ * server has longer. An app that knows its tools better sets
+ * `silence_limit_ms`, which holds on every transport.
  */
-function call_wait(config: McpClientConfig): CallWait {
-  const timeout = config.transport === 'stdio' ? STDIO_SILENCE_LIMIT_MS : SILENCE_LIMIT_MS
+function call_wait(config: McpClientConfig, options: McpClientOptions): CallWait {
+  const unset = config.transport === 'stdio' ? STDIO_SILENCE_LIMIT_MS : SILENCE_LIMIT_MS
+  const timeout = options.silence_limit_ms ?? unset
   return { timeout, resetTimeoutOnProgress: true, onprogress: () => undefined }
 }
 
@@ -356,6 +379,13 @@ function call_wait(config: McpClientConfig): CallWait {
  */
 function went_silent(err: unknown, wait: CallWait): boolean {
   return as_record(as_record(err)?.['data'])?.['timeout'] === wait.timeout
+}
+
+/** A stretch of time as a message says it: whole minutes, or else seconds. */
+function in_words(ms: number): string {
+  const whole_minutes = ms % 60_000 === 0
+  const count = ms / (whole_minutes ? 60_000 : 1000)
+  return `${count} ${whole_minutes ? 'minute' : 'second'}${count === 1 ? '' : 's'}`
 }
 
 type AdvertisedTool = {
@@ -428,7 +458,7 @@ function to_fascicle_tool(
         .catch((err: unknown) => {
           if (!went_silent(err, wait)) throw translate(err)
           throw new mcp_error(
-            `MCP tool ${name} went ${wait.timeout / 60_000} minutes without an answer or a progress message, so the wait for it ended: the server may still be working on it, so check what it did before calling it again`,
+            `MCP tool ${name} went ${in_words(wait.timeout)} without an answer or a progress message, so the wait for it ended: the server may still be working on it, so check what it did before calling it again`,
             { tool_name: name },
           )
         })
