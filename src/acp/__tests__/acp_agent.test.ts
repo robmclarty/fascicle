@@ -2007,7 +2007,7 @@ describe('acp_agent: a delete that arrives while the session closes or opens', (
     const root_dir = await scratch()
     const started = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
-    const flow = step('slow to stop', async (_: string, ctx) => {
+    const flow = step('slow_to_stop', async (_: string, ctx) => {
       started.resolve()
       await until_aborted(ctx.abort)
       await release.promise
