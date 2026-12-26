@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.24.0 — 2026-12-26
 
 ### Added
 
@@ -56,6 +56,10 @@
 - **An ACP thread that you close while it loads takes its MCP servers with it.** The agent answered that it had no such thread, and the load went on and left the servers running until the editor quit. A close waits for the load now. The agent's process also ends with the editor when a command that you canceled left something behind that still holds its output.
 - **An ACP agent can't write into `node_modules` under another spelling.** macOS takes one odd form of the name for the same folder, and the file tools' guard didn't. So a write could make a `node_modules` whose code a package manager would run, with nothing to see in `git diff`. The guard takes that spelling for the same name now.
 - **The next ACP thread runs on the key you logged in with last.** The example agent and the guide's login built one engine, on the first key they found. After a typo or a move to another account, new threads ran on the old key until the agent ended. Both build an engine for each key now. The package hasn't changed, so if you copied that code, [copy it again](./docs/acp-sessions.md#logging-in).
+
+### Internal
+
+- **Two local checks no longer fail on a busy machine.** The lock test gave the store 60 milliseconds to let go of a claim, and a busy disk takes longer, so it waits for the release now. Stryker's first run of the whole suite gets 15 minutes, where its default limit is five.
 
 ## v0.23.1 — 2026-12-22
 
