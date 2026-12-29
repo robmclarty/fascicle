@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.25.0 — 2026-12-28
+
+### Added
+
+- **You can open a trajectory in a [native Mac app](./docs/viewer.md#native-mac-app).** Run `pnpm viewer:native .trajectory.jsonl` from a checkout of this repo on macOS 14 or later with Swift 6. Pick a run and you can see which steps ran at the same time, click a failed attempt to read its error, or play the run back one event at a time. The app follows the file as it grows. The browser viewer still ships in the npm package.
+
 ## v0.24.0 — 2026-12-26
 
 ### Added
