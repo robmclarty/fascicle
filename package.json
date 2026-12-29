@@ -162,6 +162,7 @@
     "types": "tsc --noEmit",
     "fascicle-viewer": "tsx src/viewer/cli.ts",
     "fascicle-diagram": "tsx src/diagram_bin.ts",
+    "viewer:native": "bash native/viewer.sh",
     "viewer:app": "vite build --config vite.viewer.config.ts",
     "viewer:app:watch": "vite build --watch --config vite.viewer.config.ts"
   },

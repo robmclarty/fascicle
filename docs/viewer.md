@@ -52,6 +52,33 @@ directories above it, so you can start the viewer before the run that writes
 the file. When something replaces the file, by renaming it away or by moving
 its whole directory, the viewer reads the new file from its first line.
 
+### Native Mac App
+
+If you have a checkout of this repo and a Mac that runs macOS 14 or later,
+you can open the same file in a SwiftUI app. You'll need Swift 6 to build it.
+
+```bash
+pnpm viewer:native .trajectory.jsonl
+```
+
+The app reads the file itself, so you can close the terminal that launched
+it. If you leave off the path you can drop a file on the window or press
+Command-O. The app keeps reading as the file grows. For a run that sends
+events over HTTP, use the browser viewer below.
+
+Say you want to know why a step that failed didn't kill the run. Pick the
+run in the sidebar and click the red bar to read the error. Each attempt
+gets its own row, so you can see when the next one started and how long
+it took. Right-click a bar and choose Show Related Events to find the
+events that mention its span. Switch to Events to search all the JSON that the logger wrote.
+Drag the slider back to see what had happened up to that point. Latest
+takes you back to the end.
+
+To keep a copy that you can open from Finder, run `pnpm viewer:native --build`
+and copy `native/.build/Fascicle Viewer.app` to Applications. The app stays
+out of the npm package. If you have Xcode installed, you can run the tests
+with `pnpm viewer:native --test`.
+
 ### HTTP Push (Low-Latency, Opt-In)
 
 Use this when you want a live attach with no latency at all, when you're

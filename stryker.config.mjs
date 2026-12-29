@@ -10,6 +10,8 @@
 export default {
   packageManager: 'pnpm',
   testRunner: 'vitest',
+  // SwiftPM links debug and release to directories, which copyFile can't copy.
+  ignorePatterns: ['/native/.build'],
   plugins: ['@stryker-mutator/vitest-runner'],
   reporters: ['clear-text', 'html', 'json'],
   htmlReporter: { fileName: '.check/mutation/report.html' },

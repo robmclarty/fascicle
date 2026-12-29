@@ -332,6 +332,8 @@ Full details: [docs/providers.md](./docs/providers.md). The `claude_cli` adapter
 
 ## Live dev viewer
 
+On a Mac you can also open the file in a [native viewer](./docs/viewer.md#native-mac-app) that you build from this checkout. Run `pnpm viewer:native .trajectory.jsonl` to see how long each step took and which steps ran at the same time.
+
 ![The fascicle-viewer run canvas](./screenshot.png)
 
 The `fascicle-viewer` command ships inside the `fascicle` package, so you don't install anything separate. Point it at a trajectory file, and it opens a page in your browser that lays out the run's spans, retries, errors, and emitted events from left to right as the run goes:
